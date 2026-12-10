@@ -1,10 +1,10 @@
 name: overnight
-# Night of 10-11 Dec 2026: load everything, then train. Runs now (manual) and at 01:00 and 04:00 UK
-# on 11 Dec only. Every step is idempotent, so later runs just top up and retrain.
+# Nightly data top-up and retrain of main, 01:00 UK. Every step is idempotent.
+# Runs until William says stop (then disable this workflow). See docs/NIGHTLY.md.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 1,4 11 12 *"
+    - cron: "0 1 * * *"
 concurrency: invest-ml-db
 env:
   SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk

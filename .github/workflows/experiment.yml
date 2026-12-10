@@ -1,0 +1,24 @@
+name: experiment
+# Train on an experiment branch (exp/<date>-<name>). Uses the shared data in Supabase, never
+# rewrites labels or data, and never writes scores (only main does). See docs/NIGHTLY.md.
+on:
+  push:
+    branches: ["exp/**"]
+concurrency: invest-ml-exp-${{ github.ref_name }}
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+      SUPABASE_REGION: ap-southeast-1
+      PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      - run: invest-ml train

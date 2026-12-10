@@ -417,11 +417,15 @@ def cmd_train(conn, args) -> None:
                 [status, json.dumps(res.summary()), json.dumps(res.feature_importance),
                  f"{res.by_year[0]['year']}-01-01" if res.by_year else None,
                  f"{res.by_year[-1]['year']}-12-31" if res.by_year else None,
-                 f"features: {', '.join(feats)}", run_id])
+                 f"branch: {os.environ.get('GITHUB_REF_NAME', 'local')}; features: {', '.join(feats)}", run_id])
         conn.commit()
         print(json.dumps(res.summary(), indent=2))
         if not res.accepted:
             print("Model did not beat the baseline on unseen years. No scores written.")
+            return
+        branch = os.environ.get("GITHUB_REF_NAME", "local")
+        if branch != "main":
+            print(f"Experiment on branch {branch}: accepted, but scores are only written from main.")
             return
         final = model.fit_final(panel, feats)
         latest = panel[panel["as_of"] == panel["as_of"].max()]
