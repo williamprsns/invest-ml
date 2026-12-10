@@ -37,7 +37,7 @@ jobs:
       - run: invest-ml fundamentals --limit ${{ inputs.fundamentals_limit || '6000' }}
   prices:
     needs: sec
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -49,7 +49,7 @@ jobs:
       - run: invest-ml prices --source tiingo --limit 450
   model:
     needs: prices
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
