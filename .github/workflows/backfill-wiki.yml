@@ -2,7 +2,7 @@ name: backfill-wiki
 # One-off: prices of companies that delisted before April 2018, from the frozen Quandl WIKI table.
 on:
   workflow_dispatch:
-concurrency: invest-ml-db
+concurrency: invest-ml-wiki
 jobs:
   wiki:
     runs-on: ubuntu-latest
