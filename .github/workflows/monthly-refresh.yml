@@ -1,0 +1,32 @@
+name: monthly-refresh
+# Company list, fundamentals, a rotating batch of 10-K text signals, then retrain.
+# Training writes scores only if the model beats the baseline on unseen years.
+on:
+  schedule:
+    - cron: "37 2 1 * *"
+  workflow_dispatch:
+    inputs:
+      filings_limit:
+        description: "Companies to process 10-K text for this run"
+        required: false
+        default: "300"
+concurrency: invest-ml-db
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      PRICE_PROVIDER: ${{ secrets.PRICE_PROVIDER }}
+      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml companies
+      - run: invest-ml fundamentals
+      - run: invest-ml filings --limit ${{ inputs.filings_limit || '300' }}
+      - run: invest-ml train

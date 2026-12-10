@@ -1,0 +1,24 @@
+name: weekly-attention
+# Theme news attention from GDELT, every Monday. Run manually with since=2017-01-01 to backfill.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Start date (YYYY-MM-DD). Blank = last three weeks."
+        required: false
+concurrency: invest-ml-db
+jobs:
+  attention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml attention ${{ inputs.since && format('--since {0}', inputs.since) || '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

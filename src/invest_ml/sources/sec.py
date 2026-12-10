@@ -1,0 +1,206 @@
+"""SEC EDGAR: company list and point-in-time annual fundamentals from XBRL company facts.
+
+Point-in-time rule: for each fiscal period we keep the value as FIRST filed, with its filing
+date, so later restatements never leak into features for earlier dates.
+"""
+
+from __future__ import annotations
+
+import time
+from datetime import date
+
+import requests
+
+from .. import config
+
+TICKERS_URL = "https://www.sec.gov/files/company_tickers_exchange.json"
+FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
+
+# The SEC allows at most 10 requests a second.
+_MIN_INTERVAL = 0.12
+_last_call = 0.0
+
+# Field -> XBRL concepts in priority order. Companies switch concepts over time (e.g. ASC 606),
+# so each period takes the first concept that has a value for it.
+FLOW_CONCEPTS: dict[str, list[str]] = {
+    "revenue": [
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+        "SalesRevenueNet",
+        "RevenueFromContractWithCustomerIncludingAssessedTax",
+    ],
+    "gross_profit": ["GrossProfit"],
+    "operating_income": ["OperatingIncomeLoss"],
+    "net_income": ["NetIncomeLoss", "ProfitLoss"],
+    "cfo": ["NetCashProvidedByUsedInOperatingActivities"],
+    "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
+    "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
+    "shares_diluted": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
+}
+INSTANT_CONCEPTS: dict[str, list[str]] = {
+    "total_debt": ["LongTermDebt", "LongTermDebtNoncurrent"],
+    "cash": [
+        "CashAndCashEquivalentsAtCarryingValue",
+        "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+    ],
+    "equity": [
+        "StockholdersEquity",
+        "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    ],
+}
+
+
+def _get(url: str) -> dict:
+    global _last_call
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    wait = _MIN_INTERVAL - (time.monotonic() - _last_call)
+    if wait > 0:
+        time.sleep(wait)
+    for attempt in range(4):
+        _last_call = time.monotonic()
+        r = requests.get(url, headers={"User-Agent": ua, "Accept-Encoding": "gzip"}, timeout=60)
+        if r.status_code == 429 or r.status_code >= 500:
+            time.sleep(2 ** attempt)
+            continue
+        r.raise_for_status()
+        return r.json()
+    r.raise_for_status()
+    return {}
+
+
+def fetch_company_list() -> list[dict]:
+    """Currently listed US companies. Delisted ones must be added from another source."""
+    data = _get(TICKERS_URL)
+    fields = data["fields"]
+    out = []
+    for row in data["data"]:
+        rec = dict(zip(fields, row, strict=True))
+        out.append({
+            "cik": int(rec["cik"]),
+            "ticker": rec.get("ticker"),
+            "name": rec.get("name") or "",
+            "exchange": rec.get("exchange"),
+            "is_active": True,
+        })
+    return out
+
+
+def fetch_company_facts(cik: int) -> dict:
+    return _get(FACTS_URL.format(cik=cik))
+
+
+def fetch_submissions(cik: int) -> dict:
+    return _get(SUBMISSIONS_URL.format(cik=cik))
+
+
+def _d(s: str) -> date:
+    return date.fromisoformat(s)
+
+
+def _annual_points(units: dict, instant: bool) -> dict[date, tuple[float, date]]:
+    """end_date -> (value, first filed date), from 10-K filings only."""
+    best: dict[date, tuple[float, date]] = {}
+    for unit_name, points in units.items():
+        if unit_name not in ("USD", "shares"):
+            continue
+        for p in points:
+            if not str(p.get("form", "")).startswith("10-K"):
+                continue
+            end = _d(p["end"])
+            if not instant:
+                if "start" not in p:
+                    continue
+                days = (end - _d(p["start"])).days
+                if not 340 <= days <= 380:
+                    continue
+            filed = _d(p["filed"])
+            cur = best.get(end)
+            if cur is None or filed < cur[1]:
+                best[end] = (float(p["val"]), filed)
+    return best
+
+
+def parse_annual_fundamentals(facts: dict) -> list[dict]:
+    """Turn a companyfacts JSON into one point-in-time row per fiscal year."""
+    cik = int(facts["cik"])
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    by_end: dict[date, dict] = {}
+
+    def collect(concept_map: dict[str, list[str]], instant: bool) -> None:
+        for field, concepts in concept_map.items():
+            for concept in concepts:
+                node = gaap.get(concept)
+                if not node:
+                    continue
+                for end, (val, filed) in _annual_points(node.get("units", {}), instant).items():
+                    row = by_end.setdefault(end, {})
+                    if field not in row:  # first concept in priority order wins
+                        row[field] = (val, filed)
+
+    collect(FLOW_CONCEPTS, instant=False)
+    collect(INSTANT_CONCEPTS, instant=True)
+
+    rows = []
+    for end, fields in sorted(by_end.items()):
+        if "revenue" not in fields and "net_income" not in fields:
+            continue  # balance-sheet-only dates (e.g. prior-year comparatives) are not periods
+        filed_on = max(f for _, f in fields.values())  # usable only once every field was public
+        row = {
+            "cik": cik,
+            "fiscal_year": end.year,
+            "period_end": end,
+            "filed_on": filed_on,
+            "source": "sec_companyfacts",
+        }
+        for field in list(FLOW_CONCEPTS) + list(INSTANT_CONCEPTS):
+            row[field] = fields[field][0] if field in fields else None
+        rows.append(row)
+
+    # One row per fiscal_year (the table key): keep the latest period end in a year.
+    dedup: dict[int, dict] = {}
+    for r in rows:
+        dedup[r["fiscal_year"]] = r
+    return list(dedup.values())
+
+
+def latest_annual_reports(submissions: dict, since: date | None = None) -> list[dict]:
+    """10-K filings listed in a company's submissions JSON (recent block only)."""
+    recent = submissions.get("filings", {}).get("recent", {})
+    out = []
+    for i, form in enumerate(recent.get("form", [])):
+        if form != "10-K":
+            continue
+        filed = _d(recent["filingDate"][i])
+        if since and filed < since:
+            continue
+        acc = recent["accessionNumber"][i]
+        out.append({
+            "accession": acc,
+            "form": form,
+            "filed_on": filed,
+            "primary_document": recent["primaryDocument"][i],
+            "url": (
+                f"https://www.sec.gov/Archives/edgar/data/{int(submissions['cik'])}/"
+                f"{acc.replace('-', '')}/{recent['primaryDocument'][i]}"
+            ),
+        })
+    return out
+
+
+def fetch_document_text(url: str) -> str:
+    """Download a filing document and strip it to plain text."""
+    import html
+    import re
+
+    global _last_call
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    wait = _MIN_INTERVAL - (time.monotonic() - _last_call)
+    if wait > 0:
+        time.sleep(wait)
+    _last_call = time.monotonic()
+    r = requests.get(url, headers={"User-Agent": ua}, timeout=120)
+    r.raise_for_status()
+    text = re.sub(r"(?is)<(script|style).*?</\1>", " ", r.text)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()

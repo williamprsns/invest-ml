@@ -1,0 +1,42 @@
+# invest-ml
+
+A model that estimates, for each listed US company, the chance of a severe fall (worse than -30%) in the next 12 months. It is built to catch the kind of slow-building disruption that headline numbers miss, such as AI replacing a company's service, by combining:
+
+1. How exposed a company is to long-term themes (AI substitution, quantum, war, US-China, stablecoins and others), measured from the wording of its own annual reports.
+2. How fast each theme is heating up in world news compared with its own past (GDELT, weekly, from 2017).
+3. How much a company's 10-K wording, especially its risk factors, changed from last year ("Lazy Prices").
+4. Point-in-time fundamentals from SEC filings: growth and its slowdown, margins, cash conversion, return on capital, debt, dilution and stock pay.
+
+The score feeds the bear case in the `invest-evaluate` skill and the nightly portfolio email. It never makes a buy or sell decision on its own.
+
+## Rules that keep it honest
+
+1. Point in time: every feature uses only filings and news public on the as-of date. Restatements never overwrite the first-reported value.
+2. Embargo: training uses only examples whose 12-month outcome was known before the test period starts.
+3. Survivorship: delisted companies must stay in the data. The price provider must include them.
+4. Acceptance: a run writes scores only if, on all out-of-sample predictions pooled, it beats a simple logistic-regression baseline by at least 0.02 AUC and the 95% lower bound of that gain (bootstrap over companies) is above zero. Otherwise the run is saved as `rejected`.
+
+## Where things live
+
+1. Code: this repo. Tests run on every push (`ci.yml`).
+2. Data and results: Supabase project TreeNav Production, schema `invest_ml` (migration in `supabase/migrations`). Server-side access only: anon and authenticated are denied by grants and RLS. Public company data only.
+3. Schedules: `weekly-attention.yml` (Mondays) and `monthly-refresh.yml` (1st of the month).
+
+## Secrets (GitHub > Settings > Secrets and variables > Actions)
+
+1. `DATABASE_URL`: Supabase session-pooler connection string.
+2. `SEC_USER_AGENT`: name and contact email, required by the SEC on every request.
+3. `PRICE_PROVIDER`, `PRICE_API_KEY`: not chosen yet. Until they're set, `train` reports that there are no labels and exits cleanly.
+
+## Commands
+
+```
+pip install -e ".[dev]"
+invest-ml companies | fundamentals | attention [--since 2017-01-01] | filings [--limit 300] | train
+pytest -q
+```
+
+## Status (10 Dec 2026)
+
+1. Done: schema, SEC fundamentals, GDELT attention, 10-K text signals, labels, walk-forward training with baseline and bootstrap acceptance, workflows, tests.
+2. Open: price provider with delisted companies; list of delisted companies for the universe; earnings-call transcript signals (Bigdata.com, later, if the free signals prove useful).
