@@ -8,7 +8,7 @@ on:
       since:
         description: "Start date (YYYY-MM-DD). Blank = last three weeks."
         required: false
-concurrency: invest-ml-db
+concurrency: invest-ml-attention
 jobs:
   attention:
     runs-on: ubuntu-latest
