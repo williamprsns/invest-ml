@@ -92,3 +92,10 @@ def test_combined_labels_sources():
     # unclear exit with no prices -> no label at all
     out = labels.combined_labels(None, q, delisted_on=pd.Timestamp("2020-03-15"), distress=None)
     assert out.empty
+
+
+def test_db_adapt_arrays_vs_json():
+    from invest_ml import db
+    assert db._adapt(["A Corp", "B Corp"]) == ["A Corp", "B Corp"]          # text[] column
+    assert db._adapt([{"form": "25"}]) == '[{"form": "25"}]'               # jsonb column
+    assert db._adapt({"ai": 1.0}) == '{"ai": 1.0}'

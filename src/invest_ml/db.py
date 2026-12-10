@@ -43,7 +43,8 @@ def connect():
 
 
 def _adapt(v: Any) -> Any:
-    if isinstance(v, (dict, list)):
+    """dicts and lists of dicts go to jsonb columns; lists of plain values go to Postgres arrays."""
+    if isinstance(v, dict) or (isinstance(v, list) and any(isinstance(x, dict) for x in v)):
         return json.dumps(v)
     return v
 

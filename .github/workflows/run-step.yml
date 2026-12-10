@@ -1,0 +1,41 @@
+name: run-step
+# Run one pipeline step on demand, alongside anything else that's running.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "Step to run"
+        required: true
+        type: choice
+        options:
+          - delistings
+          - fundamentals
+          - prices --source stooq
+          - prices --source wiki
+          - prices --source tiingo
+          - labels
+          - filings
+          - train
+      args:
+        description: "Extra arguments, e.g. --limit 500"
+        required: false
+        default: ""
+concurrency: invest-ml-step-${{ inputs.step }}
+jobs:
+  step:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+      SUPABASE_REGION: ap-southeast-1
+      PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+      NASDAQ_DATA_LINK_API_KEY: ${{ secrets.NASDAQ_DATA_LINK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml ${{ inputs.step }} ${{ inputs.args }}
