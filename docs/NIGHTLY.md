@@ -15,6 +15,15 @@ They are the same every night. Change them only with William's say-so, recorded 
 8. **Milestone check** (below). Email William only if one was reached.
 9. Finish by 06:30 UK.
 
+## Usage limits and checkpoints
+
+Claude sessions can hit William's usage limit (a rolling five-hour window) and stop without warning. GitHub jobs are not affected. So:
+
+1. After each numbered step above, log a checkpoint in `claude_archive.overnight_log` (kind `check`, content `step <n>: <what was done>`, detail = branch name or run id). Commit and push work on the branch before logging.
+2. At the very end, log kind `done` with content `finished <yyyy-mm-dd>`.
+3. A catch-up session runs at 07:47 UK. If the night's `finished` entry is missing and the loop isn't stopped, it resumes from the last checkpoint (never repeating a step that is logged) and finishes by 12:00 UK. If `finished` is there, it ends immediately.
+4. If the catch-up also gets cut off, the next night starts with the health check and picks up the unfinished experiment first.
+
 ## Allowed at night (William, 10 Dec 2026)
 
 1. Merging to main, under the conditions in step 6.
