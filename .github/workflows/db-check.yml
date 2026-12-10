@@ -1,0 +1,33 @@
+name: db-check
+# Manual check that GitHub can reach the invest_ml schema with the Infisical-synced password.
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: |
+          python - <<'PY'
+          from invest_ml import db
+          with db.connect() as conn, conn.cursor() as cur:
+              cur.execute("select current_user, count(*) from invest_ml.themes")
+              print("connected as %s, themes: %s" % cur.fetchone())
+          import psycopg
+          with db.connect() as conn, conn.cursor() as cur:
+              try:
+                  cur.execute("select count(*) from public.pois")
+              except psycopg.errors.InsufficientPrivilege:
+                  print("TreeNav tables blocked, as intended")
+              else:
+                  raise SystemExit("invest_ml_writer can read TreeNav tables: it should not")
+          PY
+        env:
+          SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+          SUPABASE_REGION: ap-southeast-1
+          PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}

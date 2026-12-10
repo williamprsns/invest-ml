@@ -22,11 +22,15 @@ The score feeds the bear case in the `invest-evaluate` skill and the nightly por
 2. Data and results: Supabase project TreeNav Production, schema `invest_ml` (migration in `supabase/migrations`). Server-side access only: anon and authenticated are denied by grants and RLS. Public company data only.
 3. Schedules: `weekly-attention.yml` (Mondays) and `monthly-refresh.yml` (1st of the month).
 
-## Secrets (GitHub > Settings > Secrets and variables > Actions)
+## Secrets
 
-1. `DATABASE_URL`: Supabase session-pooler connection string.
+Kept in Infisical (project "Invest ML", Production) and synced to the repo's GitHub Actions secrets.
+
+1. `INVEST_ML_DB_PASSWORD`: password of the `invest_ml_writer` Postgres role, which can only touch the `invest_ml` schema (migration `20261210205000`). Generated in Infisical; set on the role with `alter role invest_ml_writer with password '...'`.
 2. `SEC_USER_AGENT`: name and contact email, required by the SEC on every request.
 3. `PRICE_PROVIDER`, `PRICE_API_KEY`: not chosen yet. Until they're set, `train` reports that there are no labels and exits cleanly.
+
+Run the `db-check` workflow to confirm the connection, and that TreeNav tables are blocked.
 
 ## Commands
 

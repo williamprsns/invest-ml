@@ -9,12 +9,37 @@ from typing import Any
 
 from . import config
 
+POOLER_CLUSTERS = ("aws-0", "aws-1")
+
 
 def connect():
+    """Connect with DATABASE_URL if set, else via the Supabase session pooler.
+
+    Pooler mode needs SUPABASE_PROJECT_REF, SUPABASE_REGION and PGPASSWORD (libpq reads it
+    from the environment, so the password never appears in a URL or in logs). Older and newer
+    Supabase projects sit on different pooler clusters, so both are tried.
+    """
+    import os
+
     import psycopg
 
-    url = config.require(config.load().database_url, "DATABASE_URL")
-    return psycopg.connect(url, autocommit=False)
+    url = config.load().database_url
+    if url:
+        return psycopg.connect(url, autocommit=False)
+    ref = config.require(os.environ.get("SUPABASE_PROJECT_REF"), "SUPABASE_PROJECT_REF")
+    region = config.require(os.environ.get("SUPABASE_REGION"), "SUPABASE_REGION")
+    config.require(os.environ.get("PGPASSWORD"), "PGPASSWORD")
+    user = os.environ.get("DB_USER", "invest_ml_writer")
+    last_error: Exception | None = None
+    for cluster in POOLER_CLUSTERS:
+        try:
+            return psycopg.connect(
+                host=f"{cluster}-{region}.pooler.supabase.com", port=5432, dbname="postgres",
+                user=f"{user}.{ref}", sslmode="require", connect_timeout=15, autocommit=False,
+            )
+        except psycopg.OperationalError as exc:
+            last_error = exc
+    raise RuntimeError(f"Could not reach the Supabase pooler: {last_error}")
 
 
 def _adapt(v: Any) -> Any:
