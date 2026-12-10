@@ -14,6 +14,15 @@ import requests
 
 DOC_API = "https://api.gdeltproject.org/api/v2/doc/doc"
 
+# GDELT asks for at most one request every 5 seconds and throttles hard beyond that,
+# so pace well above the limit and back off for minutes, not seconds, when refused.
+PACE_SECONDS = 8
+BACKOFF_SECONDS = (30, 60, 120, 240, 300)
+
+
+class GdeltUnavailable(RuntimeError):
+    """GDELT kept refusing (rate limit or outage). The caller should skip and retry next run."""
+
 
 def _week_start(d: date) -> date:
     return d - timedelta(days=d.weekday())
@@ -27,14 +36,23 @@ def _fetch(query: str, mode: str, start: datetime, end: datetime) -> dict:
         "startdatetime": start.strftime("%Y%m%d%H%M%S"),
         "enddatetime": end.strftime("%Y%m%d%H%M%S"),
     }
-    for attempt in range(4):
-        r = requests.get(DOC_API, params=params, timeout=90)
-        if r.status_code == 429 or r.status_code >= 500 or not r.text.strip().startswith("{"):
-            time.sleep(5 * (attempt + 1))  # GDELT asks for at most one request every 5 seconds
+    last = ""
+    for wait in (0, *BACKOFF_SECONDS):
+        time.sleep(wait or PACE_SECONDS)
+        try:
+            r = requests.get(DOC_API, params=params, timeout=90)
+        except requests.RequestException as exc:
+            last = repr(exc)
             continue
-        r.raise_for_status()
-        return r.json()
-    raise RuntimeError(f"GDELT failed for {query!r} ({mode})")
+        body = r.text.strip()
+        if r.status_code == 200 and body.startswith("{"):
+            return r.json()
+        if r.status_code == 200 and not body:
+            return {}  # no matching articles in this window
+        last = f"HTTP {r.status_code}: {body[:200]}"
+        if r.status_code not in (429,) and r.status_code < 500 and r.status_code != 200:
+            raise RuntimeError(f"GDELT rejected {query!r} ({mode}): {last}")
+    raise GdeltUnavailable(f"GDELT unavailable for {query!r} ({mode}): {last}")
 
 
 def _series(payload: dict) -> list[dict]:
@@ -74,9 +92,7 @@ def fetch_theme_weeks(query: str, start: date, end: date) -> list[dict]:
     while cur < stop:
         nxt = min(cur + timedelta(days=365), stop)
         raw = _fetch(query, "timelinevolraw", cur, nxt)
-        time.sleep(5)
         tone = _fetch(query, "timelinetone", cur, nxt)
-        time.sleep(5)
         rows.extend(parse_timeline(raw, tone))
         cur = nxt
     # chunk edges can split a week; merge duplicates by summing counts

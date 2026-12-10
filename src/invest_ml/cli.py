@@ -48,16 +48,34 @@ def cmd_fundamentals(conn, args) -> None:
 
 
 def cmd_attention(conn, args) -> None:
-    since = date.fromisoformat(args.since) if args.since else date.today() - timedelta(days=21)
+    """Fetch theme attention. Resumable: each theme restarts two weeks before its latest stored week,
+    and a theme GDELT refuses is skipped and picked up on the next run."""
+    default_since = date.fromisoformat(args.since) if args.since else date.today() - timedelta(days=21)
     with conn.cursor() as cur:
-        cur.execute(f"select id, slug, gdelt_query from {S}.themes where active")
+        cur.execute(
+            f"select t.id, t.slug, t.gdelt_query, max(a.week_start) from {S}.themes t "
+            f"left join {S}.theme_attention a on a.theme_id = t.id and a.source = 'gdelt' "
+            f"where t.active group by t.id order by max(a.week_start) nulls first, t.id")
         themes = cur.fetchall()
+    skipped = []
     with db.job_log(conn, "attention") as log:
-        for tid, _slug, query in themes:
-            weeks = gdelt.fetch_theme_weeks(query, since, date.today())
+        for tid, slug, query, latest in themes:
+            since = default_since
+            if latest and args.since and latest - timedelta(days=14) > since:
+                since = latest - timedelta(days=14)
+            try:
+                weeks = gdelt.fetch_theme_weeks(query, since, date.today())
+            except gdelt.GdeltUnavailable as exc:
+                print(f"skip {slug}: {exc}", file=sys.stderr)
+                skipped.append(slug)
+                continue
             rows = [{"theme_id": tid, "source": "gdelt", **w} for w in weeks]
             log["rows"] += db.upsert(conn, "theme_attention", rows, key=["theme_id", "week_start", "source"])
             conn.commit()
+        if skipped and len(skipped) == len(themes):
+            raise RuntimeError(f"GDELT refused every theme: {', '.join(skipped)}")
+        if skipped:
+            print(f"Skipped (will retry next run): {', '.join(skipped)}")
 
 
 def cmd_filings(conn, args) -> None:

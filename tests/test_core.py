@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date
 
 import numpy as np
 import pandas as pd
@@ -137,3 +137,20 @@ def test_walk_forward_rejects_noise():
     df["severe_fall"] = (rng.random(n) < 0.15).astype(int)
     res = model.walk_forward(df, ["op_margin", "rev_growth", "net_debt_to_op", "share_growth", "noise"])
     assert not res.accepted
+
+
+def test_gdelt_backs_off_then_gives_up(monkeypatch):
+    calls = []
+
+    class R:
+        status_code = 429
+        text = "Please limit requests to one every 5 seconds"
+
+    monkeypatch.setattr(gdelt.time, "sleep", lambda s: calls.append(s))
+    monkeypatch.setattr(gdelt.requests, "get", lambda *a, **k: R())
+    from datetime import datetime
+
+    import pytest
+    with pytest.raises(gdelt.GdeltUnavailable):
+        gdelt._fetch("q", "timelinevolraw", datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 2, 1, tzinfo=UTC))
+    assert calls[0] == gdelt.PACE_SECONDS and calls[1:] == list(gdelt.BACKOFF_SECONDS)
