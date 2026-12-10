@@ -19,7 +19,7 @@ import pandas as pd
 
 from . import config, dataset, db, model
 from .features import text as text_features
-from .sources import gdelt, sec, sec_delistings
+from .sources import gdelt, sec, sec_delistings, wikipedia
 from .sources import prices as px
 
 S = config.SCHEMA
@@ -36,7 +36,50 @@ def _ciks(conn, limit: int | None, order: str = "random()") -> list[int]:
         return [r[0] for r in cur.fetchall()]
 
 
+def cmd_fundamentals_bulk(conn) -> None:
+    """Every company's accounts from the SEC's one bulk file (minutes, not hours)."""
+    import json
+    import tempfile
+    import zipfile
+
+    import requests
+
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    with conn.cursor() as cur:
+        cur.execute(f"select cik from {S}.companies")
+        wanted = {r[0] for r in cur.fetchall()}
+    with db.job_log(conn, "fundamentals_bulk") as log, tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec.BULK_FACTS_URL, headers={"User-Agent": ua}, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        zf = zipfile.ZipFile(tmp.name)
+        batch, done = [], 0
+        for name in zf.namelist():
+            try:
+                cik = int(name.replace("CIK", "").replace(".json", ""))
+            except ValueError:
+                continue
+            if cik not in wanted:
+                continue
+            try:
+                rows = sec.parse_annual_fundamentals(json.loads(zf.read(name)))
+            except (KeyError, ValueError):
+                continue
+            batch.extend(rows)
+            done += 1
+            if len(batch) >= 5000:
+                log["rows"] += db.upsert(conn, "fundamentals", batch, key=["cik", "fiscal_year"])
+                conn.commit()
+                batch = []
+        log["rows"] += db.upsert(conn, "fundamentals", batch, key=["cik", "fiscal_year"])
+        print(f"Accounts parsed for {done} of {len(wanted)} companies")
+
+
 def cmd_fundamentals(conn, args) -> None:
+    if getattr(args, "bulk", False):
+        return cmd_fundamentals_bulk(conn)
     """Oldest-fetched first, so repeated runs cycle through everyone. Delisted companies are fetched once."""
     todo = dataset._read(conn, f"""
         select c.cik from {S}.companies c
@@ -56,7 +99,23 @@ def cmd_fundamentals(conn, args) -> None:
             conn.commit()
 
 
+def cmd_attention_wikipedia(conn, args) -> None:
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")  # Wikimedia also asks for a contact
+    since = date.fromisoformat(args.since) if args.since else date.today() - timedelta(days=35)
+    with conn.cursor() as cur:
+        cur.execute(f"select id, slug, wiki_articles from {S}.themes where active and wiki_articles is not null")
+        themes = cur.fetchall()
+    with db.job_log(conn, "attention_wikipedia") as log:
+        for tid, _slug, arts in themes:
+            weeks = wikipedia.fetch_theme_weeks(list(arts), since, date.today(), f"invest-ml research ({ua})")
+            rows = [{"theme_id": tid, "source": "wikipedia", **w} for w in weeks]
+            log["rows"] += db.upsert(conn, "theme_attention", rows, key=["theme_id", "week_start", "source"])
+            conn.commit()
+
+
 def cmd_attention(conn, args) -> None:
+    if getattr(args, "source", "gdelt") == "wikipedia":
+        return cmd_attention_wikipedia(conn, args)
     """Fetch theme attention. Resumable: each theme restarts two weeks before its latest stored week,
     and a theme GDELT refuses is skipped and picked up on the next run."""
     default_since = date.fromisoformat(args.since) if args.since else date.today() - timedelta(days=21)
@@ -247,7 +306,7 @@ def cmd_prices(conn, args) -> None:
             from {S}.companies c join {S}.delistings d using (cik)
             where not exists (select 1 from {S}.prices_monthly p where p.cik = c.cik)
               and d.delisted_on >= '2017-06-01'
-            order by (d.distress is null) desc, d.distress desc, d.delisted_on desc""")
+            order by (d.distress is null) desc, d.distress desc nulls first, md5(c.cik::text)""")
         tried = set(dataset._read(conn, f"select key from {S}.source_fetches where source = 'tiingo'")
                     .get("key", pd.Series(dtype=str)))
         extend = dataset._read(conn, f"""
@@ -342,7 +401,7 @@ def cmd_train(conn, args) -> None:
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
-    feats = dataset.feature_columns(panel)
+    feats = dataset.feature_columns(panel, before=pd.Timestamp("2012-01-01"))  # first test year
     with conn.cursor() as cur:
         cur.execute(f"insert into {S}.model_runs (git_sha, target) values (%s, 'severe_fall') returning id",
                     [os.environ.get("GITHUB_SHA")])
@@ -391,8 +450,10 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("companies")
     f = sub.add_parser("fundamentals")
     f.add_argument("--limit", type=int)
+    f.add_argument("--bulk", action="store_true")
     a = sub.add_parser("attention")
     a.add_argument("--since")
+    a.add_argument("--source", choices=["gdelt", "wikipedia"], default="gdelt")
     fl = sub.add_parser("filings")
     fl.add_argument("--limit", type=int)
     sub.add_parser("train")

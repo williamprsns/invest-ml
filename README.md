@@ -11,6 +11,8 @@ The score feeds the bear case in the `invest-evaluate` skill and the nightly por
 
 ## Rules that keep it honest
 
+A test (`test_no_training_row_overlaps_test_outcomes`) checks that no training example's 12-month outcome reaches into its test year, and features are chosen only from years before the first test year.
+
 1. Point in time: every feature uses only filings and news public on the as-of date. Restatements never overwrite the first-reported value.
 2. Embargo: training uses only examples whose 12-month outcome was known before the test period starts.
 3. Survivorship: delisted companies must stay in the data. The price provider must include them.
@@ -38,7 +40,9 @@ Paid survivorship-free price data costs more than this project could return, so 
 1. SEC filings say when and why each company left the market (`delistings`): bankruptcy (8-K item 1.03) and exchange removal (3.01) count as severe falls; takeovers (5.01 or merger forms) do not; anything unclear is left out of training.
 2. Quandl WIKI gives 2009-2018 prices for ~3,000 companies, including ones that delisted before April 2018; Tiingo's free tier (500 symbols a month) extends them to today and covers later delistings, unclear exits first. Stooq refused automated downloads in December 2026.
 3. Every label records its source (`labels.label_source`), and old price series are matched to SEC companies only when the delisting date is within 60 days and the names match.
-4. Known gap: a company that crashed and was then bought cheaply is labelled from its price path if we have one, otherwise as not a severe fall. Once at university, recheck everything against CRSP.
+4. Survivorship check: WIKI histories can only be matched to companies still listed today (WIKI's names list is gone), so those price labels favour survivors. Every training report splits results by `label_source`; Tiingo's free symbols go first to companies that delisted after 2018, closing that gap month by month.
+5. Hindsight: theme search terms and Wikipedia articles were chosen in 2026. Judge attention features mainly on years after the themes became obvious, never on the full history alone.
+6. Known gap: a company that crashed and was then bought cheaply is labelled from its price path if we have one, otherwise as not a severe fall. Once at university, recheck everything against CRSP.
 
 Run the `db-check` workflow to confirm the connection, and that TreeNav tables are blocked.
 

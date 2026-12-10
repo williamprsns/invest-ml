@@ -27,9 +27,10 @@ def build_panel(conn, start: str = "2010-01-01", end: str | None = None) -> pd.D
     dates = quarter_ends(start, end)
 
     fund = _read(conn, f"select * from {S}.fundamentals")
-    labels = _read(conn, f"select cik, as_of, severe_fall, max_drawdown_12m from {S}.labels")
+    labels = _read(conn, f"select cik, as_of, severe_fall, max_drawdown_12m, label_source from {S}.labels")
     themes = _read(conn, f"select id, slug from {S}.themes where active")
-    att = _read(conn, f"select theme_id, week_start, article_count, share_of_news, tone from {S}.theme_attention")
+    att = _read(conn, f"select theme_id, source, week_start, article_count, share_of_news, tone "
+                      f"from {S}.theme_attention")
     texts = _read(conn, f"select cik, filed_on, sim_prev_full, sim_prev_risk, theme_mentions from {S}.filings_text")
 
     for df, cols in ((fund, ["filed_on"]), (labels, ["as_of"]), (texts, ["filed_on"])):
@@ -37,13 +38,17 @@ def build_panel(conn, start: str = "2010-01-01", end: str | None = None) -> pd.D
             if not df.empty:
                 df[c] = pd.to_datetime(df[c])
 
-    # theme heat at each date (shared across companies)
+    # theme heat at each date (shared across companies), one set per attention source
     heat_by_date: dict[pd.Timestamp, dict] = {}
+    wiki_by_date: dict[pd.Timestamp, dict] = {}
     slug_by_id = dict(zip(themes["id"], themes["slug"], strict=True)) if not themes.empty else {}
+    g_att = att[att["source"] == "gdelt"] if not att.empty else att
+    w_att = att[att["source"] == "wikipedia"] if not att.empty else att
     for t in dates:
-        heat_by_date[t] = {
-            slug: attention.heat(att[att["theme_id"] == tid], t) for tid, slug in slug_by_id.items()
-        } if not att.empty else {}
+        heat_by_date[t] = {slug: attention.heat(g_att[g_att["theme_id"] == tid], t)
+                           for tid, slug in slug_by_id.items()} if not g_att.empty else {}
+        wiki_by_date[t] = {slug: attention.heat(w_att[w_att["theme_id"] == tid], t)
+                           for tid, slug in slug_by_id.items()} if not w_att.empty else {}
 
     rows = []
     for cik, f in fund.groupby("cik"):
@@ -62,6 +67,11 @@ def build_panel(conn, start: str = "2010-01-01", end: str | None = None) -> pd.D
                 rec.update(attention.exposure_pressure(last["theme_mentions"] or {}, heat_by_date.get(t, {})))
             for slug, h in heat_by_date.get(t, {}).items():
                 rec[f"heat_{slug}"] = h["heat_z"]
+            for slug, h in wiki_by_date.get(t, {}).items():
+                rec[f"wheat_{slug}"] = h["heat_z"]
+            if not known_tx.empty:
+                rec.update({f"wpress_{k[6:]}": v for k, v in attention.exposure_pressure(
+                    known_tx.iloc[-1]["theme_mentions"] or {}, wiki_by_date.get(t, {})).items()})
             rows.append(rec)
     panel = pd.DataFrame(rows)
     if panel.empty:
@@ -71,8 +81,10 @@ def build_panel(conn, start: str = "2010-01-01", end: str | None = None) -> pd.D
     return panel
 
 
-def feature_columns(panel: pd.DataFrame) -> list[str]:
+def feature_columns(panel: pd.DataFrame, before: pd.Timestamp | None = None) -> list[str]:
+    """Numeric feature columns. Which ones are kept is decided only from rows before `before`
+    (the first test year), so the test years never influence feature choice."""
     skip = {"cik", "as_of", "fiscal_year", "severe_fall", "max_drawdown_12m", "revenue_decel", "fwd_return_12m"}
+    ref = panel if before is None else panel[pd.to_datetime(panel["as_of"]) < before]
     cols = [c for c in panel.columns if c not in skip and panel[c].dtype.kind in "fcib"]
-    # drop features that are almost always missing
-    return [c for c in cols if panel[c].notna().mean() > 0.05 and np.isfinite(panel[c].dropna()).all()]
+    return [c for c in cols if ref[c].notna().mean() > 0.05 and np.isfinite(ref[c].dropna()).all()]

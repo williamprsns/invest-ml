@@ -1,0 +1,41 @@
+name: overnight
+# Night of 10-11 Dec 2026: load everything, then train. Runs now (manual) and at 01:00 and 04:00 UK
+# on 11 Dec only. Every step is idempotent, so later runs just top up and retrain.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1,4 11 12 *"
+concurrency: invest-ml-db
+env:
+  SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+  SUPABASE_REGION: ap-southeast-1
+  PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+  SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+  TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml fundamentals --bulk
+      - run: invest-ml attention --source wikipedia --since 2015-07-01
+      - run: invest-ml prices --source tiingo --limit 450
+  model:
+    needs: data
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml labels
+      - run: invest-ml filings --limit 300
+      - run: invest-ml train

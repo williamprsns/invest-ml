@@ -106,3 +106,56 @@ def test_redact_keys_in_errors():
     msg = "404 for url: https://data.nasdaq.com/api/v3/x?api_key=abc123XYZ&y=1 and ?token=zzz"
     out = db.redact(msg)
     assert "abc123XYZ" not in out and "zzz" not in out and "api_key=REDACTED" in out
+
+
+def test_wikipedia_weekly_sum():
+    from invest_ml.sources import wikipedia as wp
+    items = [{"timestamp": "2024010100", "views": 5}, {"timestamp": "2024010300", "views": 7},
+             {"timestamp": "2024010800", "views": 1}]
+    out = wp.parse_items(items)
+    assert out[date(2024, 1, 1)] == 12 and out[date(2024, 1, 8)] == 1
+
+
+def test_feature_selection_ignores_test_years():
+    from invest_ml import dataset
+    panel = pd.DataFrame({
+        "cik": [1, 2, 3, 4], "as_of": pd.to_datetime(["2010-03-31", "2010-06-30", "2015-03-31", "2015-06-30"]),
+        "old_feature": [1.0, 2.0, None, None], "future_only": [None, None, 3.0, 4.0]})
+    cols = dataset.feature_columns(panel, before=pd.Timestamp("2012-01-01"))
+    assert "old_feature" in cols and "future_only" not in cols
+
+
+def test_no_training_row_overlaps_test_outcomes():
+    """Every training example's 12-month outcome must have ended before its test year starts."""
+    import numpy as np
+
+    from invest_ml import config, model
+    rng = np.random.default_rng(3)
+    n = 4000
+    df = pd.DataFrame({
+        "cik": rng.integers(1, 400, n),
+        "as_of": pd.to_datetime(rng.choice(pd.date_range("2005-03-31", "2020-12-31", freq="QE"), n)),
+        **{f: rng.normal(size=n) for f in ["op_margin", "rev_growth", "net_debt_to_op", "share_growth"]},
+        "label_source": rng.choice(["price", "sec_distress"], n)})
+    df["severe_fall"] = (rng.random(n) < 0.2).astype(int)
+    seen = []
+    orig = model.make_model
+
+    def spy():
+        m = orig()
+        fit = m.fit
+
+        def fit_spy(X, y):
+            seen.append(X.index)
+            return fit(X, y)
+        m.fit = fit_spy
+        return m
+    model.make_model = spy
+    try:
+        res = model.walk_forward(df, ["op_margin", "rev_growth", "net_debt_to_op", "share_growth"])
+    finally:
+        model.make_model = orig
+    for idx, yr in zip(seen, [y["year"] for y in res.by_year], strict=True):
+        latest_outcome_end = df.loc[idx, "as_of"].max() + pd.DateOffset(months=config.HORIZON_MONTHS)
+        assert latest_outcome_end <= pd.Timestamp(year=yr, month=1, day=1)
+    assert set(res.pooled["by_label_source"]) == {"price", "sec_distress"}

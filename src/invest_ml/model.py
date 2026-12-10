@@ -123,7 +123,9 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
             res.years_won += int(m["auc"] > b["auc"])
         res.by_year.append(row)
         pooled_parts.append(pd.DataFrame({"y": test[target].values, "pm": p_m, "pb": p_b,
-                                          "g": test["cik"].values}))
+                                          "g": test["cik"].values,
+                                          "src": test["label_source"].values if "label_source" in test
+                                          else "unknown"}))
         last_fit = (model, test)
 
     if gains:
@@ -136,6 +138,10 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
                           "auc_baseline": float(roc_auc_score(pool["y"], pool["pb"])),
                           "auc_gain": gain, "gain_ci95": [lo, hi]}
             res.accepted = gain >= config.MIN_AUC_GAIN and lo > 0
+            res.pooled["by_label_source"] = {
+                str(src): {**_metrics(g["y"].values, g["pm"].values),
+                           "baseline_auc": _metrics(g["y"].values, g["pb"].values)["auc"]}
+                for src, g in pool.groupby("src")}
     if last_fit is not None:
         model, test = last_fit
         if test[target].nunique() == 2:
