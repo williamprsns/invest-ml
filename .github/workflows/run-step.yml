@@ -10,7 +10,6 @@ on:
         options:
           - delistings
           - fundamentals
-          - prices --source stooq
           - prices --source wiki
           - prices --source tiingo
           - labels

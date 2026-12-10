@@ -10,10 +10,6 @@ on:
         description: "Companies to fetch SEC accounts for in this run"
         required: false
         default: "6000"
-      stooq_limit:
-        description: "Listed tickers to fetch from Stooq in this run"
-        required: false
-        default: "7000"
       filings_limit:
         description: "Companies to process 10-K text for in this run"
         required: false
@@ -43,16 +39,14 @@ jobs:
     needs: sec
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -e .
-      - run: invest-ml prices --source stooq --limit ${{ inputs.stooq_limit || '7000' }}
       - run: invest-ml prices --source tiingo --limit 450
-        if: env.TIINGO_API_KEY != ''
   model:
     needs: prices
     if: always()

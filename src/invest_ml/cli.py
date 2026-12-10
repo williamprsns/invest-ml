@@ -196,22 +196,35 @@ def cmd_prices(conn, args) -> None:
     elif args.source == "wiki":
         key = config.require(os.environ.get("NASDAQ_DATA_LINK_API_KEY"), "NASDAQ_DATA_LINK_API_KEY")
         delisted = _delisted_frame(conn)
+        active = dataset._read(
+            conn, f"select cik, ticker, name, aliases from {S}.companies where is_active and ticker is not null")
+        by_ticker = {str(t).upper(): (int(c), n, a) for c, t, n, a in active.itertuples(index=False)}
         with db.job_log(conn, "prices_wiki") as log:
             names = px.wiki_names(key)
             series = px.wiki_monthly(px.wiki_download(key))
             matched = unmatched = 0
             for ticker, m in series.items():
                 last = m["month_end"].max()
+                wiki_name = names.get(ticker, "")
                 if last >= date(2018, 3, 1):
-                    continue  # still trading when WIKI froze: Stooq covers listed companies
-                hit = px.match_ended_series(ticker, names.get(ticker, ""), last, delisted)
+                    # still trading at the freeze: same ticker today, and the name must agree (tickers get reused)
+                    hit = by_ticker.get(ticker.upper().replace("_", "-"))
+                    score = max((px.name_score(wiki_name, n) for n in [hit[1], *(hit[2] or [])] if n), default=0) if hit else 0
+                    if hit and score >= px.MIN_NAME_SCORE:
+                        matched += 1
+                        log["rows"] += _store_prices(conn, hit[0], ticker, "wiki", m, "sec_ticker", round(score, 3))
+                        conn.commit()
+                    else:
+                        unmatched += 1
+                    continue
+                hit = px.match_ended_series(ticker, wiki_name, last, delisted)
                 if not hit:
                     unmatched += 1
                     continue
                 matched += 1
                 log["rows"] += _store_prices(conn, hit["cik"], ticker, "wiki", m, "name_and_date", hit["confidence"])
                 conn.commit()
-            print(f"WIKI series that ended before 2018: matched {matched}, unmatched {unmatched}")
+            print(f"WIKI series: matched {matched}, unmatched {unmatched}")
 
     elif args.source == "tiingo":
         token = config.require(os.environ.get("TIINGO_API_KEY"), "TIINGO_API_KEY")
@@ -232,6 +245,12 @@ def cmd_prices(conn, args) -> None:
             order by (d.distress is null) desc, d.distress desc, d.delisted_on desc""")
         tried = set(dataset._read(conn, f"select key from {S}.source_fetches where source = 'tiingo'")
                     .get("key", pd.Series(dtype=str)))
+        extend = dataset._read(conn, f"""
+            select c.cik, c.ticker, c.name, c.aliases from {S}.companies c
+            where c.is_active and c.ticker is not null
+              and not exists (select 1 from {S}.price_ticker_map m where m.cik = c.cik and m.source = 'tiingo')
+            order by exists (select 1 from {S}.price_ticker_map w where w.cik = c.cik and w.source = 'wiki') desc,
+                     md5(c.cik::text)""")
         with db.job_log(conn, "prices_tiingo") as log:
             for c in todo.itertuples(index=False):
                 if budget <= 0:
@@ -262,6 +281,23 @@ def cmd_prices(conn, args) -> None:
                     _record_fetch(conn, "tiingo", t, "ok")
                     conn.commit()
                     break
+            # then listed companies: WIKI ones first (extends 2009-2018 to today), then a fixed random order
+            for c in extend.itertuples(index=False):
+                if budget <= 0:
+                    break
+                t = str(c.ticker).lower()
+                if t in tried:
+                    continue
+                try:
+                    m = px.tiingo_monthly(t, token)
+                except px.SourceRefused as exc:
+                    print(f"Stopping: {exc}")
+                    break
+                budget -= 1
+                tried.add(t)
+                log["rows"] += _store_prices(conn, int(c.cik), t, "tiingo", m, "sec_ticker", 1.0)
+                _record_fetch(conn, "tiingo", t, "ok" if not m.empty else "empty")
+                conn.commit()
 
 
 def cmd_labels(conn, args) -> None:
@@ -357,7 +393,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("train")
     sub.add_parser("delistings")
     pr = sub.add_parser("prices")
-    pr.add_argument("--source", choices=["stooq", "wiki", "tiingo"], required=True)
+    pr.add_argument("--source", choices=["wiki", "tiingo"], required=True)
     pr.add_argument("--limit", type=int)
     sub.add_parser("labels")
     args = p.parse_args(argv)

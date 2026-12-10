@@ -1,10 +1,10 @@
 """Free month-end prices.
 
-1. Stooq: companies listed today (free CSV downloads, no key).
-2. Quandl WIKI (Nasdaq Data Link, free key): ~3,000 US companies, frozen in April 2018, so it
-   keeps the history of companies that delisted before then.
-3. Tiingo (free key, 500 unique symbols a month): delisted companies after 2018, a few hundred
-   a month, unclear exits first.
+1. Quandl WIKI (Nasdaq Data Link, free key): ~3,000 US companies 2009-2018, frozen in April 2018,
+   so it keeps both the companies that delisted before then and those still trading.
+2. Tiingo (free key, 500 unique symbols a month): extends those companies to today and covers
+   later delistings, a few hundred symbols a month, unclear exits first.
+(Stooq refused automated downloads in December 2026 and is not used.)
 
 Price tickers are matched to SEC companies. A ticker that is still listed maps by the SEC's own
 ticker list. A ticker whose series ended maps only to a delisted company whose delisting date is
@@ -86,7 +86,7 @@ def stooq_monthly(ticker: str, session: requests.Session | None = None) -> pd.Da
     sym = ticker.lower().replace(".", "-") + ".us"
     r = s.get(STOOQ_URL, params={"s": sym, "i": "m"}, timeout=60)
     text = r.text.strip()
-    if "Exceeded the daily hits limit" in text:
+    if "Exceeded the daily hits limit" in text or text == "Access denied":
         raise SourceRefused("Stooq daily limit reached")
     if r.status_code != 200 or not text.lower().startswith("date"):
         return pd.DataFrame(columns=["month_end", "close_adj"])
