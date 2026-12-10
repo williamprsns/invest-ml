@@ -24,7 +24,10 @@ import requests
 
 STOOQ_URL = "https://stooq.com/q/d/l/"
 WIKI_EXPORT = "https://data.nasdaq.com/api/v3/datatables/WIKI/PRICES.json"
-WIKI_META = "https://data.nasdaq.com/api/v3/databases/WIKI/metadata"
+WIKI_NAME_URLS = (  # Nasdaq has moved these over the years; try each
+    "https://data.nasdaq.com/api/v3/databases/WIKI/codes",
+    "https://data.nasdaq.com/api/v3/databases/WIKI/metadata",
+)
 TIINGO_TICKERS = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"
 TIINGO_PRICES = "https://api.tiingo.com/tiingo/daily/{ticker}/prices"
 TIINGO_META = "https://api.tiingo.com/tiingo/daily/{ticker}"
@@ -117,11 +120,21 @@ def wiki_download(api_key: str, wait_seconds: int = 600) -> bytes:
 
 
 def wiki_names(api_key: str) -> dict[str, str]:
-    r = requests.get(WIKI_META, params={"api_key": api_key}, timeout=120)
-    r.raise_for_status()
-    zf = zipfile.ZipFile(io.BytesIO(r.content))
-    df = pd.read_csv(zf.open(zf.namelist()[0]))
-    return dict(zip(df["code"].astype(str), df["name"].astype(str), strict=False))
+    """ticker -> company name for WIKI series. Empty if Nasdaq no longer serves the list."""
+    for url in WIKI_NAME_URLS:
+        try:
+            r = requests.get(url, params={"api_key": api_key}, timeout=120)
+        except requests.RequestException:
+            continue
+        if r.status_code != 200 or not r.content.startswith(b"PK"):
+            continue
+        zf = zipfile.ZipFile(io.BytesIO(r.content))
+        with zf.open(zf.namelist()[0]) as fh:
+            df = pd.read_csv(fh, header=None)
+        # codes file: "WIKI/AAPL","Apple Inc (AAPL) Prices, Dividends, Splits and Trading Volume"
+        codes = df.iloc[:, 0].astype(str).str.replace("WIKI/", "", regex=False)
+        return dict(zip(codes, df.iloc[:, 1].astype(str), strict=False))
+    return {}
 
 
 def wiki_monthly(zip_bytes: bytes) -> dict[str, pd.DataFrame]:

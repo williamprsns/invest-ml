@@ -99,3 +99,10 @@ def test_db_adapt_arrays_vs_json():
     assert db._adapt(["A Corp", "B Corp"]) == ["A Corp", "B Corp"]          # text[] column
     assert db._adapt([{"form": "25"}]) == '[{"form": "25"}]'               # jsonb column
     assert db._adapt({"ai": 1.0}) == '{"ai": 1.0}'
+
+
+def test_redact_keys_in_errors():
+    from invest_ml import db
+    msg = "404 for url: https://data.nasdaq.com/api/v3/x?api_key=abc123XYZ&y=1 and ?token=zzz"
+    out = db.redact(msg)
+    assert "abc123XYZ" not in out and "zzz" not in out and "api_key=REDACTED" in out

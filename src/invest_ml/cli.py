@@ -201,6 +201,7 @@ def cmd_prices(conn, args) -> None:
         by_ticker = {str(t).upper(): (int(c), n, a) for c, t, n, a in active.itertuples(index=False)}
         with db.job_log(conn, "prices_wiki") as log:
             names = px.wiki_names(key)
+            print(f"WIKI company names available: {len(names)}")
             series = px.wiki_monthly(px.wiki_download(key))
             matched = unmatched = 0
             for ticker, m in series.items():
@@ -209,7 +210,11 @@ def cmd_prices(conn, args) -> None:
                 if last >= date(2018, 3, 1):
                     # still trading at the freeze: same ticker today, and the name must agree (tickers get reused)
                     hit = by_ticker.get(ticker.upper().replace("_", "-"))
-                    score = max((px.name_score(wiki_name, n) for n in [hit[1], *(hit[2] or [])] if n), default=0) if hit else 0
+                    if hit and not names:
+                        score = 0.7  # no WIKI names available: same ticker then and now, lower confidence
+                    else:
+                        score = max((px.name_score(wiki_name, n) for n in [hit[1], *(hit[2] or [])] if n),
+                                    default=0) if hit else 0
                     if hit and score >= px.MIN_NAME_SCORE:
                         matched += 1
                         log["rows"] += _store_prices(conn, hit[0], ticker, "wiki", m, "sec_ticker", round(score, 3))

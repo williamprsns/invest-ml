@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
 from collections.abc import Iterable, Iterator, Sequence
 from typing import Any
 
@@ -70,6 +71,14 @@ def upsert(conn, table: str, rows: Iterable[dict], key: Sequence[str]) -> int:
     return len(rows)
 
 
+_SECRET_PARAM = re.compile(r"(api_key|apikey|token|apiKey)=[^&\s'\")]+")
+
+
+def redact(text: str) -> str:
+    """Strip API keys out of URLs in error messages before they are stored or printed."""
+    return _SECRET_PARAM.sub(r"\1=REDACTED", text)
+
+
 @contextlib.contextmanager
 def job_log(conn, job: str) -> Iterator[dict]:
     """Record a job in ingest_log. Yields a dict; set ['rows'] to the number written."""
@@ -84,7 +93,7 @@ def job_log(conn, job: str) -> Iterator[dict]:
         status, err = "succeeded", None
     except Exception as exc:  # record, then re-raise
         conn.rollback()
-        status, err = "failed", repr(exc)[:2000]
+        status, err = "failed", redact(repr(exc))[:2000]
         raise
     finally:
         with conn.cursor() as cur:
