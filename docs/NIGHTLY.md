@@ -15,14 +15,16 @@ They are the same every night. Change them only with William's say-so, recorded 
 8. **Milestone check** (below). Email William only if one was reached.
 9. Finish by 06:30 UK.
 
-## Usage limits and checkpoints
+## Usage limits, checkpoints and self-scheduled resumes
 
-Claude sessions can hit William's usage limit (a rolling five-hour window) and stop without warning. GitHub jobs are not affected. So:
+Claude sessions share William's usage limit (a rolling five-hour window, plus a weekly cap) and can stop without warning. GitHub jobs are not affected. Nobody can read the remaining allowance, so sessions plan around it:
 
-1. After each numbered step above, log a checkpoint in `claude_archive.overnight_log` (kind `check`, content `step <n>: <what was done>`, detail = branch name or run id). Commit and push work on the branch before logging.
-2. At the very end, log kind `done` with content `finished <yyyy-mm-dd>`.
-3. A catch-up session runs at 07:47 UK. If the night's `finished` entry is missing and the loop isn't stopped, it resumes from the last checkpoint (never repeating a step that is logged) and finishes by 12:00 UK. If `finished` is there, it ends immediately.
-4. If the catch-up also gets cut off, the next night starts with the health check and picks up the unfinished experiment first.
+1. **Book the resume first.** At the very start of a session, before any heavy work, create a one-off scheduled task (create_trigger, run_once_at = this session's start + 5 hours 10 minutes, UK time) named `invest-ml resume <yyyy-mm-dd> #<n>` whose prompt says: resume the invest-ml nightly loop from the last checkpoint, following docs/NIGHTLY.md. Log its id in `claude_archive.overnight_log` (kind `check`, content `resume booked`, detail = trigger id and fire time). Don't book one if this is already resume #2 for the day.
+2. **Checkpoint every step.** After each numbered step, commit and push the branch, then log kind `check`, content `step <n>: <what was done>`, detail = branch or run id.
+3. **Finish cleanly.** At the end, delete the booked resume (delete_trigger) and log kind `done`, content `finished <yyyy-mm-dd>`, with the session's start and end times and the number of steps done.
+4. **Resuming.** A resume session checks the stop flag, then whether `finished <date>` is logged (if so, it ends at once). Otherwise it books its own resume (rule 1), continues from the last checkpoint without repeating logged steps, and finishes by 18:00 UK.
+5. **Learning the budget.** If a session was cut off (no `finished`), the morning report says how far it got and when. After two cut-offs in a week, make each experiment smaller (fewer steps per night) and note it in `docs/EXPERIMENTS.md`.
+6. **Weekly cap.** If even resume #2 never starts, the weekly cap is probably exhausted. The next night begins with the unfinished experiment; nothing is lost.
 
 ## Allowed at night (William, 10 Dec 2026)
 
