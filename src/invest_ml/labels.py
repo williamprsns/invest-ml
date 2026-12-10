@@ -52,3 +52,41 @@ def revenue_decel_labels(fund: pd.DataFrame) -> pd.DataFrame:
         "revenue_decel": (g - nxt) > config.REVENUE_DECEL_POINTS,
     })
     return out[nxt.notna() & g.notna()]
+
+
+def combined_labels(prices: pd.DataFrame | None, as_of_dates: list[pd.Timestamp],
+                    delisted_on: pd.Timestamp | None = None, distress: bool | None = None) -> pd.DataFrame:
+    """Severe-fall labels for one company from whatever free evidence exists.
+
+    1. If the company delisted within 12 months after the as-of date:
+       distress (bankruptcy / removed by the exchange) -> severe fall, whatever the prices say;
+       acquired -> the price path up to the deal if we have it, else not a severe fall;
+       unclear -> the price path if we have one covering the window, else no label.
+    2. Otherwise the 12-month price path, if it is there. No path, no label.
+    Every row says where its label came from, so the training report can count them.
+    """
+    have_prices = prices is not None and not prices.empty
+    priced = price_labels(prices, as_of_dates, delisted_on, bool(distress)) if have_prices else pd.DataFrame()
+    priced = priced.set_index("as_of") if not priced.empty else priced
+    rows = []
+    for t in as_of_dates:
+        horizon_end = t + pd.DateOffset(months=config.HORIZON_MONTHS)
+        delists_in_window = delisted_on is not None and t < delisted_on <= horizon_end
+        p = priced.loc[t] if (not priced.empty and t in priced.index) else None
+        if delists_in_window and distress is True:
+            rows.append({"as_of": t, "severe_fall": True, "source": "sec_distress",
+                         "max_drawdown_12m": None if p is None else p["max_drawdown_12m"]})
+        elif delists_in_window and distress is False:
+            if p is not None and not pd.isna(p["max_drawdown_12m"]):
+                rows.append({"as_of": t, "severe_fall": bool(p["severe_fall"]), "source": "price_to_deal",
+                             "max_drawdown_12m": p["max_drawdown_12m"]})
+            else:
+                rows.append({"as_of": t, "severe_fall": False, "source": "sec_acquired", "max_drawdown_12m": None})
+        elif delists_in_window:
+            if p is not None and not pd.isna(p["max_drawdown_12m"]):
+                rows.append({"as_of": t, "severe_fall": bool(p["severe_fall"]), "source": "price",
+                             "max_drawdown_12m": p["max_drawdown_12m"]})
+        elif p is not None and not pd.isna(p["max_drawdown_12m"]) and not pd.isna(p["fwd_return_12m"]):
+            rows.append({"as_of": t, "severe_fall": bool(p["severe_fall"]), "source": "price",
+                         "max_drawdown_12m": p["max_drawdown_12m"]})
+    return pd.DataFrame(rows, columns=["as_of", "severe_fall", "source", "max_drawdown_12m"])

@@ -1,0 +1,22 @@
+name: backfill-wiki
+# One-off: prices of companies that delisted before April 2018, from the frozen Quandl WIKI table.
+on:
+  workflow_dispatch:
+concurrency: invest-ml-db
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+      SUPABASE_REGION: ap-southeast-1
+      PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+      NASDAQ_DATA_LINK_API_KEY: ${{ secrets.NASDAQ_DATA_LINK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml prices --source wiki
+      - run: invest-ml labels

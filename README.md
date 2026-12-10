@@ -28,7 +28,17 @@ Kept in Infisical (project "Invest ML", Production) and synced to the repo's Git
 
 1. `INVEST_ML_DB_PASSWORD`: password of the `invest_ml_writer` Postgres role, which can only touch the `invest_ml` schema (migration `20261210205000`). Generated in Infisical; set on the role with `alter role invest_ml_writer with password '...'`.
 2. `SEC_USER_AGENT`: name and contact email, required by the SEC on every request.
-3. `PRICE_PROVIDER`, `PRICE_API_KEY`: not chosen yet. Until they're set, `train` reports that there are no labels and exits cleanly.
+3. `NASDAQ_DATA_LINK_API_KEY` (free): one-off download of the frozen Quandl WIKI prices.
+4. `TIINGO_API_KEY` (free, 500 symbols a month): prices of companies that delisted after 2018.
+
+## Free survivorship handling
+
+Paid survivorship-free price data costs more than this project could return, so labels are built from free sources:
+
+1. SEC filings say when and why each company left the market (`delistings`): bankruptcy (8-K item 1.03) and exchange removal (3.01) count as severe falls; takeovers (5.01 or merger forms) do not; anything unclear is left out of training.
+2. Stooq gives prices for companies listed today; Quandl WIKI for companies that delisted before April 2018; Tiingo fills later delistings a few hundred a month, unclear exits first.
+3. Every label records its source (`labels.label_source`), and old price series are matched to SEC companies only when the delisting date is within 60 days and the names match.
+4. Known gap: a company that crashed and was then bought cheaply is labelled from its price path if we have one, otherwise as not a severe fall. Once at university, recheck everything against CRSP.
 
 Run the `db-check` workflow to confirm the connection, and that TreeNav tables are blocked.
 
@@ -43,4 +53,4 @@ pytest -q
 ## Status (10 Dec 2026)
 
 1. Done: schema, SEC fundamentals, GDELT attention, 10-K text signals, labels, walk-forward training with baseline and bootstrap acceptance, workflows, tests.
-2. Open: price provider with delisted companies; list of delisted companies for the universe; earnings-call transcript signals (Bigdata.com, later, if the free signals prove useful).
+2. Open: earnings-call transcript signals (Bigdata.com, later, if the free signals prove useful); CRSP check once WRDS access exists.

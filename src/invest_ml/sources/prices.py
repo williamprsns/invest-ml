@@ -1,26 +1,177 @@
-"""Month-end adjusted prices for labels.
+"""Free month-end prices.
 
-Not chosen yet. The provider MUST include delisted companies (bankruptcies, takeovers),
-otherwise the training data only contains survivors and the model learns that falls are rarer
-than they are. Free sources (Yahoo, Stooq) generally drop delisted tickers, so they are only
-acceptable for a quick prototype, never for an accepted model.
+1. Stooq: companies listed today (free CSV downloads, no key).
+2. Quandl WIKI (Nasdaq Data Link, free key): ~3,000 US companies, frozen in April 2018, so it
+   keeps the history of companies that delisted before then.
+3. Tiingo (free key, 500 unique symbols a month): delisted companies after 2018, a few hundred
+   a month, unclear exits first.
 
-Implement `fetch_monthly(ticker, start, end) -> list[{"month_end", "close_adj"}]` for the
-chosen provider and register it in PROVIDERS.
+Price tickers are matched to SEC companies. A ticker that is still listed maps by the SEC's own
+ticker list. A ticker whose series ended maps only to a delisted company whose delisting date is
+within 60 days of the series' last price and whose name matches, because tickers get reused.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from datetime import date
+import io
+import re
+import time
+import zipfile
+from datetime import date, timedelta
 
-PROVIDERS: dict[str, Callable[[str, date, date], list[dict]]] = {}
+import pandas as pd
+import requests
+
+STOOQ_URL = "https://stooq.com/q/d/l/"
+WIKI_EXPORT = "https://data.nasdaq.com/api/v3/datatables/WIKI/PRICES.json"
+WIKI_META = "https://data.nasdaq.com/api/v3/databases/WIKI/metadata"
+TIINGO_TICKERS = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"
+TIINGO_PRICES = "https://api.tiingo.com/tiingo/daily/{ticker}/prices"
+TIINGO_META = "https://api.tiingo.com/tiingo/daily/{ticker}"
+
+MATCH_DAYS = 60
+MIN_NAME_SCORE = 0.5
+_STOP = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "the",
+         "holdings", "holding", "group", "llc", "lp", "sa", "nv", "ag", "de", "class", "common", "stock",
+         "prices", "dividends", "splits", "and", "trading", "volume", "new"}
 
 
-def fetch_monthly(provider: str, ticker: str, start: date, end: date) -> list[dict]:
-    if provider not in PROVIDERS:
-        raise RuntimeError(
-            f"Price provider {provider!r} is not implemented. Choose one that includes delisted "
-            "companies, then add it to invest_ml/sources/prices.py."
-        )
-    return PROVIDERS[provider](ticker, start, end)
+class SourceRefused(RuntimeError):
+    """A free source said no (daily limit, bad key). Stop and resume next run."""
+
+
+# ---------- name matching ----------
+
+def name_tokens(name: str) -> set[str]:
+    name = re.sub(r"\([^)]*\)", " ", name.lower())
+    return {t for t in re.findall(r"[a-z0-9]+", name) if t not in _STOP and len(t) > 1}
+
+
+def name_score(a: str, b: str) -> float:
+    ta, tb = name_tokens(a), name_tokens(b)
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / len(ta | tb)
+
+
+def match_ended_series(ticker: str, series_name: str, last_date: date, delisted: pd.DataFrame) -> dict | None:
+    """delisted: columns cik, name, aliases (list), delisted_on (date). Best match or None."""
+    lo, hi = last_date - timedelta(days=MATCH_DAYS), last_date + timedelta(days=MATCH_DAYS)
+    cand = delisted[(delisted["delisted_on"] >= lo) & (delisted["delisted_on"] <= hi)]
+    best = None
+    for _, c in cand.iterrows():
+        names = [c["name"], *(c.get("aliases") or [])]
+        score = max(name_score(series_name, n) for n in names if n)
+        if c.get("ticker") and str(c["ticker"]).upper() == ticker.upper():
+            score = max(score, 0.9)
+        if score >= MIN_NAME_SCORE and (best is None or score > best["confidence"]):
+            best = {"cik": int(c["cik"]), "confidence": round(score, 3)}
+    return best
+
+
+# ---------- month-end resampling ----------
+
+def month_end(df: pd.DataFrame, date_col: str, close_col: str) -> pd.DataFrame:
+    d = df[[date_col, close_col]].dropna().copy()
+    d[date_col] = pd.to_datetime(d[date_col])
+    d = d.sort_values(date_col).set_index(date_col)[close_col].astype(float)
+    m = d.resample("ME").last().dropna()
+    return pd.DataFrame({"month_end": m.index.date, "close_adj": m.values})
+
+
+# ---------- Stooq ----------
+
+def stooq_monthly(ticker: str, session: requests.Session | None = None) -> pd.DataFrame:
+    s = session or requests
+    sym = ticker.lower().replace(".", "-") + ".us"
+    r = s.get(STOOQ_URL, params={"s": sym, "i": "m"}, timeout=60)
+    text = r.text.strip()
+    if "Exceeded the daily hits limit" in text:
+        raise SourceRefused("Stooq daily limit reached")
+    if r.status_code != 200 or not text.lower().startswith("date"):
+        return pd.DataFrame(columns=["month_end", "close_adj"])
+    df = pd.read_csv(io.StringIO(text))
+    if df.empty or "Close" not in df:
+        return pd.DataFrame(columns=["month_end", "close_adj"])
+    return month_end(df, "Date", "Close")
+
+
+# ---------- Quandl WIKI ----------
+
+def wiki_download(api_key: str, wait_seconds: int = 600) -> bytes:
+    """Bulk export of the frozen WIKI/PRICES table (zip of one CSV)."""
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        r = requests.get(WIKI_EXPORT, params={"qopts.export": "true", "api_key": api_key}, timeout=60)
+        if r.status_code in (401, 403):
+            raise SourceRefused(f"Nasdaq Data Link refused the key (HTTP {r.status_code})")
+        r.raise_for_status()
+        f = r.json()["datatable_bulk_download"]["file"]
+        if f.get("status", "").lower() == "fresh" and f.get("link"):
+            z = requests.get(f["link"], timeout=900)
+            z.raise_for_status()
+            return z.content
+        if time.monotonic() > deadline:
+            raise RuntimeError("WIKI export not ready in time; rerun later")
+        time.sleep(20)
+
+
+def wiki_names(api_key: str) -> dict[str, str]:
+    r = requests.get(WIKI_META, params={"api_key": api_key}, timeout=120)
+    r.raise_for_status()
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    df = pd.read_csv(zf.open(zf.namelist()[0]))
+    return dict(zip(df["code"].astype(str), df["name"].astype(str), strict=False))
+
+
+def wiki_monthly(zip_bytes: bytes) -> dict[str, pd.DataFrame]:
+    """ticker -> month-end adjusted closes, reading the big CSV in chunks."""
+    zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
+    out: dict[str, list[pd.DataFrame]] = {}
+    with zf.open(zf.namelist()[0]) as fh:
+        for chunk in pd.read_csv(fh, usecols=["ticker", "date", "adj_close"], chunksize=1_000_000):
+            chunk["date"] = pd.to_datetime(chunk["date"])
+            chunk["m"] = chunk["date"] + pd.offsets.MonthEnd(0)
+            last = chunk.sort_values("date").groupby(["ticker", "m"], as_index=False).last()
+            for t, g in last.groupby("ticker"):
+                out.setdefault(t, []).append(g[["m", "date", "adj_close"]])
+    result = {}
+    for t, parts in out.items():
+        g = pd.concat(parts).sort_values("date").groupby("m", as_index=False).last()
+        result[t] = pd.DataFrame({"month_end": g["m"].dt.date, "close_adj": g["adj_close"].astype(float)})
+    return result
+
+
+# ---------- Tiingo ----------
+
+def tiingo_supported() -> pd.DataFrame:
+    r = requests.get(TIINGO_TICKERS, timeout=120)
+    r.raise_for_status()
+    zf = zipfile.ZipFile(io.BytesIO(r.content))
+    df = pd.read_csv(zf.open(zf.namelist()[0]))
+    df = df[(df["assetType"] == "Stock") & (df["priceCurrency"] == "USD")]
+    for c in ("startDate", "endDate"):
+        df[c] = pd.to_datetime(df[c], errors="coerce").dt.date
+    return df
+
+
+def tiingo_meta(ticker: str, token: str) -> dict:
+    r = requests.get(TIINGO_META.format(ticker=ticker), params={"token": token}, timeout=60)
+    if r.status_code == 429:
+        raise SourceRefused("Tiingo limit reached")
+    if r.status_code != 200:
+        return {}
+    return r.json()
+
+
+def tiingo_monthly(ticker: str, token: str, start: str = "2005-01-01") -> pd.DataFrame:
+    r = requests.get(TIINGO_PRICES.format(ticker=ticker),
+                     params={"token": token, "startDate": start, "resampleFreq": "monthly"}, timeout=60)
+    if r.status_code == 429:
+        raise SourceRefused("Tiingo limit reached")
+    if r.status_code != 200:
+        return pd.DataFrame(columns=["month_end", "close_adj"])
+    data = r.json()
+    if not data:
+        return pd.DataFrame(columns=["month_end", "close_adj"])
+    return month_end(pd.DataFrame(data), "date", "adjClose")

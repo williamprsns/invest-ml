@@ -1,0 +1,94 @@
+import io
+import zipfile
+from datetime import date
+
+import pandas as pd
+
+from invest_ml import labels
+from invest_ml.sources import prices as px
+from invest_ml.sources import sec_delistings as sd
+
+
+def _sub(cik, filings, name="Acme Widgets Inc"):
+    keys = ["form", "filingDate", "items", "accessionNumber"]
+    recent = {k: [] for k in keys}
+    for form, filed, items in filings:
+        recent["form"].append(form)
+        recent["filingDate"].append(filed)
+        recent["items"].append(items)
+        recent["accessionNumber"].append(f"0000-{len(recent['form'])}")
+    return {"cik": str(cik), "name": name, "tickers": [], "exchanges": [], "formerNames": [],
+            "filings": {"recent": recent}}
+
+
+def test_bankruptcy_beats_takeover():
+    sub = _sub(1, [("10-K", "2019-03-01", ""), ("8-K", "2019-11-01", "1.03,9.01"),
+                   ("8-K", "2020-02-01", "2.01,5.01"), ("25-NSE", "2020-02-10", "")])
+    r = sd.classify(sub)
+    assert r["reason"] == "bankruptcy" and r["distress"] is True
+    assert r["delisted_on"] == date(2020, 2, 10)
+
+
+def test_takeover_is_not_distress():
+    sub = _sub(2, [("10-K", "2019-03-01", ""), ("DEFM14A", "2019-10-01", ""),
+                   ("8-K", "2019-12-01", "2.01,3.01,5.01"), ("25-NSE", "2019-12-02", ""), ("15-12B", "2019-12-12", "")])
+    r = sd.classify(sub)
+    assert r["reason"] == "acquired" and r["distress"] is False
+
+
+def test_exchange_removal_and_voluntary_and_still_listed():
+    removed = _sub(3, [("10-Q", "2021-05-01", ""), ("8-K", "2021-06-01", "3.01"), ("25-NSE", "2021-09-01", "")])
+    assert sd.classify(removed)["reason"] == "exchange_removal"
+    dark = _sub(4, [("10-K", "2016-03-01", ""), ("15-12G", "2016-08-01", "")])
+    r = sd.classify(dark)
+    assert r["reason"] == "voluntary" and r["distress"] is None
+    moved = _sub(5, [("10-K", "2016-03-01", ""), ("25", "2016-08-01", ""), ("10-Q", "2017-05-01", "")])
+    assert sd.classify(moved) is None                    # kept reporting: changed exchange, not gone
+    assert sd.classify(removed, active_ciks={3}) is None  # listed today
+
+
+def test_bulk_zip_prefilter():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        import json
+        z.writestr("CIK0000000003.json", json.dumps(_sub(3, [("10-Q", "2021-05-01", ""), ("25-NSE", "2021-09-01", "")])))
+        z.writestr("CIK0000000009.json", json.dumps(_sub(9, [("10-K", "2021-05-01", "")])))
+        z.writestr("CIK0000000003-submissions-001.json", "{}")
+    rows = list(sd.iter_bulk(buf.getvalue(), set()))
+    assert [r["cik"] for r in rows] == [3]
+
+
+def test_name_matching_rejects_recycled_ticker():
+    delisted = pd.DataFrame({
+        "cik": [10, 11], "name": ["Acme Widgets Inc", "Bolt Robotics Corp"], "aliases": [None, ["Old Bolt Co"]],
+        "ticker": [None, None], "delisted_on": [date(2015, 6, 30), date(2015, 7, 15)]})
+    hit = px.match_ended_series("BOLT", "Bolt Robotics Corp (BOLT) Prices, Dividends, Splits", date(2015, 7, 10), delisted)
+    assert hit["cik"] == 11
+    assert px.match_ended_series("ZZZ", "Zeta Foods Inc (ZZZ) Prices", date(2015, 7, 10), delisted) is None
+    assert px.match_ended_series("BOLT", "Bolt Robotics Corp", date(2012, 1, 1), delisted) is None  # dates too far
+
+
+def test_wiki_monthly_month_end():
+    csv = "ticker,date,adj_close\nAAA,2015-01-02,10\nAAA,2015-01-30,11\nAAA,2015-02-27,9\nBBB,2015-01-30,5\n"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("WIKI_PRICES.csv", csv)
+    out = px.wiki_monthly(buf.getvalue())
+    assert list(out["AAA"]["close_adj"]) == [11.0, 9.0]
+    assert out["BBB"]["month_end"].iloc[0] == date(2015, 1, 31)
+
+
+def test_combined_labels_sources():
+    months = pd.date_range("2019-01-31", periods=14, freq="ME")
+    pr = pd.DataFrame({"month_end": months, "close_adj": [10] * 6 + [9.5] * 8})
+    q = [pd.Timestamp("2019-03-31"), pd.Timestamp("2019-12-31")]
+    # bankruptcy in window -> severe fall even though prices barely moved
+    out = labels.combined_labels(pr, q, delisted_on=pd.Timestamp("2020-03-15"), distress=True)
+    assert out.set_index("as_of").loc[q[0], "source"] == "sec_distress"
+    assert bool(out.set_index("as_of").loc[q[0], "severe_fall"])
+    # takeover with no prices -> not a severe fall, labelled from the SEC
+    out = labels.combined_labels(None, q, delisted_on=pd.Timestamp("2020-03-15"), distress=False)
+    assert set(out["source"]) == {"sec_acquired"} and not out["severe_fall"].any()
+    # unclear exit with no prices -> no label at all
+    out = labels.combined_labels(None, q, delisted_on=pd.Timestamp("2020-03-15"), distress=None)
+    assert out.empty

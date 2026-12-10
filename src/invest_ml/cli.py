@@ -13,13 +13,14 @@ import argparse
 import json
 import os
 import sys
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pandas as pd
 
 from . import config, dataset, db, model
 from .features import text as text_features
-from .sources import gdelt, sec
+from .sources import gdelt, sec, sec_delistings
+from .sources import prices as px
 
 S = config.SCHEMA
 
@@ -36,14 +37,22 @@ def _ciks(conn, limit: int | None, order: str = "random()") -> list[int]:
 
 
 def cmd_fundamentals(conn, args) -> None:
+    """Oldest-fetched first, so repeated runs cycle through everyone. Delisted companies are fetched once."""
+    todo = dataset._read(conn, f"""
+        select c.cik from {S}.companies c
+        left join {S}.source_fetches f on f.source = 'sec_facts' and f.key = c.cik::text
+        where c.is_active or f.key is null
+        order by f.fetched_at nulls first limit {int(args.limit or 6000)}""")
     with db.job_log(conn, "fundamentals") as log:
-        for cik in _ciks(conn, args.limit):
+        for cik in todo["cik"]:
             try:
-                rows = sec.parse_annual_fundamentals(sec.fetch_company_facts(cik))
+                rows = sec.parse_annual_fundamentals(sec.fetch_company_facts(int(cik)))
+                status = "ok" if rows else "empty"
             except Exception as exc:  # one bad company shouldn't stop the run
                 print(f"skip {cik}: {exc}", file=sys.stderr)
-                continue
+                rows, status = [], "failed"
             log["rows"] += db.upsert(conn, "fundamentals", rows, key=["cik", "fiscal_year"])
+            _record_fetch(conn, "sec_facts", str(int(cik)), status)
             conn.commit()
 
 
@@ -105,6 +114,188 @@ def cmd_filings(conn, args) -> None:
             conn.commit()
 
 
+def cmd_delistings(conn, args) -> None:
+    """Add every company that left the market since 2009, with the reason, from the SEC bulk file."""
+    import tempfile
+
+    import requests
+
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    with conn.cursor() as cur:
+        cur.execute(f"select cik from {S}.companies where is_active")
+        active = {r[0] for r in cur.fetchall()}
+    with db.job_log(conn, "delistings") as log, tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec_delistings.BULK_URL, headers={"User-Agent": ua}, stream=True, timeout=600) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        rows = [r for r in sec_delistings.iter_bulk(tmp.name, active) if r["delisted_on"] >= date(2008, 1, 1)]
+        for i in range(0, len(rows), 1000):
+            batch = rows[i:i + 1000]
+            db.upsert(conn, "companies", sec_delistings.company_rows(batch), key=["cik"])
+            log["rows"] += db.upsert(conn, "delistings", sec_delistings.delisting_rows(batch), key=["cik"])
+            conn.commit()
+        counts = pd.Series([r["reason"] for r in rows]).value_counts().to_dict()
+        print(f"Delisted companies since 2008: {len(rows)} by reason: {counts}")
+
+
+def _record_fetch(conn, source: str, key: str, status: str) -> None:
+    db.upsert(conn, "source_fetches", [{"source": source, "key": key, "fetched_at": datetime.now(UTC), "status": status}],
+              key=["source", "key"])
+
+
+def _store_prices(conn, cik: int, ticker: str, source: str, monthly: pd.DataFrame, method: str, confidence: float) -> int:
+    if monthly.empty:
+        return 0
+    rows = [{"cik": cik, "month_end": m, "close_adj": float(c), "source": source, "ticker": ticker}
+            for m, c in zip(monthly["month_end"], monthly["close_adj"], strict=True)]
+    n = db.upsert(conn, "prices_monthly", rows, key=["cik", "month_end"])
+    db.upsert(conn, "price_ticker_map", [{
+        "source": source, "ticker": ticker, "cik": cik, "first_date": monthly["month_end"].min(),
+        "last_date": monthly["month_end"].max(), "method": method, "confidence": confidence}],
+        key=["source", "ticker", "cik"])
+    return n
+
+
+def _delisted_frame(conn) -> pd.DataFrame:
+    df = dataset._read(conn, f"select c.cik, c.name, c.aliases, c.ticker, d.delisted_on, d.distress, d.reason "
+                             f"from {S}.companies c join {S}.delistings d using (cik)")
+    if not df.empty:
+        df["delisted_on"] = pd.to_datetime(df["delisted_on"]).dt.date
+    return df
+
+
+def cmd_prices(conn, args) -> None:
+    import time
+
+    import requests
+
+    if args.source == "stooq":
+        tickers = dataset._read(conn, f"""
+            select c.cik, c.ticker from {S}.companies c
+            left join {S}.source_fetches f on f.source = 'stooq' and f.key = c.ticker
+            where c.is_active and c.ticker is not null
+            order by f.fetched_at nulls first limit {int(args.limit or 3000)}""")
+        session = requests.Session()
+        with db.job_log(conn, "prices_stooq") as log:
+            for cik, ticker in tickers.itertuples(index=False):
+                try:
+                    m = px.stooq_monthly(ticker, session)
+                except px.SourceRefused as exc:
+                    print(f"Stopping: {exc}. The rest resume next run.")
+                    break
+                except requests.RequestException as exc:
+                    print(f"skip {ticker}: {exc}", file=sys.stderr)
+                    continue
+                log["rows"] += _store_prices(conn, int(cik), ticker, "stooq", m, "sec_ticker", 1.0)
+                _record_fetch(conn, "stooq", ticker, "ok" if not m.empty else "empty")
+                conn.commit()
+                time.sleep(1.0)
+
+    elif args.source == "wiki":
+        key = config.require(os.environ.get("NASDAQ_DATA_LINK_API_KEY"), "NASDAQ_DATA_LINK_API_KEY")
+        delisted = _delisted_frame(conn)
+        with db.job_log(conn, "prices_wiki") as log:
+            names = px.wiki_names(key)
+            series = px.wiki_monthly(px.wiki_download(key))
+            matched = unmatched = 0
+            for ticker, m in series.items():
+                last = m["month_end"].max()
+                if last >= date(2018, 3, 1):
+                    continue  # still trading when WIKI froze: Stooq covers listed companies
+                hit = px.match_ended_series(ticker, names.get(ticker, ""), last, delisted)
+                if not hit:
+                    unmatched += 1
+                    continue
+                matched += 1
+                log["rows"] += _store_prices(conn, hit["cik"], ticker, "wiki", m, "name_and_date", hit["confidence"])
+                conn.commit()
+            print(f"WIKI series that ended before 2018: matched {matched}, unmatched {unmatched}")
+
+    elif args.source == "tiingo":
+        token = config.require(os.environ.get("TIINGO_API_KEY"), "TIINGO_API_KEY")
+        budget = int(args.limit or 450)
+        with conn.cursor() as cur:
+            cur.execute(f"select count(*) from {S}.source_fetches where source = 'tiingo' "
+                        f"and fetched_at >= date_trunc('month', now())")
+            budget -= cur.fetchone()[0]
+        if budget <= 0:
+            print("Tiingo budget for this month already used.")
+            return
+        supported = px.tiingo_supported()
+        todo = dataset._read(conn, f"""
+            select c.cik, c.name, c.aliases, c.ticker, d.delisted_on, d.distress
+            from {S}.companies c join {S}.delistings d using (cik)
+            where not exists (select 1 from {S}.prices_monthly p where p.cik = c.cik)
+              and d.delisted_on >= '2017-06-01'
+            order by (d.distress is null) desc, d.distress desc, d.delisted_on desc""")
+        tried = set(dataset._read(conn, f"select key from {S}.source_fetches where source = 'tiingo'")
+                    .get("key", pd.Series(dtype=str)))
+        with db.job_log(conn, "prices_tiingo") as log:
+            for c in todo.itertuples(index=False):
+                if budget <= 0:
+                    break
+                d = pd.to_datetime(c.delisted_on).date()
+                near = supported[(supported["endDate"] >= d - timedelta(days=60)) &
+                                 (supported["endDate"] <= d + timedelta(days=60))]
+                cands = list(near["ticker"].astype(str))
+                if c.ticker and str(c.ticker).lower() in [t.lower() for t in cands]:
+                    cands = [str(c.ticker).lower()] + [t for t in cands if t.lower() != str(c.ticker).lower()]
+                names = [c.name, *(c.aliases or [])]
+                for t in [t for t in cands if t not in tried][:2]:
+                    try:
+                        meta = px.tiingo_meta(t, token)
+                    except px.SourceRefused as exc:
+                        print(f"Stopping: {exc}")
+                        budget = 0
+                        break
+                    budget -= 1
+                    tried.add(t)
+                    score = max(px.name_score(meta.get("name", ""), n) for n in names if n) if meta else 0
+                    if score < px.MIN_NAME_SCORE:
+                        _record_fetch(conn, "tiingo", t, "empty")
+                        conn.commit()
+                        continue
+                    m = px.tiingo_monthly(t, token)
+                    log["rows"] += _store_prices(conn, int(c.cik), t, "tiingo", m, "name_and_date", round(score, 3))
+                    _record_fetch(conn, "tiingo", t, "ok")
+                    conn.commit()
+                    break
+
+
+def cmd_labels(conn, args) -> None:
+    from . import labels as lab
+
+    dates = dataset.quarter_ends("2009-03-31", date.today().isoformat())
+    prices = dataset._read(conn, f"select cik, month_end, close_adj from {S}.prices_monthly")
+    dl = dataset._read(conn, f"select cik, delisted_on, distress from {S}.delistings")
+    ciks = set(prices["cik"]) | set(dl["cik"]) if not prices.empty or not dl.empty else set()
+    by_cik = {k: g for k, g in prices.groupby("cik")} if not prices.empty else {}
+    dl_by = {int(r.cik): r for r in dl.itertuples(index=False)} if not dl.empty else {}
+    counts: dict[str, int] = {}
+    with db.job_log(conn, "labels") as log:
+        batch = []
+        for cik in ciks:
+            p = by_cik.get(cik)
+            if p is not None:
+                p = p.assign(month_end=pd.to_datetime(p["month_end"]))
+            d = dl_by.get(int(cik))
+            out = lab.combined_labels(p, dates, pd.Timestamp(d.delisted_on) if d else None,
+                                      None if d is None or pd.isna(d.distress) else bool(d.distress))
+            for r in out.itertuples(index=False):
+                counts[r.source] = counts.get(r.source, 0) + 1
+                batch.append({"cik": int(cik), "as_of": r.as_of.date(), "severe_fall": bool(r.severe_fall),
+                              "max_drawdown_12m": None if pd.isna(r.max_drawdown_12m) else float(r.max_drawdown_12m),
+                              "label_source": r.source})
+            if len(batch) >= 5000:
+                log["rows"] += db.upsert(conn, "labels", batch, key=["cik", "as_of"])
+                conn.commit()
+                batch = []
+        log["rows"] += db.upsert(conn, "labels", batch, key=["cik", "as_of"])
+        print(f"Labels by source: {counts}")
+
+
 def cmd_train(conn, args) -> None:
     panel = dataset.build_panel(conn)
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
@@ -164,10 +355,16 @@ def main(argv: list[str] | None = None) -> None:
     fl = sub.add_parser("filings")
     fl.add_argument("--limit", type=int)
     sub.add_parser("train")
+    sub.add_parser("delistings")
+    pr = sub.add_parser("prices")
+    pr.add_argument("--source", choices=["stooq", "wiki", "tiingo"], required=True)
+    pr.add_argument("--limit", type=int)
+    sub.add_parser("labels")
     args = p.parse_args(argv)
     with db.connect() as conn:
         {"companies": cmd_companies, "fundamentals": cmd_fundamentals, "attention": cmd_attention,
-         "filings": cmd_filings, "train": cmd_train}[args.cmd](conn, args)
+         "filings": cmd_filings, "train": cmd_train, "delistings": cmd_delistings,
+         "prices": cmd_prices, "labels": cmd_labels}[args.cmd](conn, args)
 
 
 if __name__ == "__main__":

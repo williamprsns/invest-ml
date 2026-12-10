@@ -1,27 +1,35 @@
 name: monthly-refresh
-# Company list, fundamentals, a rotating batch of 10-K text signals, then retrain.
-# Training writes scores only if the model beats the baseline on unseen years.
+# Free data only. Each job resumes where the last run stopped, so a slow first load
+# simply carries on next run. Training writes scores only if the model beats the baseline.
 on:
   schedule:
     - cron: "37 2 1 * *"
   workflow_dispatch:
     inputs:
+      fundamentals_limit:
+        description: "Companies to fetch SEC accounts for in this run"
+        required: false
+        default: "6000"
+      stooq_limit:
+        description: "Listed tickers to fetch from Stooq in this run"
+        required: false
+        default: "7000"
       filings_limit:
-        description: "Companies to process 10-K text for this run"
+        description: "Companies to process 10-K text for in this run"
         required: false
         default: "300"
 concurrency: invest-ml-db
+env:
+  SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+  SUPABASE_REGION: ap-southeast-1
+  PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+  SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+  TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+  NASDAQ_DATA_LINK_API_KEY: ${{ secrets.NASDAQ_DATA_LINK_API_KEY }}
 jobs:
-  refresh:
+  sec:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
-    env:
-      SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
-      SUPABASE_REGION: ap-southeast-1
-      PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
-      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
-      PRICE_PROVIDER: ${{ secrets.PRICE_PROVIDER }}
-      PRICE_API_KEY: ${{ secrets.PRICE_API_KEY }}
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +37,33 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - run: invest-ml companies
-      - run: invest-ml fundamentals
+      - run: invest-ml delistings
+      - run: invest-ml fundamentals --limit ${{ inputs.fundamentals_limit || '6000' }}
+  prices:
+    needs: sec
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml prices --source stooq --limit ${{ inputs.stooq_limit || '7000' }}
+      - run: invest-ml prices --source tiingo --limit 450
+        if: env.TIINGO_API_KEY != ''
+  model:
+    needs: prices
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - run: invest-ml labels
       - run: invest-ml filings --limit ${{ inputs.filings_limit || '300' }}
       - run: invest-ml train
