@@ -14,6 +14,12 @@ def _safe_div(a, b):
     return out
 
 
+def _growth(s: pd.Series) -> np.ndarray:
+    """Year-on-year change; undefined (NaN) when last year's value was zero or missing, never inf."""
+    s = s.astype(float)
+    return _safe_div(s - s.shift(1), s.shift(1).abs())
+
+
 def annual_features(fund: pd.DataFrame) -> pd.DataFrame:
     """Per fiscal year features for one company. Input: rows of invest_ml.fundamentals."""
     f = fund.sort_values("fiscal_year").reset_index(drop=True).copy()
@@ -27,15 +33,15 @@ def annual_features(fund: pd.DataFrame) -> pd.DataFrame:
     sbc = f["sbc"].astype(float).fillna(0)
 
     out = pd.DataFrame({"fiscal_year": f["fiscal_year"], "filed_on": pd.to_datetime(f["filed_on"])})
-    out["rev_growth"] = rev.pct_change()
-    out["rev_growth_change"] = out["rev_growth"].diff()          # deceleration shows as negative
+    out["rev_growth"] = _growth(rev)
+    out["rev_growth_change"] = pd.Series(out["rev_growth"]).diff()          # deceleration shows as negative
     out["op_margin"] = _safe_div(op, rev)
     out["op_margin_change"] = pd.Series(out["op_margin"]).diff()
     out["op_margin_ex_sbc"] = _safe_div(op - sbc, rev)
     out["fcf_to_net_income"] = _safe_div(fcf, ni.where(ni > 0))
     out["roic"] = _safe_div(op * 0.79, (debt + eq - cash).where(lambda s: s > 0))  # after ~21% tax
     out["net_debt_to_op"] = _safe_div(debt - cash, op.where(op > 0))
-    out["share_growth"] = f["shares_diluted"].astype(float).pct_change()
+    out["share_growth"] = _growth(f["shares_diluted"])
     out["sbc_to_rev"] = _safe_div(sbc, rev)
     out["years_of_history"] = np.arange(1, len(f) + 1)
     out["loss_years_5"] = (ni < 0).astype(float).rolling(5, min_periods=1).sum()

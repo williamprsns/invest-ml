@@ -220,3 +220,16 @@ def test_feature_importance_never_uses_holdout_years():
     finally:
         model.permutation_importance = orig
     assert seen and all(df.loc[idx, "as_of"].dt.year.max() <= config.DEV_LAST_TEST_YEAR for idx in seen)
+
+
+def test_growth_from_zero_is_missing_not_infinite():
+    fund = pd.DataFrame({
+        "fiscal_year": [2019, 2020, 2021, 2022], "filed_on": ["2020-03-01", "2021-03-01", "2022-03-01", "2023-03-01"],
+        "revenue": [0.0, 50.0, 100.0, -20.0], "operating_income": [1.0, 2.0, 3.0, 4.0],
+        "net_income": [1.0, 1.0, 1.0, 1.0], "cfo": [1.0] * 4, "capex": [0.0] * 4, "total_debt": [0.0] * 4,
+        "cash": [0.0] * 4, "equity": [10.0] * 4, "sbc": [0.0] * 4, "shares_diluted": [0.0, 10.0, 11.0, 11.0]})
+    out = fundamentals.annual_features(fund)
+    num = out.drop(columns=["filed_on"]).to_numpy(dtype=float)
+    assert not np.isinf(num).any()
+    assert np.isnan(out["rev_growth"].iloc[1]) and out["rev_growth"].iloc[2] == 1.0
+    assert np.isnan(out["share_growth"].iloc[1]) and abs(out["share_growth"].iloc[2] - 0.1) < 1e-12
