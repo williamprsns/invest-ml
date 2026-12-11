@@ -107,7 +107,7 @@ def test_text_similarity_and_risk_section():
 def test_walk_forward_embargo_and_acceptance():
     rng = np.random.default_rng(1)
     n = 6000
-    as_of = pd.to_datetime(rng.choice(pd.date_range("2005-03-31", "2020-12-31", freq="QE"), n))
+    as_of = pd.to_datetime(rng.choice(pd.date_range("2005-03-31", "2024-12-31", freq="QE"), n))
     signal = rng.normal(size=n)
     df = pd.DataFrame({
         "cik": rng.integers(1, 800, n), "as_of": as_of,
@@ -118,7 +118,7 @@ def test_walk_forward_embargo_and_acceptance():
     # outcome depends non-linearly on the theme signal, which the baseline can't see
     df["severe_fall"] = (rng.random(n) < 1 / (1 + np.exp(-(2.5 * np.abs(signal) - 3)))).astype(int)
     feats = ["op_margin", "rev_growth", "net_debt_to_op", "share_growth", "press_ai_substitution"]
-    res = model.walk_forward(df, feats, first_test_year=2012, last_test_year=2020)
+    res = model.walk_forward(df, feats, first_test_year=2012, last_test_year=2024)
     assert res.by_year, "expected test years"
     for y in res.by_year:
         assert y["train_rows"] < n
@@ -154,3 +154,69 @@ def test_gdelt_backs_off_then_gives_up(monkeypatch):
     with pytest.raises(gdelt.GdeltUnavailable):
         gdelt._fetch("q", "timelinevolraw", datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 2, 1, tzinfo=UTC))
     assert calls[0] == gdelt.PACE_SECONDS and calls[1:] == list(gdelt.BACKOFF_SECONDS)
+
+
+def _holdout_panel(seed: int, holdout_signal: bool) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    n = 9000
+    as_of = pd.to_datetime(rng.choice(pd.date_range("2005-03-31", "2024-12-31", freq="QE"), n))
+    signal = rng.normal(size=n)
+    df = pd.DataFrame({
+        "cik": rng.integers(1, 900, n), "as_of": as_of,
+        **{f: rng.normal(size=n) for f in model.BASELINE_FEATURES},
+        "press_ai_substitution": signal,
+    })
+    p = 1 / (1 + np.exp(-(2.5 * np.abs(signal) - 3)))
+    if not holdout_signal:  # the theme stops mattering from 2022: the signal is pure noise there
+        p = np.where(as_of.year >= 2022, 0.2, p)
+    df["severe_fall"] = (rng.random(n) < p).astype(int)
+    return df
+
+
+def test_locked_holdout_is_scored_separately():
+    from invest_ml import config
+    df = _holdout_panel(4, holdout_signal=True)
+    feats = [*model.BASELINE_FEATURES, "press_ai_substitution"]
+    res = model.walk_forward(df, feats, first_test_year=2012, last_test_year=2024)
+    assert max(res.development["years"]) <= config.DEV_LAST_TEST_YEAR
+    assert min(res.holdout["years"]) >= config.HOLDOUT_FIRST_YEAR
+    assert res.development["n"] + res.holdout["n"] == res.pooled["n"]
+    assert res.accepted and all(res.acceptance.values())
+    assert "holdout" in res.summary() and "development" in res.summary()
+
+
+def test_holdout_failure_blocks_acceptance():
+    """A model that only works on development years is not accepted (stricter rule, 11 Dec 2026)."""
+    df = _holdout_panel(5, holdout_signal=False)
+    feats = [*model.BASELINE_FEATURES, "press_ai_substitution"]
+    res = model.walk_forward(df, feats, first_test_year=2012, last_test_year=2024)
+    assert res.acceptance["development"]
+    assert not res.acceptance["holdout_ci_above_zero"]
+    assert not res.accepted
+
+
+def test_no_holdout_years_means_not_accepted():
+    df = _holdout_panel(6, holdout_signal=True)
+    df = df[df["as_of"].dt.year <= 2021]
+    feats = [*model.BASELINE_FEATURES, "press_ai_substitution"]
+    res = model.walk_forward(df, feats, first_test_year=2012)
+    assert res.acceptance["development"]
+    assert not res.accepted
+
+
+def test_feature_importance_never_uses_holdout_years():
+    from invest_ml import config
+    seen = []
+    orig = model.permutation_importance
+
+    def spy(est, X, y, **kw):
+        seen.append(X.index)
+        return orig(est, X, y, **kw)
+    df = _holdout_panel(7, holdout_signal=True)
+    feats = [*model.BASELINE_FEATURES, "press_ai_substitution"]
+    model.permutation_importance = spy
+    try:
+        model.walk_forward(df, feats, first_test_year=2012, last_test_year=2024)
+    finally:
+        model.permutation_importance = orig
+    assert seen and all(df.loc[idx, "as_of"].dt.year.max() <= config.DEV_LAST_TEST_YEAR for idx in seen)
