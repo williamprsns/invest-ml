@@ -417,7 +417,9 @@ def cmd_train(conn, args) -> None:
                 [status, json.dumps(res.summary()), json.dumps(res.feature_importance),
                  f"{res.by_year[0]['year']}-01-01" if res.by_year else None,
                  f"{res.by_year[-1]['year']}-12-31" if res.by_year else None,
-                 f"branch: {os.environ.get('GITHUB_REF_NAME', 'local')}; features: {', '.join(feats)}", run_id])
+                 f"branch: {os.environ.get('GITHUB_REF_NAME', 'local')}; "
+                 f"development test years to {config.DEV_LAST_TEST_YEAR}, locked holdout from "
+                 f"{config.HOLDOUT_FIRST_YEAR}; features: {', '.join(feats)}", run_id])
         conn.commit()
         print(json.dumps(res.summary(), indent=2))
         if not res.accepted:

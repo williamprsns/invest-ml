@@ -7,6 +7,10 @@ Rules that guard against fooling ourselves:
 3. The model is accepted only if, on all out-of-sample predictions pooled, it beats the baseline AUC
    by MIN_AUC_GAIN AND the 95% lower bound of that gain (bootstrap, resampling whole companies) is
    above zero. Year-by-year results are reported, but single test years are too small to judge on.
+4. Locked holdout (stricter, 11 Dec 2026): the same rule must also hold on the development years
+   alone (test years up to config.DEV_LAST_TEST_YEAR), and on the locked holdout (test years from
+   config.HOLDOUT_FIRST_YEAR) the 95% lower bound of the gain must be above zero. A run with no
+   holdout years is not accepted. The holdout never feeds any choice; it is only scored.
 """
 
 from __future__ import annotations
@@ -66,10 +70,14 @@ class WalkForwardResult:
     mean_auc_gain: float | None = None
     years_won: int = 0
     pooled: dict = field(default_factory=dict)
+    development: dict = field(default_factory=dict)
+    holdout: dict = field(default_factory=dict)
+    acceptance: dict = field(default_factory=dict)
     feature_importance: dict = field(default_factory=dict)
 
     def summary(self) -> dict:
-        return {"by_year": self.by_year, "pooled": self.pooled, "accepted": self.accepted,
+        return {"by_year": self.by_year, "pooled": self.pooled, "development": self.development,
+                "holdout": self.holdout, "acceptance": self.acceptance, "accepted": self.accepted,
                 "mean_auc_gain": self.mean_auc_gain, "years_won": self.years_won}
 
 
@@ -88,6 +96,27 @@ def cluster_bootstrap_gain(y, p_m, p_b, groups, n_boot: int = 500, seed: int = 0
         gains.append(roc_auc_score(y[pick], p_m[pick]) - roc_auc_score(y[pick], p_b[pick]))
     lo, hi = np.percentile(gains, [2.5, 97.5])
     return float(point), float(lo), float(hi)
+
+
+def _pooled_summary(pool: pd.DataFrame) -> dict:
+    """Pooled AUC gain over the baseline with a company-bootstrap interval, split by label source."""
+    if pool.empty or pool["y"].nunique() < 2:
+        return {"n": len(pool)}
+    gain, lo, hi = cluster_bootstrap_gain(pool["y"], pool["pm"], pool["pb"], pool["g"])
+    out = {"n": len(pool), "years": sorted(int(y) for y in pool["year"].unique()),
+           "auc_model": float(roc_auc_score(pool["y"], pool["pm"])),
+           "auc_baseline": float(roc_auc_score(pool["y"], pool["pb"])),
+           "auc_gain": gain, "gain_ci95": [lo, hi]}
+    out["by_label_source"] = {
+        str(src): {**_metrics(g["y"].values, g["pm"].values),
+                   "baseline_auc": _metrics(g["y"].values, g["pb"].values)["auc"]}
+        for src, g in pool.groupby("src")}
+    return out
+
+
+def _passes(summary: dict) -> bool:
+    return ("auc_gain" in summary and summary["auc_gain"] >= config.MIN_AUC_GAIN
+            and summary["gain_ci95"][0] > 0)
 
 
 def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe_fall",
@@ -122,26 +151,26 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
             gains.append(m["auc"] - b["auc"])
             res.years_won += int(m["auc"] > b["auc"])
         res.by_year.append(row)
-        pooled_parts.append(pd.DataFrame({"y": test[target].values, "pm": p_m, "pb": p_b,
+        pooled_parts.append(pd.DataFrame({"year": year, "y": test[target].values, "pm": p_m, "pb": p_b,
                                           "g": test["cik"].values,
                                           "src": test["label_source"].values if "label_source" in test
                                           else "unknown"}))
-        last_fit = (model, test)
+        if year <= config.DEV_LAST_TEST_YEAR:  # importance never looks at the locked holdout
+            last_fit = (model, test)
 
     if gains:
         res.mean_auc_gain = float(np.mean(gains))
     if pooled_parts:
         pool = pd.concat(pooled_parts)
-        if pool["y"].nunique() == 2:
-            gain, lo, hi = cluster_bootstrap_gain(pool["y"], pool["pm"], pool["pb"], pool["g"])
-            res.pooled = {"n": len(pool), "auc_model": float(roc_auc_score(pool["y"], pool["pm"])),
-                          "auc_baseline": float(roc_auc_score(pool["y"], pool["pb"])),
-                          "auc_gain": gain, "gain_ci95": [lo, hi]}
-            res.accepted = gain >= config.MIN_AUC_GAIN and lo > 0
-            res.pooled["by_label_source"] = {
-                str(src): {**_metrics(g["y"].values, g["pm"].values),
-                           "baseline_auc": _metrics(g["y"].values, g["pb"].values)["auc"]}
-                for src, g in pool.groupby("src")}
+        res.pooled = _pooled_summary(pool)
+        res.development = _pooled_summary(pool[pool["year"] <= config.DEV_LAST_TEST_YEAR])
+        res.holdout = _pooled_summary(pool[pool["year"] >= config.HOLDOUT_FIRST_YEAR])
+        res.acceptance = {
+            "all_years": _passes(res.pooled),
+            "development": _passes(res.development),
+            "holdout_ci_above_zero": "gain_ci95" in res.holdout and res.holdout["gain_ci95"][0] > 0,
+        }
+        res.accepted = all(res.acceptance.values())
     if last_fit is not None:
         model, test = last_fit
         if test[target].nunique() == 2:

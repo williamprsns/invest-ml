@@ -16,7 +16,7 @@ A test (`test_no_training_row_overlaps_test_outcomes`) checks that no training e
 1. Point in time: every feature uses only filings and news public on the as-of date. Restatements never overwrite the first-reported value.
 2. Embargo: training uses only examples whose 12-month outcome was known before the test period starts.
 3. Survivorship: delisted companies must stay in the data. The price provider must include them.
-4. Acceptance: a run writes scores only if, on all out-of-sample predictions pooled, it beats a simple logistic-regression baseline by at least 0.02 AUC and the 95% lower bound of that gain (bootstrap over companies) is above zero. Otherwise the run is saved as `rejected`.
+4. Acceptance: a run writes scores only if, on all out-of-sample predictions pooled, it beats a simple logistic-regression baseline by at least 0.02 AUC and the 95% lower bound of that gain (bootstrap over companies) is above zero. Since 11 Dec 2026 (stricter, under William's nightly permissions) the same rule must also hold on the development test years alone (to 2021), and on the locked holdout (2022 onwards, scored once per merge candidate, never used to choose anything) the 95% lower bound of the gain must be above zero. Otherwise the run is saved as `rejected`.
 
 ## Where things live
 
