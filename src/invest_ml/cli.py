@@ -162,7 +162,14 @@ def cmd_filings(conn, args) -> None:
                 done = {r[0] for r in cur.fetchall()}
             prev_text = None
             for rep in reports[-3:]:
-                text = sec.fetch_document_text(rep["url"])
+                try:
+                    text = sec.fetch_document_text(rep["url"])
+                except sec.DocumentGone as exc:
+                    # A filing the SEC no longer serves (old 0001.txt documents give 404) is skipped,
+                    # and the next year is not compared with an older one in its place.
+                    print(f"skip {rep['accession']}: {exc}", file=sys.stderr)
+                    prev_text = None
+                    continue
                 if rep["accession"] not in done:
                     sig = text_features.filing_signals(text, prev_text, terms)
                     log["rows"] += db.upsert(conn, "filings_text", [{
@@ -335,7 +342,8 @@ def cmd_prices(conn, args) -> None:
                         break
                     budget -= 1
                     tried.add(t)
-                    score = max(px.name_score(meta.get("name", ""), n) for n in names if n) if meta else 0
+                    score = max((px.name_score(meta.get("name"), n) for n in names if isinstance(n, str) and n),
+                                default=0.0) if meta else 0
                     if score < px.MIN_NAME_SCORE:
                         _record_fetch(conn, "tiingo", t, "empty")
                         conn.commit()

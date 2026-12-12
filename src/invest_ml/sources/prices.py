@@ -45,12 +45,15 @@ class SourceRefused(RuntimeError):
 
 # ---------- name matching ----------
 
-def name_tokens(name: str) -> set[str]:
+def name_tokens(name: str | None) -> set[str]:
+    """Words of a company name. A missing name (None, NaN from pandas) has none, so it never matches."""
+    if not isinstance(name, str):
+        return set()
     name = re.sub(r"\([^)]*\)", " ", name.lower())
     return {t for t in re.findall(r"[a-z0-9]+", name) if t not in _STOP and len(t) > 1}
 
 
-def name_score(a: str, b: str) -> float:
+def name_score(a: str | None, b: str | None) -> float:
     ta, tb = name_tokens(a), name_tokens(b)
     if not ta or not tb:
         return 0.0
@@ -64,7 +67,7 @@ def match_ended_series(ticker: str, series_name: str, last_date: date, delisted:
     best = None
     for _, c in cand.iterrows():
         names = [c["name"], *(c.get("aliases") or [])]
-        score = max(name_score(series_name, n) for n in names if n)
+        score = max((name_score(series_name, n) for n in names if isinstance(n, str) and n), default=0.0)
         if c.get("ticker") and str(c["ticker"]).upper() == ticker.upper():
             score = max(score, 0.9)
         if score >= MIN_NAME_SCORE and (best is None or score > best["confidence"]):

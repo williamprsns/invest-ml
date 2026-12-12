@@ -189,8 +189,12 @@ def latest_annual_reports(submissions: dict, since: date | None = None) -> list[
     return out
 
 
+class DocumentGone(RuntimeError):
+    """The SEC answered 404 or 410: this document is not served any more. Other errors still raise."""
+
+
 def fetch_document_text(url: str) -> str:
-    """Download a filing document and strip it to plain text."""
+    """Download a filing document and strip it to plain text. Raises DocumentGone on 404/410."""
     import html
     import re
 
@@ -201,6 +205,8 @@ def fetch_document_text(url: str) -> str:
         time.sleep(wait)
     _last_call = time.monotonic()
     r = requests.get(url, headers={"User-Agent": ua}, timeout=120)
+    if r.status_code in (404, 410):
+        raise DocumentGone(f"{r.status_code} for {url}")
     r.raise_for_status()
     text = re.sub(r"(?is)<(script|style).*?</\1>", " ", r.text)
     text = re.sub(r"(?s)<[^>]+>", " ", text)

@@ -159,3 +159,38 @@ def test_no_training_row_overlaps_test_outcomes():
         latest_outcome_end = df.loc[idx, "as_of"].max() + pd.DateOffset(months=config.HORIZON_MONTHS)
         assert latest_outcome_end <= pd.Timestamp(year=yr, month=1, day=1)
     assert set(res.pooled["by_label_source"]) == {"price", "sec_distress"}
+
+
+def test_missing_names_never_match_and_never_crash():
+    # Tiingo meta can return "name": null and pandas gives NaN aliases; both crashed prices_tiingo.
+    assert px.name_tokens(None) == set()
+    assert px.name_tokens(float("nan")) == set()
+    assert px.name_score(None, "Acme Widgets Inc") == 0.0
+    assert px.name_score("Acme Widgets Inc", float("nan")) == 0.0
+    delisted = pd.DataFrame([{"cik": 7, "name": None, "aliases": [float("nan")], "ticker": None,
+                              "delisted_on": date(2020, 1, 15)}])
+    assert px.match_ended_series("acme", "Acme Widgets Inc", date(2020, 1, 31), delisted) is None
+
+
+def test_gone_filing_is_skipped_but_other_errors_raise(monkeypatch):
+    import pytest
+    import requests
+
+    from invest_ml.sources import sec
+
+    class R:
+        def __init__(self, code):
+            self.status_code, self.text = code, "<p>hi</p>"
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.HTTPError(str(self.status_code))
+
+    monkeypatch.setenv("SEC_USER_AGENT", "test agent test@example.com")
+    for code, exc in [(404, sec.DocumentGone), (410, sec.DocumentGone), (403, requests.HTTPError)]:
+        monkeypatch.setattr(sec.requests, "get", lambda *a, _c=code, **k: R(_c))
+        monkeypatch.setattr(sec, "_MIN_INTERVAL", 0)
+        with pytest.raises(exc):
+            sec.fetch_document_text("https://www.sec.gov/x")
+    monkeypatch.setattr(sec.requests, "get", lambda *a, **k: R(200))
+    assert sec.fetch_document_text("https://www.sec.gov/x") == "hi"
