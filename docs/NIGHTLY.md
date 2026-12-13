@@ -52,11 +52,12 @@ Email only for these, at most once a night, subject `invest-ml: <milestone>`:
 
 ## Backlog (top first; strike through when done)
 
-1. Locked holdout: split walk-forward into development years (to 2021, free for tuning) and a locked holdout (2022 onwards, scored once per merge candidate); record both in model_runs.
-2. Automatic audit step after every training run: as-of checks, embargo, label-source split, AUC ceiling, written to `model_runs`.
-3. Survivorship fix: annual returns from SEC public float and shares outstanding (`dei:EntityPublicFloat`) as a bias-free label for every company, delisted included; compare with price labels.
-4. Calibration report by decile, and a probability-calibrated final model.
-5. Insider trading feature from SEC Form 4 bulk data (free).
-6. Macro regime features from FRED (free): credit spreads, VIX, yield-curve slope.
-7. Wikipedia attention features: judge only on years after each theme became important.
-8. Earnings-call tone (Bigdata.com), only if the free features plateau, and only after asking William about cost.
+1. Time-machine replay from 2010 (William, 13 Dec 2026; top priority). A month-by-month simulation that starts in 2010 and steps forward to today. At each month-end it sees only data public on that date (the same as-of rules as training), retrains only on examples whose 12-month outcome was already known (embargo), scores every company, and builds a paper portfolio under the 2% floor rules in the `invest-mandate` skill (no real orders, ever). Each decision and its later outcome go to a decision journal table in `invest_ml` (what it held, why, what happened, which feature misled it), and those outcomes become training data once they are known: that is how it learns from its mistakes. How the model may change itself over time (retrain schedule, dropping or reweighting features that hurt, limits on how fast rules can change) is written down and fixed BEFORE the first replay is run, and never tuned on the replay's own results from 2022 onwards (locked holdout). Compare against simple yardsticks over the same months: the S&P 500, an equal-weight universe and the plain baseline model. Report return, worst year, maximum drawdown and how often the 2% floor would have been broken. Start date is 2010 because free SEC XBRL fundamentals only begin 2009-2011; a 2002 start waits for CRSP/Compustat. Split into nightly steps, one per night: (a) design doc and evolution rules in `docs/REPLAY.md`; (b) schema and as-of data access; (c) the replay loop with tests proving no look-ahead; (d) the first full run and audit with `backtest-audit`; (e) the report emailed to William (milestone).
+2. ~~Locked holdout: split walk-forward into development years (to 2021, free for tuning) and a locked holdout (2022 onwards, scored once per merge candidate); record both in model_runs.~~ Merged 11 Dec 2026.
+3. Automatic audit step after every training run: as-of checks, embargo, label-source split, AUC ceiling, written to `model_runs`.
+4. Survivorship fix: annual returns from SEC public float and shares outstanding (`dei:EntityPublicFloat`) as a bias-free label for every company, delisted included; compare with price labels.
+5. Calibration report by decile, and a probability-calibrated final model.
+6. Insider trading feature from SEC Form 4 bulk data (free).
+7. Macro regime features from FRED (free): credit spreads, VIX, yield-curve slope.
+8. Wikipedia attention features: judge only on years after each theme became important.
+9. Earnings-call tone (Bigdata.com), only if the free features plateau, and only after asking William about cost.
