@@ -194,3 +194,22 @@ def test_gone_filing_is_skipped_but_other_errors_raise(monkeypatch):
             sec.fetch_document_text("https://www.sec.gov/x")
     monkeypatch.setattr(sec.requests, "get", lambda *a, **k: R(200))
     assert sec.fetch_document_text("https://www.sec.gov/x") == "hi"
+
+
+def test_tiingo_candidates_skip_missing_tickers():
+    """Regression (13 Dec 2026 overnight): a blank ticker in Tiingo's list reached .lower() as NaN."""
+    from datetime import date
+
+    import pandas as pd
+
+    from invest_ml.sources.prices import tiingo_candidates
+
+    supported = pd.DataFrame({
+        "ticker": ["ABC", None, float("nan"), "XYZ", "OLD", "LATE"],
+        "endDate": [date(2020, 3, 1), date(2020, 3, 2), date(2020, 3, 3), date(2020, 2, 20), None,
+                    date(2021, 1, 1)],
+    })
+    cands = tiingo_candidates(supported, date(2020, 3, 1), "xyz")
+    assert cands == ["xyz", "ABC"]
+    assert tiingo_candidates(supported, date(2020, 3, 1), float("nan")) == ["ABC", "XYZ"]
+    assert tiingo_candidates(supported, date(2020, 3, 1), None) == ["ABC", "XYZ"]

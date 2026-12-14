@@ -171,6 +171,24 @@ def tiingo_supported() -> pd.DataFrame:
     return df
 
 
+def tiingo_candidates(supported: pd.DataFrame, delisted_on: date, ticker: object = None,
+                      window_days: int = 60) -> list[str]:
+    """Tiingo tickers whose series ended within window_days of delisted_on, the company's own ticker first.
+
+    Rows with a missing ticker or end date are skipped: pandas 3 keeps NaN through astype(str),
+    so a blank ticker in Tiingo's list used to crash the whole job.
+    """
+    ends = supported["endDate"]
+    near = supported[ends.notna() & supported["ticker"].notna()]
+    near = near[(near["endDate"] >= delisted_on - timedelta(days=window_days)) &
+                (near["endDate"] <= delisted_on + timedelta(days=window_days))]
+    cands = [t for t in near["ticker"].astype(str) if isinstance(t, str) and t.strip()]
+    own = ticker.lower() if isinstance(ticker, str) and ticker.strip() else None
+    if own and own in [t.lower() for t in cands]:
+        cands = [own] + [t for t in cands if t.lower() != own]
+    return cands
+
+
 def tiingo_meta(ticker: str, token: str) -> dict:
     r = requests.get(TIINGO_META.format(ticker=ticker), params={"token": token}, timeout=60)
     if r.status_code == 429:

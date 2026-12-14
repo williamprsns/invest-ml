@@ -327,11 +327,7 @@ def cmd_prices(conn, args) -> None:
                 if budget <= 0:
                     break
                 d = pd.to_datetime(c.delisted_on).date()
-                near = supported[(supported["endDate"] >= d - timedelta(days=60)) &
-                                 (supported["endDate"] <= d + timedelta(days=60))]
-                cands = list(near["ticker"].astype(str))
-                if c.ticker and str(c.ticker).lower() in [t.lower() for t in cands]:
-                    cands = [str(c.ticker).lower()] + [t for t in cands if t.lower() != str(c.ticker).lower()]
+                cands = px.tiingo_candidates(supported, d, c.ticker)
                 names = [c.name, *(c.aliases or [])]
                 for t in [t for t in cands if t not in tried][:2]:
                     try:
