@@ -177,12 +177,28 @@ def tiingo_candidates(supported: pd.DataFrame, delisted_on: date, ticker: object
 
     Rows with a missing ticker or end date are skipped: pandas 3 keeps NaN through astype(str),
     so a blank ticker in Tiingo's list used to crash the whole job.
+
+    Order (fix, 15 Dec 2026): hundreds of tickers end within the window, and the job tries only two
+    per company, so the old alphabetical order spent the whole free budget on unrelated symbols
+    (foreign listings such as 1125:HK, OTC foreign ordinaries, warrants) and never stored a price.
+    Now non-US formats are dropped, and the rest go nearest end date first, with five-letter
+    foreign, warrant, unit and rights suffixes last (Q, the bankruptcy suffix, is kept in front).
+    The name check before storing is unchanged.
     """
     ends = supported["endDate"]
     near = supported[ends.notna() & supported["ticker"].notna()]
     near = near[(near["endDate"] >= delisted_on - timedelta(days=window_days)) &
                 (near["endDate"] <= delisted_on + timedelta(days=window_days))]
-    cands = [t for t in near["ticker"].astype(str) if isinstance(t, str) and t.strip()]
+    ranked = []
+    for t, end in zip(near["ticker"], near["endDate"], strict=True):
+        if not isinstance(t, str) or not t.strip():
+            continue
+        t = t.strip()
+        if ":" in t or t.isdigit():  # exchange-qualified or numeric codes are not US listings
+            continue
+        suffix_last = len(t) == 5 and t[-1].upper() in "FYWURZ"
+        ranked.append((suffix_last, abs((end - delisted_on).days), t.upper(), t))
+    cands = [r[3] for r in sorted(ranked)]
     own = ticker.lower() if isinstance(ticker, str) and ticker.strip() else None
     if own and own in [t.lower() for t in cands]:
         cands = [own] + [t for t in cands if t.lower() != own]
