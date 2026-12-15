@@ -213,3 +213,24 @@ def test_tiingo_candidates_skip_missing_tickers():
     assert cands == ["xyz", "ABC"]
     assert tiingo_candidates(supported, date(2020, 3, 1), float("nan")) == ["ABC", "XYZ"]
     assert tiingo_candidates(supported, date(2020, 3, 1), None) == ["ABC", "XYZ"]
+
+
+def test_tiingo_candidates_nearest_us_tickers_first():
+    """Regression (11-14 Dec 2026): 202 Tiingo symbols were spent alphabetically on unrelated
+    tickers (AAGEF, 1125:HK, 900956, ABEOW...) and not one price was stored."""
+    from datetime import date
+
+    import pandas as pd
+
+    from invest_ml.sources.prices import tiingo_candidates
+
+    d = date(2020, 3, 1)
+    supported = pd.DataFrame({
+        "ticker": ["AAGEF", "1125:HK", "900956", "ABEOW", "ZZZ", "ACETQ", "MMM", "BBB"],
+        "endDate": [d, d, d, d, date(2020, 3, 2), date(2020, 3, 5), date(2020, 2, 1), date(2020, 4, 25)],
+    })
+    cands = tiingo_candidates(supported, d, None)
+    assert cands[:2] == ["ZZZ", "ACETQ"]  # nearest end dates, bankruptcy suffix Q kept in front
+    assert "1125:HK" not in cands and "900956" not in cands
+    assert cands == ["ZZZ", "ACETQ", "MMM", "BBB", "AAGEF", "ABEOW"]
+    assert tiingo_candidates(supported, d, "bbb")[0] == "bbb"
