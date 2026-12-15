@@ -158,6 +158,13 @@ the tests in section 8. (d) the first full run and a `backtest-audit`. (e) the r
 (f) live paper portfolio: each month-end from then on, decide with the current model, record before the month starts,
 score when it ends.
 
+Stage (b) as built (15 Dec 2026, `exp/2026-12-15-replay-data`): migration `20261215030000_invest_ml_replay.sql`
+(replay tables plus `public_float` and `market_series`, RLS on, writer-only), `replay/asof.py` (the only door the loop
+may use to read data, with the rules above in one frozen `ReplayRules` block), `invest-ml public-float` and
+`invest-ml market-series` (FRED DTB3, SPY). Not yet done, moved to stage (c) where the holdings exist: Tiingo fetching
+replay holdings first. The migration is applied to the live database and the two commands added to `overnight.yml`
+only once William merges the design; until then nothing here touches live data.
+
 ## 10. Changing these rules
 
 Any change after the first full run (d) is decided from development-period results (2010-2021) only, written up in

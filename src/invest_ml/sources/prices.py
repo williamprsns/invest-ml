@@ -225,3 +225,23 @@ def tiingo_monthly(ticker: str, token: str, start: str = "2005-01-01") -> pd.Dat
     if not data:
         return pd.DataFrame(columns=["month_end", "close_adj"])
     return month_end(pd.DataFrame(data), "date", "adjClose")
+
+
+# ---------- Market series for the replay (docs/REPLAY.md) ----------
+
+FRED_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+
+
+def parse_fred_monthly(csv_text: str, series_id: str) -> pd.DataFrame:
+    """FRED's free graph CSV (daily, '.' for missing days) -> last observation in each month."""
+    df = pd.read_csv(io.StringIO(csv_text))
+    date_col = df.columns[0]
+    df[series_id] = pd.to_numeric(df[series_id], errors="coerce")
+    m = month_end(df, date_col, series_id)
+    return m.rename(columns={"month_end": "value_date", "close_adj": "value"})
+
+
+def fred_monthly(series_id: str = "DTB3") -> pd.DataFrame:
+    r = requests.get(FRED_CSV, params={"id": series_id}, timeout=60)
+    r.raise_for_status()
+    return parse_fred_monthly(r.text, series_id)

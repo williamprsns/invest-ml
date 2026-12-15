@@ -5,6 +5,8 @@
     invest-ml attention [--since YYYY-MM-DD]
     invest-ml filings [--limit N]  text signals from the latest 10-Ks
     invest-ml train                walk-forward test; scores only if the model is accepted
+    invest-ml public-float         10-K cover public float, for the replay universe
+    invest-ml market-series        T-bill yield (FRED DTB3) and SPY, for the replay
 """
 
 from __future__ import annotations
@@ -368,6 +370,67 @@ def cmd_prices(conn, args) -> None:
                 conn.commit()
 
 
+def cmd_public_float(conn, args) -> None:
+    """Public float from 10-K covers (dei:EntityPublicFloat) for every company, from the SEC bulk file.
+    Defines the replay universe without prices (docs/REPLAY.md 2.2). Needs migration 20261215030000."""
+    import json
+    import tempfile
+    import zipfile
+
+    import requests
+
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    with conn.cursor() as cur:
+        cur.execute(f"select cik from {S}.companies")
+        wanted = {r[0] for r in cur.fetchall()}
+    with db.job_log(conn, "public_float") as log, tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec.BULK_FACTS_URL, headers={"User-Agent": ua}, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        zf = zipfile.ZipFile(tmp.name)
+        batch = []
+        for name in zf.namelist():
+            try:
+                cik = int(name.replace("CIK", "").replace(".json", ""))
+            except ValueError:
+                continue
+            if cik not in wanted:
+                continue
+            try:
+                batch.extend(sec.parse_public_float(json.loads(zf.read(name))))
+            except (KeyError, ValueError):
+                continue
+            if len(batch) >= 5000:
+                log["rows"] += db.upsert(conn, "public_float", batch, key=["cik", "float_date"])
+                conn.commit()
+                batch = []
+        log["rows"] += db.upsert(conn, "public_float", batch, key=["cik", "float_date"])
+
+
+def cmd_market_series(conn, args) -> None:
+    """3-month T-bill yield (FRED DTB3, free) and SPY month-end closes (one Tiingo symbol) for the replay.
+    Needs migration 20261215030000."""
+    with db.job_log(conn, "market_series") as log:
+        bills = px.fred_monthly("DTB3")
+        log["rows"] += db.upsert(conn, "market_series",
+                                 [{"series": "DTB3", "value_date": r.value_date, "value": float(r.value), "source": "fred"}
+                                  for r in bills.itertuples(index=False)], key=["series", "value_date"])
+        conn.commit()
+        token = os.environ.get("TIINGO_API_KEY")
+        if not token:
+            print("TIINGO_API_KEY not set: SPY skipped")
+            return
+        spy = px.tiingo_monthly("spy", token)
+        log["rows"] += db.upsert(conn, "market_series",
+                                 [{"series": "SPY", "value_date": r.month_end, "value": float(r.close_adj),
+                                   "source": "tiingo"} for r in spy.itertuples(index=False)],
+                                 key=["series", "value_date"])
+        _record_fetch(conn, "tiingo", "SPY", "ok" if not spy.empty else "empty")
+        conn.commit()
+
+
 def cmd_labels(conn, args) -> None:
     from . import labels as lab
 
@@ -472,11 +535,14 @@ def main(argv: list[str] | None = None) -> None:
     pr.add_argument("--source", choices=["wiki", "tiingo"], required=True)
     pr.add_argument("--limit", type=int)
     sub.add_parser("labels")
+    sub.add_parser("public-float")
+    sub.add_parser("market-series")
     args = p.parse_args(argv)
     with db.connect() as conn:
         {"companies": cmd_companies, "fundamentals": cmd_fundamentals, "attention": cmd_attention,
          "filings": cmd_filings, "train": cmd_train, "delistings": cmd_delistings,
-         "prices": cmd_prices, "labels": cmd_labels}[args.cmd](conn, args)
+         "prices": cmd_prices, "labels": cmd_labels,
+         "public-float": cmd_public_float, "market-series": cmd_market_series}[args.cmd](conn, args)
 
 
 if __name__ == "__main__":
