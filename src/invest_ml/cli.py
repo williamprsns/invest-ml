@@ -7,6 +7,8 @@
     invest-ml train                walk-forward test; scores only if the model is accepted
     invest-ml public-float         10-K cover public float, for the replay universe
     invest-ml market-series        T-bill yield (FRED DTB3) and SPY, for the replay
+    invest-ml replay [--ranker model|baseline|random] [--seed N] [--end YYYY-MM-DD]
+                                   time-machine replay from 2010 (docs/REPLAY.md); paper only
 """
 
 from __future__ import annotations
@@ -517,6 +519,79 @@ def cmd_train(conn, args) -> None:
         raise
 
 
+def cmd_replay(conn, args) -> None:
+    """Run one replay (docs/REPLAY.md) and write it to the replay tables. Paper only: no orders, and no
+    personal data. Reads every input once; the loop then filters each to the decision date."""
+    from .features import fundamentals as fmod
+    from .replay import asof, loop
+
+    panel = dataset.build_panel(conn)
+    fund = dataset._read(conn, f"select * from {S}.fundamentals")
+    probe = fmod.annual_features(fund[fund["cik"] == fund["cik"].iloc[0]]) if not fund.empty else pd.DataFrame()
+    fund_cols = set(probe.columns)
+    feats = [f for f in dataset.feature_columns(panel, before=pd.Timestamp("2012-01-01")) if f in fund_cols]
+    inputs = loop.ReplayInputs(
+        fund=fund,
+        public_float=dataset._read(conn, f"select cik, float_date, value_usd, filed_on from {S}.public_float"),
+        delistings=dataset._read(conn, f"select cik, delisted_on, distress from {S}.delistings"),
+        panel=panel[["cik", "as_of", *feats, "severe_fall", "label_source"]],
+        prices=dataset._read(conn, f"select cik, month_end, close_adj from {S}.prices_monthly"),
+        market=dataset._read(conn, f"select series, value_date, value from {S}.market_series"),
+        features=feats)
+    kind = {"model": "replay", "baseline": "yardstick_baseline", "random": "yardstick_random"}[args.ranker]
+    with conn.cursor() as cur:
+        cur.execute(f"insert into {S}.replay_runs (git_sha, rules, kind, seed) values (%s, %s, %s, %s) returning id",
+                    [os.environ.get("GITHUB_SHA", "local"), json.dumps(asof.rules_dict()), kind, args.seed])
+        run_id = cur.fetchone()[0]
+    conn.commit()
+    try:
+        res = loop.run(inputs, end=args.end, ranker=args.ranker, seed=args.seed)
+
+        def rows(frame, cols):
+            out = []
+            for r in frame.to_dict("records"):
+                rec = {"run_id": run_id}
+                for c in cols:
+                    v = r.get(c)
+                    if isinstance(v, pd.Timestamp):
+                        v = v.date()
+                    elif isinstance(v, dict):
+                        v = json.dumps(v)
+                    elif v is not None and not isinstance(v, str) and pd.isna(v):
+                        v = None
+                    rec[c] = v
+                out.append(rec)
+            return out
+
+        dec = res.decisions.drop_duplicates(subset=["decided_on", "cik"], keep="last")
+        db.upsert(conn, "replay_decisions", rows(dec, ["decided_on", "cik", "action", "reason", "predicted_risk",
+                                                        "risk_rank", "model_trained_on", "contributions",
+                                                        "outcome_known_on", "return_12m", "severe_fall",
+                                                        "misleading_feature"]), key=["run_id", "decided_on", "cik"])
+        db.upsert(conn, "replay_monthly", rows(res.monthly, ["month_end", "value_usd", "safe_usd", "risky_usd",
+                                                             "floor_usd", "risk_budget", "costs_usd", "warm_up",
+                                                             "below_floor"]), key=["run_id", "month_end"])
+        if not res.positions.empty:
+            db.upsert(conn, "replay_positions", rows(res.positions, ["month_end", "cik", "units", "value_usd"]),
+                      key=["run_id", "month_end", "cik"])
+        if not res.reviews.empty:
+            db.upsert(conn, "replay_feature_reviews", rows(res.reviews, ["review_on", "feature", "importance",
+                                                                         "ci_low", "ci_high", "decision"]),
+                      key=["run_id", "review_on", "feature"])
+        with conn.cursor() as cur:
+            cur.execute(f"update {S}.replay_runs set finished_at = now(), status = 'succeeded', summary = %s "
+                        f"where id = %s", [json.dumps(res.summary, default=str), run_id])
+        conn.commit()
+        print(json.dumps(res.summary, indent=2, default=str))
+    except Exception as exc:
+        conn.rollback()
+        with conn.cursor() as cur:
+            cur.execute(f"update {S}.replay_runs set finished_at = now(), status = 'failed', notes = %s "
+                        f"where id = %s", [repr(exc)[:2000], run_id])
+        conn.commit()
+        raise
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="invest-ml")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -537,12 +612,17 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("labels")
     sub.add_parser("public-float")
     sub.add_parser("market-series")
+    rp = sub.add_parser("replay")
+    rp.add_argument("--ranker", choices=["model", "baseline", "random"], default="model")
+    rp.add_argument("--seed", type=int)
+    rp.add_argument("--end")
     args = p.parse_args(argv)
     with db.connect() as conn:
         {"companies": cmd_companies, "fundamentals": cmd_fundamentals, "attention": cmd_attention,
          "filings": cmd_filings, "train": cmd_train, "delistings": cmd_delistings,
          "prices": cmd_prices, "labels": cmd_labels,
-         "public-float": cmd_public_float, "market-series": cmd_market_series}[args.cmd](conn, args)
+         "public-float": cmd_public_float, "market-series": cmd_market_series,
+         "replay": cmd_replay}[args.cmd](conn, args)
 
 
 if __name__ == "__main__":

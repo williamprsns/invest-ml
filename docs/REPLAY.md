@@ -165,6 +165,20 @@ may use to read data, with the rules above in one frozen `ReplayRules` block), `
 replay holdings first. The migration is applied to the live database and the two commands added to `overnight.yml`
 only once William merges the design; until then nothing here touches live data.
 
+Stage (c) as built (16 Dec 2026, `exp/2026-12-16-replay-loop`): `replay/loop.py` runs the monthly loop in memory through
+`asof` only, and `invest-ml replay [--ranker model|baseline|random] [--seed N]` loads the inputs, runs it and writes the
+replay tables (not run yet: stage d). Choices made where this design was silent, all fixed now and none from results:
+the interest credit in the risk budget uses the safe-asset balance at the T-bill yield known at D; existing holdings are
+not rebalanced when new ones are bought; a top-ranked company with no price at D cannot be bought and is journalled
+`not_bought` ("no price at D"), so stage (d) can fetch those symbols first; a held company that delists is valued at
+its last price on or before D if it was a takeover (`distress` false), otherwise at zero; journal outcomes use the panel
+label for (company, D) when it exists, otherwise a distress exit or a 30% fall in month-end prices within 12 months;
+the return test for a dropped feature (E3) trains a shadow model with the feature on examples known before the
+36-month review window and scores it on that window. Consequence of the fixed rules worth knowing before stage (d):
+with a 10,000 start, a 2% floor and T-bill yields near zero in 2010-2015, the risk budget is about 200-300, so the
+replay can hold only one company at a time for years; the floor yardstick (index at a 40% charge) can hold about 2.5
+times as much risk. Changing that is William's decision (section 10).
+
 ## 10. Changing these rules
 
 Any change after the first full run (d) is decided from development-period results (2010-2021) only, written up in
