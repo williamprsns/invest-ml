@@ -234,3 +234,33 @@ def test_tiingo_candidates_nearest_us_tickers_first():
     assert "1125:HK" not in cands and "900956" not in cands
     assert cands == ["ZZZ", "ACETQ", "MMM", "BBB", "AAGEF", "ABEOW"]
     assert tiingo_candidates(supported, d, "bbb")[0] == "bbb"
+
+
+def test_tiingo_candidates_fit_company_name():
+    """Regression (15 Dec 2026 overnight): delisted companies have no ticker in SEC data, so each
+    company's two tries went to symbols that merely ended near the same date (ATAOD, BOXD-WS, BFFI...)
+    and 50 more symbols stored no price. Only symbols whose letters fit the name are tried now."""
+    from datetime import date
+
+    import pandas as pd
+
+    from invest_ml.sources.prices import ticker_fits_name, tiingo_candidates
+
+    d = date(2019, 10, 28)
+    supported = pd.DataFrame({
+        "ticker": ["ATAOD", "BFFI", "MDSO", "MDSO-WS", "GCI", "MRDY"],
+        "endDate": [d, d, date(2019, 10, 30), d, date(2019, 10, 29), date(2019, 11, 20)],
+    })
+    cands = tiingo_candidates(supported, d, None, names=["Medidata Solutions, Inc."])
+    assert cands == ["MDSO", "MDSO-WS"]  # share-class suffix last; unrelated symbols never tried
+    assert ticker_fits_name("INAPQ", ["Internap Corp"])  # bankruptcy Q ignored
+    assert ticker_fits_name("AKUMQ", ["AKUMIN INC."])
+    assert ticker_fits_name("BOXD-WS", ["Boxed, Inc."])
+    assert not ticker_fits_name("BFFI", ["Boxed, Inc."])
+    assert not ticker_fits_name("ATAOD", ["Medidata Solutions, Inc."])
+    assert ticker_fits_name("GCI", ["The GCI Liberty Group"])  # leading 'The' dropped
+    assert not ticker_fits_name("123", ["Anything"])
+    # no names: unchanged behaviour; own ticker always kept even if it does not fit the name
+    assert tiingo_candidates(supported, d, None)[:2] == ["ATAOD", "BFFI"]
+    assert tiingo_candidates(supported, d, "bffi", names=["Medidata Solutions"])[0] == "bffi"
+    assert tiingo_candidates(supported, d, None, names=["Zeta Corp"]) == []
