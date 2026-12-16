@@ -171,8 +171,41 @@ def tiingo_supported() -> pd.DataFrame:
     return df
 
 
+def _name_key(name: object) -> str:
+    """Upper-case letters and digits of a company name, without a leading 'THE'."""
+    if not isinstance(name, str):
+        return ""
+    s = name.upper().strip()
+    if s.startswith("THE "):
+        s = s[4:]
+    return "".join(ch for ch in s if ch.isalnum())
+
+
+def ticker_fits_name(ticker: str, names: list) -> bool:
+    """True if the ticker could be this company's: its letters appear in order in the name, starting
+    with the name's first letter (MDSO in Medidata Solutions, INAPQ in Internap with the bankruptcy Q).
+
+    Fix (16 Dec 2026): delisted companies have no ticker in SEC data, so the two tries each got were
+    spent on whichever symbols ended nearest the same date, mostly other companies'; 252 symbols this
+    month stored no price. Share-class suffixes after '-' or '.' and a trailing Q are ignored.
+    """
+    base = ticker.upper().replace(".", "-").split("-")[0]
+    if len(base) >= 4 and base.endswith("Q"):
+        base = base[:-1]
+    if not base or not base[0].isalpha():
+        return False
+    for n in names:
+        key = _name_key(n)
+        if not key or key[0] != base[0]:
+            continue
+        it = iter(key)
+        if all(ch in it for ch in base):
+            return True
+    return False
+
+
 def tiingo_candidates(supported: pd.DataFrame, delisted_on: date, ticker: object = None,
-                      window_days: int = 60) -> list[str]:
+                      window_days: int = 60, names: list | None = None) -> list[str]:
     """Tiingo tickers whose series ended within window_days of delisted_on, the company's own ticker first.
 
     Rows with a missing ticker or end date are skipped: pandas 3 keeps NaN through astype(str),
@@ -196,10 +229,12 @@ def tiingo_candidates(supported: pd.DataFrame, delisted_on: date, ticker: object
         t = t.strip()
         if ":" in t or t.isdigit():  # exchange-qualified or numeric codes are not US listings
             continue
-        suffix_last = len(t) == 5 and t[-1].upper() in "FYWURZ"
+        suffix_last = (len(t) == 5 and t[-1].upper() in "FYWURZ") or "-" in t or "." in t
         ranked.append((suffix_last, abs((end - delisted_on).days), t.upper(), t))
     cands = [r[3] for r in sorted(ranked)]
     own = ticker.lower() if isinstance(ticker, str) and ticker.strip() else None
+    if names:  # only symbols that could belong to this company (16 Dec 2026); its own ticker always stays
+        cands = [t for t in cands if t.lower() == own or ticker_fits_name(t, names)]
     if own and own in [t.lower() for t in cands]:
         cands = [own] + [t for t in cands if t.lower() != own]
     return cands

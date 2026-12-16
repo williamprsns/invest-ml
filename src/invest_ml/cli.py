@@ -329,8 +329,8 @@ def cmd_prices(conn, args) -> None:
                 if budget <= 0:
                     break
                 d = pd.to_datetime(c.delisted_on).date()
-                cands = px.tiingo_candidates(supported, d, c.ticker)
                 names = [c.name, *(c.aliases or [])]
+                cands = px.tiingo_candidates(supported, d, c.ticker, names=names)
                 for t in [t for t in cands if t not in tried][:2]:
                     try:
                         meta = px.tiingo_meta(t, token)
