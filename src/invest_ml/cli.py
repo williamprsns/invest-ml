@@ -5,6 +5,7 @@
     invest-ml attention [--since YYYY-MM-DD]
     invest-ml filings [--limit N]  text signals from the latest 10-Ks
     invest-ml train                walk-forward test; scores only if the model is accepted
+    invest-ml tune                 fixed grid of settings on development years only; logs, never merges
 """
 
 from __future__ import annotations
@@ -454,6 +455,41 @@ def cmd_train(conn, args) -> None:
         raise
 
 
+def cmd_tune(conn, args) -> None:
+    """Score a fixed grid of model settings on the development years only (tune.py). Logs every setting
+    to model_runs with target 'severe_fall:tune'. Never writes scores, never merges, never sees 2022+."""
+    from . import tune
+
+    panel = dataset.build_panel(conn)
+    if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
+        print("No labelled data yet. Nothing to tune.")
+        return
+    feats = dataset.feature_columns(panel, before=pd.Timestamp("2012-01-01"))
+    branch = os.environ.get("GITHUB_REF_NAME", "local")
+
+    def log(r: dict) -> None:
+        dev = r["development"]
+        status = "succeeded" if r["auc_gain"] is not None else "failed"
+        with conn.cursor() as cur:
+            cur.execute(
+                f"insert into {S}.model_runs (git_sha, target, finished_at, status, metrics, test_from, test_to, notes) "
+                f"values (%s, 'severe_fall:tune', now(), %s, %s, %s, %s, %s)",
+                [os.environ.get("GITHUB_SHA"), status,
+                 json.dumps({"params": r["params"], "development": dev, "by_year": r["by_year"],
+                             "accepted": False}),
+                 f"{r['years'][0]}-01-01" if r["years"] else None,
+                 f"{r['years'][-1]}-12-31" if r["years"] else None,
+                 f"tune; branch: {branch}; development years only (to {config.DEV_LAST_TEST_YEAR}), holdout rows "
+                 f"dropped; setting: {json.dumps(r['params'], sort_keys=True)}; features: {', '.join(feats)}"])
+        conn.commit()
+        print(json.dumps({"params": r["params"], "auc_gain": r["auc_gain"], "gain_ci95": r["gain_ci95"]}))
+
+    out = tune.tune(panel, feats, on_result=log)
+    cand = out["candidate"]
+    print("Candidate for a nightly experiment:" if cand else "No candidate: main's setting stays.",
+          json.dumps(cand["params"]) if cand else "")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="invest-ml")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -467,6 +503,7 @@ def main(argv: list[str] | None = None) -> None:
     fl = sub.add_parser("filings")
     fl.add_argument("--limit", type=int)
     sub.add_parser("train")
+    sub.add_parser("tune")
     sub.add_parser("delistings")
     pr = sub.add_parser("prices")
     pr.add_argument("--source", choices=["wiki", "tiingo"], required=True)
@@ -475,7 +512,7 @@ def main(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
     with db.connect() as conn:
         {"companies": cmd_companies, "fundamentals": cmd_fundamentals, "attention": cmd_attention,
-         "filings": cmd_filings, "train": cmd_train, "delistings": cmd_delistings,
+         "filings": cmd_filings, "train": cmd_train, "tune": cmd_tune, "delistings": cmd_delistings,
          "prices": cmd_prices, "labels": cmd_labels}[args.cmd](conn, args)
 
 

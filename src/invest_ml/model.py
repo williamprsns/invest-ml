@@ -32,11 +32,15 @@ from . import config
 BASELINE_FEATURES = ["op_margin", "rev_growth", "net_debt_to_op", "share_growth"]
 
 
-def make_model():
-    return HistGradientBoostingClassifier(
-        max_depth=4, learning_rate=0.05, max_iter=300, min_samples_leaf=50,
-        l2_regularization=1.0, class_weight="balanced", random_state=0,
-    )
+# Main's model setting. Tuning (tune.py) may propose another, which a nightly session then judges
+# as a normal one-change experiment; nothing changes this value automatically.
+DEFAULT_PARAMS = {"max_depth": 4, "learning_rate": 0.05, "max_iter": 300, "min_samples_leaf": 50,
+                  "l2_regularization": 1.0}
+
+
+def make_model(params: dict | None = None):
+    return HistGradientBoostingClassifier(**{**DEFAULT_PARAMS, **(params or {})},
+                                          class_weight="balanced", random_state=0)
 
 
 def make_baseline():
@@ -121,7 +125,7 @@ def _passes(summary: dict) -> bool:
 
 def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe_fall",
                  first_test_year: int = 2012, last_test_year: int | None = None,
-                 min_train_rows: int = 500) -> WalkForwardResult:
+                 min_train_rows: int = 500, params: dict | None = None) -> WalkForwardResult:
     """panel: one row per (cik, as_of) with feature columns and a boolean target."""
     df = panel.dropna(subset=[target]).copy()
     df["as_of"] = pd.to_datetime(df["as_of"])
@@ -141,7 +145,7 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
         test = df[(df["as_of"] >= test_start) & (df["as_of"] <= test_end)]
         if len(train) < min_train_rows or test.empty or train[target].nunique() < 2:
             continue
-        model = make_model().fit(train[features], train[target])
+        model = (make_model(params) if params else make_model()).fit(train[features], train[target])
         base = make_baseline().fit(train[base_feats], train[target])
         p_m = model.predict_proba(test[features])[:, 1]
         p_b = base.predict_proba(test[base_feats])[:, 1]
