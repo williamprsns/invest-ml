@@ -17,7 +17,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pandas as pd
 
-from . import config, dataset, db, model
+from . import audit, config, dataset, db, model
 from .features import text as text_features
 from .sources import gdelt, sec, sec_delistings, wikipedia
 from .sources import prices as px
@@ -405,7 +405,8 @@ def cmd_train(conn, args) -> None:
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
-    feats = dataset.feature_columns(panel, before=pd.Timestamp("2012-01-01"))  # first test year
+    choice_before = pd.Timestamp("2012-01-01")  # first test year
+    feats = dataset.feature_columns(panel, before=choice_before)
     with conn.cursor() as cur:
         cur.execute(f"insert into {S}.model_runs (git_sha, target) values (%s, 'severe_fall') returning id",
                     [os.environ.get("GITHUB_SHA")])
@@ -413,12 +414,14 @@ def cmd_train(conn, args) -> None:
     conn.commit()
     try:
         res = model.walk_forward(panel, feats)
+        auto_audit = audit.run(panel, feats, res, choice_before)
+        print("auto_audit:", json.dumps(auto_audit))
         status = "succeeded" if res.accepted else "rejected"
         with conn.cursor() as cur:
             cur.execute(
                 f"update {S}.model_runs set finished_at = now(), status = %s, metrics = %s, "
                 f"feature_importance = %s, test_from = %s, test_to = %s, notes = %s where id = %s",
-                [status, json.dumps(res.summary()), json.dumps(res.feature_importance),
+                [status, json.dumps({**res.summary(), "auto_audit": auto_audit}), json.dumps(res.feature_importance),
                  f"{res.by_year[0]['year']}-01-01" if res.by_year else None,
                  f"{res.by_year[-1]['year']}-12-31" if res.by_year else None,
                  f"branch: {os.environ.get('GITHUB_REF_NAME', 'local')}; "
