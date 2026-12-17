@@ -34,7 +34,7 @@ BASELINE_FEATURES = ["op_margin", "rev_growth", "net_debt_to_op", "share_growth"
 
 def make_model():
     return HistGradientBoostingClassifier(
-        max_depth=4, learning_rate=0.05, max_iter=300, min_samples_leaf=50,
+        max_depth=3, learning_rate=0.03, max_iter=300, min_samples_leaf=50,
         l2_regularization=1.0, class_weight="balanced", random_state=0,
     )
 
