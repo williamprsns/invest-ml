@@ -493,7 +493,9 @@ def cmd_train(conn, args) -> None:
             one = pd.DataFrame([r])
             rows.append({
                 "cik": int(r["cik"]), "as_of": r["as_of"].date(), "model_run_id": run_id,
-                "p_severe_fall": float(final.predict_proba(one[feats])[:, 1][0]),
+                "p_severe_fall": float(res.calibrator.predict(final.predict_proba(one[feats])[:, 1])[0]
+                                       if res.calibrator is not None
+                                       else final.predict_proba(one[feats])[:, 1][0]),
                 "top_drivers": model.top_drivers(final, one, feats, panel),
             })
         db.upsert(conn, "scores", rows, key=["cik", "as_of", "model_run_id"])

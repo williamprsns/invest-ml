@@ -22,6 +22,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, roc_auc_score
 from sklearn.pipeline import make_pipeline
@@ -74,11 +75,14 @@ class WalkForwardResult:
     holdout: dict = field(default_factory=dict)
     acceptance: dict = field(default_factory=dict)
     feature_importance: dict = field(default_factory=dict)
+    calibration: dict = field(default_factory=dict)
+    calibrator: IsotonicRegression | None = None
 
     def summary(self) -> dict:
         return {"by_year": self.by_year, "pooled": self.pooled, "development": self.development,
                 "holdout": self.holdout, "acceptance": self.acceptance, "accepted": self.accepted,
-                "mean_auc_gain": self.mean_auc_gain, "years_won": self.years_won}
+                "mean_auc_gain": self.mean_auc_gain, "years_won": self.years_won,
+                "calibration": self.calibration}
 
 
 def cluster_bootstrap_gain(y, p_m, p_b, groups, n_boot: int = 500, seed: int = 0) -> tuple[float, float, float]:
@@ -112,6 +116,37 @@ def _pooled_summary(pool: pd.DataFrame) -> dict:
                    "baseline_auc": _metrics(g["y"].values, g["pb"].values)["auc"]}
         for src, g in pool.groupby("src")}
     return out
+
+
+def decile_table(y, p_raw, p_cal) -> list[dict]:
+    """Calibration by decile of the raw probability: mean raw, mean calibrated, observed rate, n."""
+    d = pd.DataFrame({"y": np.asarray(y, float), "raw": np.asarray(p_raw, float), "cal": np.asarray(p_cal, float)})
+    d["decile"] = pd.qcut(d["raw"].rank(method="first"), 10, labels=False)
+    return [{"decile": int(k) + 1, "n": len(g), "mean_raw": float(g["raw"].mean()),
+             "mean_calibrated": float(g["cal"].mean()), "observed": float(g["y"].mean())}
+            for k, g in d.groupby("decile")]
+
+
+def fit_calibration(pool: pd.DataFrame) -> tuple[IsotonicRegression | None, dict]:
+    """Isotonic map from out-of-sample model probability to observed rate, fitted on the
+    development test years only; judged on the locked holdout, which it never sees."""
+    dev = pool[pool["year"] <= config.DEV_LAST_TEST_YEAR]
+    hold = pool[pool["year"] >= config.HOLDOUT_FIRST_YEAR]
+    if len(dev) < 100 or dev["y"].nunique() < 2:
+        return None, {}
+    iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip").fit(dev["pm"], dev["y"])
+    report = {"fitted_on": "development test years", "blocks": {}}
+    for name, blk in (("development", dev), ("holdout", hold)):
+        if len(blk) < 10:
+            continue
+        cal = iso.predict(blk["pm"])
+        report["blocks"][name] = {
+            "n": len(blk), "observed_rate": float(blk["y"].mean()),
+            "mean_raw": float(blk["pm"].mean()), "mean_calibrated": float(cal.mean()),
+            "brier_raw": float(brier_score_loss(blk["y"], blk["pm"])),
+            "brier_calibrated": float(brier_score_loss(blk["y"], cal)),
+            "deciles": decile_table(blk["y"], blk["pm"], cal)}
+    return iso, report
 
 
 def _passes(summary: dict) -> bool:
@@ -174,6 +209,7 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
             "holdout_ci_above_zero": "gain_ci95" in res.holdout and res.holdout["gain_ci95"][0] > 0,
         }
         res.accepted = all(res.acceptance.values())
+        res.calibrator, res.calibration = fit_calibration(pool)
     if last_fit is not None:
         model, test = last_fit
         if test[target].nunique() == 2:
