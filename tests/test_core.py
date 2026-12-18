@@ -233,3 +233,37 @@ def test_growth_from_zero_is_missing_not_infinite():
     assert not np.isinf(num).any()
     assert np.isnan(out["rev_growth"].iloc[1]) and out["rev_growth"].iloc[2] == 1.0
     assert np.isnan(out["share_growth"].iloc[1]) and abs(out["share_growth"].iloc[2] - 0.1) < 1e-12
+
+
+def test_calibration_fitted_on_development_only_and_reported():
+    rng = np.random.default_rng(11)
+    n = 6000
+    as_of = pd.to_datetime(rng.choice(pd.date_range("2005-03-31", "2024-12-31", freq="QE"), n))
+    signal = rng.normal(size=n)
+    df = pd.DataFrame({
+        "cik": rng.integers(1, 800, n), "as_of": as_of,
+        "op_margin": rng.normal(size=n), "rev_growth": rng.normal(size=n),
+        "net_debt_to_op": rng.normal(size=n), "share_growth": rng.normal(size=n),
+        "press_ai_substitution": signal,
+    })
+    df["severe_fall"] = (rng.random(n) < 1 / (1 + np.exp(-(2.0 * signal - 2.5)))).astype(int)
+    feats = ["op_margin", "rev_growth", "net_debt_to_op", "share_growth", "press_ai_substitution"]
+    res = model.walk_forward(df, feats, first_test_year=2012, last_test_year=2024)
+    cal = res.calibration
+    assert cal["fitted_on"] == "development test years"
+    dev, hold = cal["blocks"]["development"], cal["blocks"]["holdout"]
+    assert len(dev["deciles"]) == 10 and sum(d["n"] for d in dev["deciles"]) == dev["n"]
+    # balanced class weights inflate raw probabilities; the map pulls them to the observed rate
+    assert dev["mean_raw"] > dev["observed_rate"] + 0.1
+    assert abs(hold["mean_calibrated"] - hold["observed_rate"]) < 0.05
+    assert hold["brier_calibrated"] < hold["brier_raw"]
+
+
+def test_calibration_never_sees_holdout():
+    pool = pd.DataFrame({"year": [2015] * 200 + [2023] * 200,
+                         "y": [0, 1] * 100 + [1] * 200,
+                         "pm": list(np.linspace(0, 1, 200)) * 2})
+    iso, _ = model.fit_calibration(pool)
+    iso2, _ = model.fit_calibration(pool.assign(y=[0, 1] * 100 + [0] * 200))
+    grid = np.linspace(0, 1, 50)
+    assert np.allclose(iso.predict(grid), iso2.predict(grid))  # holdout labels change nothing
