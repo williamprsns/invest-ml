@@ -9,3 +9,16 @@ Notes, 11 Dec 2026: main has never trained. The 01:00 overnight run is queued be
 Notes, 12 Dec 2026: no experiment tonight. NIGHTLY step 3: the overnight job failed two nights running (runs 48661525914 and 48818946847: prices_tiingo crashed on a null company name, filings crashed on a 404 for an old SEC document), so main has never retrained on the locked-holdout code. Fixed on `fix/2026-12-12-nightly-ingest` (2d5f196, ruff + 30 tests pass, two regression tests). Not merged: a merge needs a training run with an audit Pass, and this is a data-handling fix with no run of its own, so the merge is left to William. Step 4 audit of the latest main run (model_runs 3, sha 6b697c2, old code, 4,164 scores as of 2026-09-30): Warn, same survivorship caveat as run 2, plus calibration (balanced class weights, mean written probability 0.40 against observed rates of 0.06 to 0.36) and no development/holdout blocks, so it has not been judged under the stricter rule and its scores should not feed `invest-evaluate`. Experiment try count unchanged (backlog 1: 1 try).
 
 Notes, 13 Dec 2026: no experiment tonight. NIGHTLY step 3: the overnight job failed a third night running (run 48989824363 on main 875e732, the same two errors: prices_tiingo on a null company name, filings on a 404 for an old SEC document, this time cik 1086417). The fix on this branch (`fix/2026-12-12-nightly-ingest`) already covers both: it skips any 404 or 410 rather than one document, and a missing name never matches. Rechecked tonight: up to date with main, ruff and 30 tests pass. Still not merged, as it has no training run of its own to audit; the merge is William's. Step 4 skipped: no main run since model_runs 3, audited 12 Dec (Warn). Experiment try count unchanged (backlog 1: 1 try); backlog 2 is next once main trains.
+
+## 2026-12-18 exp/2026-12-18-macro-regime (written before any result)
+
+Backlog 8 (backlog 7, Form 4, needs a bulk ingest too large to build and run tonight alongside the others; it stays next). One change: four macro regime features from FRED (free, no key), the same for every company at a date: `macro_vix` (VIXCLS), `macro_credit_spread` (BAA10Y), `macro_curve_slope` (T10Y2Y) and `macro_credit_spread_chg_1y` (BAA10Y now minus a year earlier). Point in time: each uses the last observation strictly before the as-of date (these market series are not revised). Fetched at train time, in memory. Labels, settings, baseline and acceptance unchanged; the baseline does not get them.
+
+Risk written down first: a feature that is the same for every company can only help by telling years apart, so trees may learn past regimes that do not repeat; with 15 test years that is thin evidence, which is why the bar below asks for steadiness, not just a pooled gain.
+
+Success test (written first, against main run 32, same labels):
+1. ruff and pytest pass (a test proves no observation on or after the as-of date is used); the run finishes and is accepted.
+2. Development pooled gain >= +0.0958 (run 32: +0.0908, so at least +0.005), and model beats baseline in at least 13 of 15 years.
+3. Price-label pooled AUC >= 0.6195 (run 32: 0.6194) so the gain does not come only from SEC delisting rows.
+4. Locked holdout (scored once, chooses nothing): gain not below run 32's +0.042.
+Failure on any: not merged, not re-tried with tweaks. Macro tries 1.
