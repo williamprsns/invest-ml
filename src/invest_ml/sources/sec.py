@@ -211,3 +211,42 @@ def fetch_document_text(url: str) -> str:
     text = re.sub(r"(?is)<(script|style).*?</\1>", " ", r.text)
     text = re.sub(r"(?s)<[^>]+>", " ", text)
     return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def parse_float_per_share(facts: dict) -> list[dict]:
+    """Public float per share from 10-K cover pages, one row per float measurement date.
+
+    value = dei:EntityPublicFloat / dei:EntityCommonStockSharesOutstanding from the same filing
+    (matched by accession). First-reported only: each float date keeps the earliest 10-K that
+    gave it, with that filing's date, so later amendments never change history. Used only for
+    labels (outcomes), never as a feature.
+    """
+    cik = int(facts["cik"])
+    dei = facts.get("facts", {}).get("dei", {})
+    fl = dei.get("EntityPublicFloat", {}).get("units", {}).get("USD", [])
+    sh = dei.get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", [])
+    shares_by_accn: dict[str, dict[str, float]] = {}
+    for p in sh:
+        try:
+            accn, end, val = str(p["accn"]), str(p["end"]), float(p["val"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if val > 0:
+            shares_by_accn.setdefault(accn, {})[end] = shares_by_accn.get(accn, {}).get(end, 0.0) + val
+    best: dict[date, dict] = {}
+    for p in fl:
+        if not str(p.get("form", "")).startswith("10-K"):
+            continue
+        try:
+            accn, end, filed, val = str(p["accn"]), _d(p["end"]), _d(p["filed"]), float(p["val"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        counts = shares_by_accn.get(accn)
+        if val <= 0 or filed < end or not counts:
+            continue
+        shares = counts[max(counts)]  # latest share-count date on that cover
+        cur = best.get(end)
+        if cur is None or filed < cur["filed_on"]:
+            best[end] = {"cik": cik, "float_date": end, "float_usd": val, "shares": shares,
+                         "value_per_share": val / shares, "filed_on": filed}
+    return [best[k] for k in sorted(best)]

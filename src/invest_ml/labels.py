@@ -90,3 +90,42 @@ def combined_labels(prices: pd.DataFrame | None, as_of_dates: list[pd.Timestamp]
             rows.append({"as_of": t, "severe_fall": bool(p["severe_fall"]), "source": "price",
                          "max_drawdown_12m": p["max_drawdown_12m"]})
     return pd.DataFrame(rows, columns=["as_of", "severe_fall", "source", "max_drawdown_12m"])
+
+
+FLOAT_START_WINDOW_DAYS = 92          # d0 must fall within this many days after the as-of date
+FLOAT_GAP_DAYS = (330, 400)           # d1 is the next annual float date
+FLOAT_MAX_SHARE_RATIO = 3.0           # covers whose share counts moved more than this get no label
+
+
+def float_labels(points: pd.DataFrame, as_of_dates: list[pd.Timestamp]) -> pd.DataFrame:
+    """Severe-fall labels from 10-K public float per share, for one company (source sec_float).
+
+    points: float_date, value_per_share, shares, filed_on (from sec.parse_float_per_share).
+    For as-of t: d0 = first float date after t (within FLOAT_START_WINDOW_DAYS), d1 = the next one
+    330-400 days later. Severe = value(d1)/value(d0) - 1 <= SEVERE_FALL_DRAWDOWN. The outcome is
+    public only when d1's 10-K is filed: outcome_known_on = that filing date (used by the embargo).
+    """
+    cols = ["as_of", "severe_fall", "source", "max_drawdown_12m", "fwd_return_12m", "outcome_known_on"]
+    if points is None or points.empty:
+        return pd.DataFrame(columns=cols)
+    p = points.assign(float_date=pd.to_datetime(points["float_date"]),
+                      filed_on=pd.to_datetime(points["filed_on"])).sort_values("float_date").reset_index(drop=True)
+    rows = []
+    for t in as_of_dates:
+        after = p[(p["float_date"] > t) & (p["float_date"] <= t + pd.Timedelta(days=FLOAT_START_WINDOW_DAYS))]
+        if after.empty:
+            continue
+        i0 = after.index[0]
+        if i0 + 1 >= len(p):
+            continue
+        a, b = p.loc[i0], p.loc[i0 + 1]
+        gap = (b["float_date"] - a["float_date"]).days
+        if not FLOAT_GAP_DAYS[0] <= gap <= FLOAT_GAP_DAYS[1]:
+            continue
+        ratio = b["shares"] / a["shares"]
+        if not (1 / FLOAT_MAX_SHARE_RATIO <= ratio <= FLOAT_MAX_SHARE_RATIO):
+            continue
+        ret = b["value_per_share"] / a["value_per_share"] - 1
+        rows.append({"as_of": t, "severe_fall": bool(ret <= config.SEVERE_FALL_DRAWDOWN), "source": "sec_float",
+                     "max_drawdown_12m": None, "fwd_return_12m": float(ret), "outcome_known_on": b["filed_on"]})
+    return pd.DataFrame(rows, columns=cols)

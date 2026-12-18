@@ -400,8 +400,55 @@ def cmd_labels(conn, args) -> None:
         print(f"Labels by source: {counts}")
 
 
+def _float_labels_from_bulk(conn) -> pd.DataFrame:
+    """sec_float labels for every company, from the SEC bulk companyfacts file (in memory only)."""
+    import json
+    import tempfile
+    import zipfile
+
+    import requests
+
+    from . import labels as lab
+
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    with conn.cursor() as cur:
+        cur.execute(f"select cik from {S}.companies")
+        wanted = {r[0] for r in cur.fetchall()}
+    dates = dataset.quarter_ends("2009-03-31", date.today().isoformat())
+    parts = []
+    with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec.BULK_FACTS_URL, headers={"User-Agent": ua}, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        zf = zipfile.ZipFile(tmp.name)
+        for name in zf.namelist():
+            try:
+                cik = int(name.replace("CIK", "").replace(".json", ""))
+            except ValueError:
+                continue
+            if cik not in wanted:
+                continue
+            try:
+                pts = sec.parse_float_per_share(json.loads(zf.read(name)))
+            except (KeyError, ValueError):
+                continue
+            if len(pts) < 2:
+                continue
+            out = lab.float_labels(pd.DataFrame(pts), dates)
+            if not out.empty:
+                parts.append(out.assign(cik=cik))
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+
+
 def cmd_train(conn, args) -> None:
     panel = dataset.build_panel(conn)
+    float_lab = _float_labels_from_bulk(conn)
+    labels_df = dataset._read(conn, f"select cik, as_of, severe_fall, label_source from {S}.labels")
+    float_check = dataset.float_label_check(labels_df, float_lab) if not float_lab.empty else {"n_overlap": 0}
+    print(f"sec_float labels: {len(float_lab)}; check: {float_check}")
+    panel = dataset.add_float_labels(panel, float_lab)
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
@@ -418,7 +465,8 @@ def cmd_train(conn, args) -> None:
             cur.execute(
                 f"update {S}.model_runs set finished_at = now(), status = %s, metrics = %s, "
                 f"feature_importance = %s, test_from = %s, test_to = %s, notes = %s where id = %s",
-                [status, json.dumps(res.summary()), json.dumps(res.feature_importance),
+                [status, json.dumps({**res.summary(), "float_label_check": float_check}),
+                 json.dumps(res.feature_importance),
                  f"{res.by_year[0]['year']}-01-01" if res.by_year else None,
                  f"{res.by_year[-1]['year']}-12-31" if res.by_year else None,
                  f"branch: {os.environ.get('GITHUB_REF_NAME', 'local')}; "

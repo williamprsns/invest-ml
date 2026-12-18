@@ -138,6 +138,9 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
         test_end = pd.Timestamp(year=year, month=12, day=31)
         embargo = test_start - pd.DateOffset(months=config.HORIZON_MONTHS)
         train = df[df["as_of"] <= embargo]
+        if "outcome_known_on" in train:  # labels whose outcome is published later (sec_float)
+            known = pd.to_datetime(train["outcome_known_on"])
+            train = train[known.isna() | (known < test_start)]
         test = df[(df["as_of"] >= test_start) & (df["as_of"] <= test_end)]
         if len(train) < min_train_rows or test.empty or train[target].nunique() < 2:
             continue

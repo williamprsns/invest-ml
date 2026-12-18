@@ -13,6 +13,7 @@ jobs:
       SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
       SUPABASE_REGION: ap-southeast-1
       PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
