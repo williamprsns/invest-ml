@@ -401,7 +401,11 @@ def cmd_labels(conn, args) -> None:
 
 
 def cmd_train(conn, args) -> None:
+    from .features import macro
+    from .sources import fred
+
     panel = dataset.build_panel(conn)
+    panel = macro.add_to_panel(panel, {k: fred.fetch_series(sid) for k, sid in fred.SERIES.items()})
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
