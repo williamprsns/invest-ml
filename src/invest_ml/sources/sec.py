@@ -193,8 +193,15 @@ class DocumentGone(RuntimeError):
     """The SEC answered 404 or 410: this document is not served any more. Other errors still raise."""
 
 
+class DocumentUnavailable(RuntimeError):
+    """The SEC kept answering 429 or 5xx after retries: try this document again on a later run."""
+
+
 def fetch_document_text(url: str) -> str:
-    """Download a filing document and strip it to plain text. Raises DocumentGone on 404/410."""
+    """Download a filing document and strip it to plain text.
+
+    Raises DocumentGone on 404/410, and DocumentUnavailable if 429 or 5xx persists after retries.
+    """
     import html
     import re
 
@@ -203,8 +210,16 @@ def fetch_document_text(url: str) -> str:
     wait = _MIN_INTERVAL - (time.monotonic() - _last_call)
     if wait > 0:
         time.sleep(wait)
-    _last_call = time.monotonic()
-    r = requests.get(url, headers={"User-Agent": ua}, timeout=120)
+    for attempt in range(4):
+        _last_call = time.monotonic()
+        r = requests.get(url, headers={"User-Agent": ua}, timeout=120)
+        if r.status_code == 429 or r.status_code >= 500:
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+            continue
+        break
+    else:
+        raise DocumentUnavailable(f"{r.status_code} for {url}")
     if r.status_code in (404, 410):
         raise DocumentGone(f"{r.status_code} for {url}")
     r.raise_for_status()
