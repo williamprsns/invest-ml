@@ -411,6 +411,7 @@ def cmd_train(conn, args) -> None:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
     feats = dataset.feature_columns(panel, before=pd.Timestamp("2012-01-01"))  # first test year
+    feats += dataset.forced_feature_columns(panel, feats)
     with conn.cursor() as cur:
         cur.execute(f"insert into {S}.model_runs (git_sha, target) values (%s, 'severe_fall') returning id",
                     [os.environ.get("GITHUB_SHA")])

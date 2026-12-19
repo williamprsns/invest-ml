@@ -88,3 +88,18 @@ def feature_columns(panel: pd.DataFrame, before: pd.Timestamp | None = None) -> 
     ref = panel if before is None else panel[pd.to_datetime(panel["as_of"]) < before]
     cols = [c for c in panel.columns if c not in skip and panel[c].dtype.kind in "fcib"]
     return [c for c in cols if ref[c].notna().mean() > 0.05 and np.isfinite(ref[c].dropna()).all()]
+
+
+# Feature groups that start after the first test year (Wikipedia page views begin July 2015), so
+# feature_columns would always drop them. They are forced in by name, chosen in advance from the
+# backlog (docs/NIGHTLY.md item 9), never from test results; missing before the data exist.
+FORCED_PREFIXES = ("wheat_", "wpress_")
+
+
+def forced_feature_columns(panel: pd.DataFrame, chosen: list[str]) -> list[str]:
+    """Columns with a FORCED_PREFIXES prefix, numeric, not already chosen. Infinite values become NaN."""
+    cols = [c for c in panel.columns if c.startswith(FORCED_PREFIXES) and c not in chosen
+            and panel[c].dtype.kind in "fcib" and panel[c].notna().any()]
+    for c in cols:
+        panel[c] = panel[c].replace([np.inf, -np.inf], np.nan)
+    return cols
