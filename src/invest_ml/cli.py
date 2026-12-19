@@ -406,7 +406,13 @@ def cmd_labels(conn, args) -> None:
 
 
 def cmd_train(conn, args) -> None:
+    from .features import insider
+    from .sources import form4
+
     panel = dataset.build_panel(conn)
+    panel = insider.add_to_panel(panel, form4.fetch_trades())
+    if not panel.empty:
+        print(f"insider features non-zero on {(panel[insider.FEATURES] != 0).any(axis=1).mean():.1%} of rows")
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
