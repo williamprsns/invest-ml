@@ -37,3 +37,11 @@ def test_pick_refuses_unpublished_outcomes():
     assert list(a["cik"]) == list(b["cik"]) and len(a) == 40
     with pytest.raises(AssertionError):
         policy.pick(cohort, ok.assign(known_on=pd.Timestamp("2015-07-01")))
+
+
+def test_diagnosis_refuses_holdout_decisions():
+    from invest_ml import policy_diagnose
+
+    d = pd.DataFrame({"as_of": [pd.Timestamp("2021-06-30")], "cik": [1], "ret": [0.1], "score": [0.5]})
+    with pytest.raises(AssertionError):
+        policy_diagnose.study(d, d)

@@ -99,13 +99,17 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[d
     return rows
 
 
+def fit(train: pd.DataFrame):
+    y = train.groupby("as_of")["ret"].rank(pct=True)
+    return HistGradientBoostingRegressor(max_depth=4, learning_rate=0.05, max_iter=200, min_samples_leaf=50,
+                                         l2_regularization=1.0, random_state=0).fit(train[FEATS], y)
+
+
 def pick(cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
     t = cohort["as_of"].iloc[0]
     if (train["known_on"] > t).any() or (train["as_of"] >= t).any():
         raise AssertionError("look-ahead: training outcome not public at decision date")
-    y = train.groupby("as_of")["ret"].rank(pct=True)
-    m = HistGradientBoostingRegressor(max_depth=4, learning_rate=0.05, max_iter=200, min_samples_leaf=50,
-                                      l2_regularization=1.0, random_state=0).fit(train[FEATS], y)
+    m = fit(train)
     c = cohort.assign(score=m.predict(cohort[FEATS])).sort_values(["score", "cik"], ascending=[False, True])
     growth = c[(c["rev_growth"] >= 0.10) & (c["fcf"] > 0)].head(N_GROWTH).assign(sleeve="growth")
     rest = c[~c["cik"].isin(growth["cik"])]
