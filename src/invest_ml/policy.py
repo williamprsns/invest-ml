@@ -1,0 +1,229 @@
+"""Annual paper investing policy, survivorship-free. Rules: docs/EXPERIMENTS.md, 24 Dec 2026."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import zipfile
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+from . import config, dataset
+from .features import fundamentals
+from .sources import sec
+
+N_GROWTH, N_DIVIDEND, COST = 24, 16, 0.003
+SAFE_ETF_FEE = 0.001
+MIN_FLOAT, CAP = 300e6, 3.0
+SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50]
+FEATS = ["rev_growth", "rev_growth_change", "op_margin", "op_margin_change", "op_margin_ex_sbc",
+         "fcf_to_net_income", "roic", "net_debt_to_op", "share_growth", "sbc_to_rev", "years_of_history",
+         "loss_years_5", "months_since_filing", "log_float", "earnings_yield", "fcf_yield", "div_yield"]
+
+
+def parse_dividends(facts: dict) -> list[dict]:
+    """Annual cash dividends from 10-Ks, first-reported value per period."""
+    g = facts.get("facts", {}).get("us-gaap", {})
+    best: dict = {}
+    for tag in ("PaymentsOfDividendsCommonStock", "PaymentsOfDividends"):
+        for p in g.get(tag, {}).get("units", {}).get("USD", []):
+            if not str(p.get("form", "")).startswith("10-K") or "start" not in p:
+                continue
+            end, filed = pd.Timestamp(p["end"]), pd.Timestamp(p["filed"])
+            if not 350 <= (end - pd.Timestamp(p["start"])).days <= 380:
+                continue
+            if end not in best or (tag == best[end]["tag"] and filed < best[end]["filed_on"]):
+                best[end] = {"period_end": end, "filed_on": filed, "div": abs(float(p["val"])), "tag": tag}
+    return list(best.values())
+
+
+def per_share_return(a, b) -> float:
+    """Return between two float dates. When the share count moved by a split-like multiple, the
+    dollar float is used, because the per-share value would show the split as a gain or loss."""
+    ratio = b["shares"] / a["shares"]
+    r = max(ratio, 1 / ratio)
+    if r >= 1.4 and any(abs(r / s - 1) < 0.12 for s in SPLITS):
+        return b["float_usd"] / a["float_usd"] - 1
+    return b["value_per_share"] / a["value_per_share"] - 1
+
+
+def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress):
+    """(return, known_on, kind) for the year starting at the float date nearest decision date t."""
+    end = t + pd.DateOffset(months=12)
+    if delisted_on is not None and t < delisted_on <= end:
+        known = delisted_on + pd.Timedelta(days=30)
+        kind = "distress" if distress is True else "acquired" if distress is False else "unclear"
+        return {"distress": -1.0, "acquired": 0.0, "unclear": -0.3}[kind], known, kind
+    near = points[(points["float_date"] - t).abs() <= pd.Timedelta(days=31)]
+    nxt = points[(points["float_date"] - end).abs() <= pd.Timedelta(days=31)]
+    if near.empty or nxt.empty:
+        return -0.3, end + pd.Timedelta(days=365), "missing"
+    a, b = near.iloc[0], nxt.iloc[0]
+    return float(min(per_share_return(a, b), CAP)), b["filed_on"], "float"
+
+
+def eligible(points: pd.DataFrame, t: pd.Timestamp, delisted_on):
+    """Latest cover known at t if the company qualifies, else None."""
+    known = points[points["filed_on"] <= t]
+    if known.empty or (delisted_on is not None and delisted_on <= t):
+        return None
+    last = known.sort_values(["filed_on", "float_date"]).iloc[-1]
+    ok = (last["float_usd"] >= MIN_FLOAT and last["float_date"].month in (6, 7)
+          and last["filed_on"] > t - pd.DateOffset(months=15))
+    return last if ok else None
+
+
+def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[dict]:
+    feats = fundamentals.annual_features(fund)
+    raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
+    rows = []
+    for t in dates:
+        last = eligible(points, t, delisted_on)
+        f = fundamentals.as_of(feats, t) if last is not None else None
+        if f is None:
+            continue
+        r = raw[raw["filed_on"] <= t].iloc[-1]
+        fl = last["float_usd"]
+        fcf = float(r["cfo"]) - (0.0 if pd.isna(r["capex"]) else float(r["capex"]))
+        dk = divs[(divs["filed_on"] <= t) & (divs["period_end"] > t - pd.DateOffset(months=20))]
+        div = float(dk.sort_values("period_end").iloc[-1]["div"]) if not dk.empty else 0.0
+        ret, known_on, kind = outcome(points, t, delisted_on, distress)
+        fut = divs[(divs["period_end"] > t) & (divs["period_end"] <= t + pd.DateOffset(months=12))]
+        paid = float(fut.iloc[0]["div"]) if not fut.empty else 0.0
+        rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
+                     "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
+                     "div_yield": div / fl, "fcf": fcf, "div": div, "ret": ret, "known_on": known_on,
+                     "kind": kind, "div_ret": min(paid / fl, 0.08)})
+    return rows
+
+
+def pick(cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
+    t = cohort["as_of"].iloc[0]
+    if (train["known_on"] > t).any() or (train["as_of"] >= t).any():
+        raise AssertionError("look-ahead: training outcome not public at decision date")
+    y = train.groupby("as_of")["ret"].rank(pct=True)
+    m = HistGradientBoostingRegressor(max_depth=4, learning_rate=0.05, max_iter=200, min_samples_leaf=50,
+                                      l2_regularization=1.0, random_state=0).fit(train[FEATS], y)
+    c = cohort.assign(score=m.predict(cohort[FEATS])).sort_values(["score", "cik"], ascending=[False, True])
+    growth = c[(c["rev_growth"] >= 0.10) & (c["fcf"] > 0)].head(N_GROWTH).assign(sleeve="growth")
+    rest = c[~c["cik"].isin(growth["cik"])]
+    div = rest[(rest["div"] > 0) & (rest["fcf"] >= rest["div"])].head(N_DIVIDEND).assign(sleeve="dividend")
+    return pd.concat([growth, div])
+
+
+def summarise(h: pd.DataFrame, prev: set) -> dict:
+    turnover = 1 - len(prev & set(h["cik"])) / max(len(h), 1)
+    cost = 2 * COST * turnover if prev else COST
+    alt = h["ret"].where(~h["kind"].isin(["acquired"]), 0.2).where(~h["kind"].isin(["missing", "unclear"]), 0.0)
+    return {"price": h["ret"].mean() - cost, "total": (h["ret"] + h["div_ret"]).mean() - cost,
+            "alt": (alt + h["div_ret"]).mean() - cost, "turnover": turnover,
+            "kinds": h["kind"].value_counts().to_dict(),
+            "growth": h[h["sleeve"] == "growth"]["ret"].mean(), "dividend": h[h["sleeve"] == "dividend"]["ret"].mean()}
+
+
+def price_check(conn, panel: pd.DataFrame) -> dict:
+    """Float returns against real month-end prices where both exist (to June 2017)."""
+    p = dataset._read(conn, f"select cik, month_end, close_adj from {config.SCHEMA}.prices_monthly where source='wiki'")
+    p["month_end"] = pd.to_datetime(p["month_end"])
+    p["close_adj"] = p["close_adj"].astype(float)
+    p = p.drop_duplicates(["cik", "month_end"])
+    x = panel[panel["kind"] == "float"][["cik", "as_of", "ret", "div_ret"]].merge(
+        p.rename(columns={"month_end": "as_of", "close_adj": "p0"}), on=["cik", "as_of"])
+    x["end"] = x["as_of"] + pd.DateOffset(months=12)
+    x = x.merge(p.rename(columns={"month_end": "end", "close_adj": "p1"}), on=["cik", "end"])
+    real = x["p1"] / x["p0"] - 1
+    return {"n": len(x), "mean_float_total": (x["ret"] + x["div_ret"]).mean(), "mean_real_total": real.mean(),
+            "median_float_total": (x["ret"] + x["div_ret"]).median(), "median_real_total": real.median(),
+            "corr": x["ret"].corr(real, method="spearman")}
+
+
+def run(conn) -> dict:
+    import requests
+
+    fund = dataset._read(conn, f"select * from {config.SCHEMA}.fundamentals")
+    comp = dataset._read(conn, f"select cik, name, ticker, sector from {config.SCHEMA}.companies").set_index("cik")
+    dl = dataset._read(conn, f"select cik, delisted_on, distress from {config.SCHEMA}.delistings").set_index("cik")
+    num = [c for c in fund.columns if c not in ("cik", "period_end", "filed_on", "source")]
+    fund[num] = fund[num].apply(pd.to_numeric, errors="coerce").astype(float)
+    funds = dict(tuple(fund.groupby("cik")))
+    today = pd.Timestamp.today().normalize()
+    dates = [pd.Timestamp(y, 6, 30) for y in range(2010, today.year + 1) if pd.Timestamp(y, 6, 30) <= today]
+    rows = []
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec.BULK_FACTS_URL, headers={"User-Agent": ua}, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        zf = zipfile.ZipFile(tmp.name)
+        names = set(zf.namelist())
+        for cik, f in funds.items():
+            nm = f"CIK{int(cik):010d}.json"
+            if nm not in names:
+                continue
+            facts = json.loads(zf.read(nm))
+            try:
+                pts = pd.DataFrame(sec.parse_float_per_share(facts))
+            except (KeyError, ValueError):
+                continue
+            if pts.empty:
+                continue
+            for c in ("float_date", "filed_on"):
+                pts[c] = pd.to_datetime(pts[c])
+            divs = pd.DataFrame(parse_dividends(facts), columns=["period_end", "filed_on", "div", "tag"])
+            for c in ("period_end", "filed_on"):
+                divs[c] = pd.to_datetime(divs[c])
+            d = dl.loc[cik] if cik in dl.index else None
+            when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
+            flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag)
+    panel = pd.DataFrame(rows)
+    panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
+    tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")
+    tb.columns = ["d", "v"]
+    tb = tb.dropna().assign(d=lambda x: pd.to_datetime(x["d"])).set_index("d")["v"]
+    out = {"price_check": price_check(conn, panel), "years": [], "holdings": []}
+    prev: set = set()
+    rng = np.random.default_rng(0)
+    for t in dates:
+        cohort = panel[panel["as_of"] == t]
+        train = panel[(panel["as_of"] < t) & (panel["known_on"] <= t)]
+        if t.year < 2012 or len(train) < 500 or cohort.empty:
+            continue
+        h = pick(cohort, train)
+        rnd = [cohort["ret"].iloc[rng.choice(len(cohort), min(len(h), len(cohort)), replace=False)].mean()
+               for _ in range(500)]
+        y = max(float(tb.loc[:t].iloc[-1]) / 100 - SAFE_ETF_FEE, 0.0)  # T-bill ETF, net of fee
+        s = summarise(h, prev)
+        w = min(1.0, 0.02 + 0.75 * y)  # single shares: 100% risk charge
+        out["years"].append({"start": t.date().isoformat(), "n_train": len(train), "universe": len(cohort),
+                             "uni_kinds": cohort["kind"].value_counts().to_dict(), "complete": t.year <= today.year - 2,
+                             **s, "ew_price": cohort["ret"].mean(), "ew_total": (cohort["ret"] + cohort["div_ret"]).mean(),
+                             "rand_med": float(np.median(rnd)), "beat_random": float(np.mean(s["price"] > np.array(rnd))),
+                             "safe_etf": y, "floor_weight": w, "floor_total": w * s["total"] + (1 - w) * y})
+        for x in h.itertuples():
+            c = comp.loc[x.cik] if x.cik in comp.index else {"ticker": None, "name": None}
+            out["holdings"].append([t.year, int(x.cik), c["ticker"], c["name"], x.sleeve, round(x.ret, 4),
+                                    round(x.div_ret, 4), x.kind])
+        prev = set(h["cik"])
+    return out
+
+
+def main() -> None:
+    from . import db
+
+    conn = db.connect()
+    conn.read_only = True
+    res = run(conn)
+    print("POLICY_CHECK " + json.dumps(res["price_check"], default=float))
+    for y in res["years"]:
+        print("POLICY_YEAR " + json.dumps(y, default=float))
+    for h in res["holdings"]:
+        print("POLICY_HOLD " + json.dumps(h, default=float))
+
+
+if __name__ == "__main__":
+    main()

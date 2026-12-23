@@ -1,0 +1,39 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from invest_ml import policy
+
+T = pd.Timestamp("2015-06-30")
+
+
+def pts(rows):
+    return pd.DataFrame([{"float_date": pd.Timestamp(d), "filed_on": pd.Timestamp(f), "float_usd": u, "shares": s,
+                          "value_per_share": u / s} for d, f, u, s in rows])
+
+
+def test_universe_ignores_covers_filed_later():
+    p = pts([("2014-06-30", "2015-02-20", 1e8, 1e7), ("2015-06-30", "2016-02-20", 9e9, 1e7)])
+    assert policy.eligible(p, T, None) is None
+    assert policy.eligible(p, pd.Timestamp("2016-06-30"), None) is not None
+
+
+def test_split_is_not_a_loss_and_dead_companies_lose_everything():
+    p = pts([("2015-06-30", "2016-02-20", 4e8, 1e7), ("2016-06-30", "2017-02-20", 4.4e8, 4e7)])
+    ret, known, kind = policy.outcome(p, T, None, None)
+    assert ret == pytest.approx(0.10) and known == pd.Timestamp("2017-02-20") and kind == "float"
+    assert policy.outcome(p, T, pd.Timestamp("2016-01-05"), True)[0] == -1.0
+
+
+def test_pick_refuses_unpublished_outcomes():
+    rng = np.random.default_rng(0)
+    def frame(n, t, known):
+        d = pd.DataFrame(rng.normal(size=(n, len(policy.FEATS))), columns=policy.FEATS)
+        return d.assign(cik=range(n), as_of=t, known_on=known, ret=rng.normal(size=n), fcf=2.0, div=1.0)
+    cohort = frame(200, T, pd.Timestamp("2017-02-01"))
+    ok = frame(600, pd.Timestamp("2013-06-30"), pd.Timestamp("2015-02-01"))
+    a = policy.pick(cohort, ok)
+    b = policy.pick(cohort.assign(ret=99.0), ok)
+    assert list(a["cik"]) == list(b["cik"]) and len(a) == 40
+    with pytest.raises(AssertionError):
+        policy.pick(cohort, ok.assign(known_on=pd.Timestamp("2015-07-01")))
