@@ -105,12 +105,18 @@ def fit(train: pd.DataFrame):
                                          l2_regularization=1.0, random_state=0).fit(train[FEATS], y)
 
 
+def quality_gate(cohort: pd.DataFrame) -> pd.Series:
+    """Try 3: above-median return on capital and below-median debt among companies known at that date."""
+    return (cohort["roic"] > cohort["roic"].median()) & (cohort["net_debt_to_op"] < cohort["net_debt_to_op"].median())
+
+
 def pick(cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
     t = cohort["as_of"].iloc[0]
     if (train["known_on"] > t).any() or (train["as_of"] >= t).any():
         raise AssertionError("look-ahead: training outcome not public at decision date")
     m = fit(train)
     c = cohort.assign(score=m.predict(cohort[FEATS])).sort_values(["score", "cik"], ascending=[False, True])
+    c = c[quality_gate(cohort).reindex(c.index)]
     growth = c[(c["rev_growth"] >= 0.10) & (c["fcf"] > 0)].head(N_GROWTH).assign(sleeve="growth")
     rest = c[~c["cik"].isin(growth["cik"])]
     div = rest[(rest["div"] > 0) & (rest["fcf"] >= rest["div"])].head(N_DIVIDEND).assign(sleeve="dividend")
@@ -189,6 +195,9 @@ def run(conn) -> dict:
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")
     tb.columns = ["d", "v"]
     tb = tb.dropna().assign(d=lambda x: pd.to_datetime(x["d"])).set_index("d")["v"]
+    for d, v in tb.resample("ME").last().items():
+        if d.year >= 1993:
+            print(f"TBILL {d.date()} {v}")
     out = {"price_check": price_check(conn, panel), "years": [], "holdings": []}
     prev: set = set()
     rng = np.random.default_rng(0)

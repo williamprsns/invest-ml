@@ -34,7 +34,9 @@ def test_pick_refuses_unpublished_outcomes():
     ok = frame(600, pd.Timestamp("2013-06-30"), pd.Timestamp("2015-02-01"))
     a = policy.pick(cohort, ok)
     b = policy.pick(cohort.assign(ret=99.0), ok)
-    assert list(a["cik"]) == list(b["cik"]) and len(a) == 40
+    assert list(a["cik"]) == list(b["cik"]) and len(a) > 10
+    kept = cohort[cohort["cik"].isin(a["cik"])]
+    assert (kept["roic"] > cohort["roic"].median()).all()
     with pytest.raises(AssertionError):
         policy.pick(cohort, ok.assign(known_on=pd.Timestamp("2015-07-01")))
 
