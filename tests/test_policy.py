@@ -59,3 +59,12 @@ def test_float_filed_in_thousands_is_rescaled_both_ways():
 def test_share_count_filed_in_thousands_is_not_a_loss():
     p = pts([("2015-06-30", "2016-02-20", 4e9, 5e4), ("2016-06-30", "2017-02-20", 4.4e9, 5e7)])
     assert policy.outcome(p, T, None, None)[0] == pytest.approx(0.10)
+
+
+def test_size_weights_are_capped_and_ignore_outcomes():
+    h = pd.DataFrame({"cik": range(40), "log_float": [12.5, 12.0] + [9.0] * 38, "ret": 0.1, "div_ret": 0.0})
+    w = policy.size_weights(h)
+    assert w.sum() == pytest.approx(1) and w.max() <= 0.10 + 1e-9
+    assert (w == policy.size_weights(h.assign(ret=-1.0))).all()
+    s = policy.summarise_weighted(h, w, {})
+    assert s["price"] == pytest.approx(0.1 - policy.COST)

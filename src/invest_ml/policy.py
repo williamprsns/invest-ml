@@ -139,6 +139,30 @@ def pick(cohort: pd.DataFrame, train: pd.DataFrame, gate: bool = False) -> pd.Da
     return pd.concat([growth, div])
 
 
+def size_weights(h: pd.DataFrame, cap: float = 0.10) -> pd.Series:
+    """Try 4: weights in proportion to the float known at the decision date, none above the cap."""
+    w = 10 ** h["log_float"]
+    w = w / w.sum()
+    for _ in range(100):
+        over = w > cap + 1e-12
+        if not over.any() or over.all():
+            break
+        fixed = w >= cap - 1e-12
+        w = w.where(~fixed, cap)
+        w[~fixed] *= (1 - cap * fixed.sum()) / w[~fixed].sum()
+    return w
+
+
+def summarise_weighted(h: pd.DataFrame, w: pd.Series, prev: dict) -> dict:
+    """Same outcomes and cost rate as summarise, with weights. prev: last year's {cik: weight after its return}."""
+    now = dict(zip(h["cik"], w, strict=True))
+    traded = sum(abs(now.get(c, 0) - prev.get(c, 0)) for c in set(now) | set(prev)) if prev else 1.0
+    grown = w * (1 + h["ret"])
+    return {"price": (w * h["ret"]).sum() - COST * traded, "total": (w * (h["ret"] + h["div_ret"])).sum() - COST * traded,
+            "traded": traded, "top": float(w.max()),
+            "after": dict(zip(h["cik"], grown / grown.sum() if grown.sum() > 0 else w, strict=True))}
+
+
 def summarise(h: pd.DataFrame, prev: set) -> dict:
     turnover = 1 - len(prev & set(h["cik"])) / max(len(h), 1)
     cost = 2 * COST * turnover if prev else COST
@@ -221,6 +245,7 @@ def run(conn) -> dict:
 def replay(panel, dates, tb, comp, check, today, gate) -> dict:
     out = {"price_check": check, "years": [], "holdings": []}
     prev: set = set()
+    prev_w: dict = {}
     rng = np.random.default_rng(0)
     for t in dates:
         cohort = panel[panel["as_of"] == t]
@@ -232,6 +257,11 @@ def replay(panel, dates, tb, comp, check, today, gate) -> dict:
                for _ in range(500)]
         y = max(float(tb.loc[:t].iloc[-1]) / 100 - SAFE_ETF_FEE, 0.0)  # T-bill ETF, net of fee
         s = summarise(h, prev)
+        weights = size_weights(h)
+        sw = summarise_weighted(h, weights, prev_w)
+        prev_w = sw.pop("after")
+        s["size"] = sw
+        wmap = dict(zip(h["cik"], weights, strict=True))
         w = min(1.0, 0.02 + 0.75 * y)  # single shares: 100% risk charge
         out["years"].append({"start": t.date().isoformat(), "n_train": len(train), "universe": len(cohort),
                              "uni_kinds": cohort["kind"].value_counts().to_dict(), "complete": t.year <= today.year - 2,
@@ -241,7 +271,7 @@ def replay(panel, dates, tb, comp, check, today, gate) -> dict:
         for x in h.itertuples():
             c = comp.loc[x.cik] if x.cik in comp.index else {"ticker": None, "name": None}
             out["holdings"].append([t.year, int(x.cik), c["ticker"], c["name"], x.sleeve, round(x.ret, 4),
-                                    round(x.div_ret, 4), x.kind])
+                                    round(x.div_ret, 4), x.kind, round(wmap[x.cik], 4)])
         prev = set(h["cik"])
     return out
 
