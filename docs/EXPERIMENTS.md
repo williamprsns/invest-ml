@@ -71,3 +71,17 @@ Final corrected results, 24 Dec 2026 (run 51474156160; these replace all earlier
 One change to corrected try 3: the same 40 names, weighted by the public float on the latest 10-K cover known at the decision date instead of equally, with no name above 10% (excess shared pro rata among the rest). Chosen from development years only, where equal weighting trailed the cap-weighted S&P 500. Turnover and costs use the weights. Same success test as try 1: beat the equal-weight universe and random portfolios in development and holdout, and the S&P 500 over the whole period. This is the third holdout look for stock picking, so a pass would still need the forward paper portfolio before it counts. A fail is not re-tried with other caps.
 
 Result, investing try 4 (run 51478230130): FAIL. Twelve years to June 2025: 12.0% a year against 13.9% for the S&P 500. Development 18.2% against 15.2%; holdout 0.5% against 11.2%, and below the equal-weight universe (0.7%). Not re-tried. Data fault seen: Onto Innovation had a capped 10% weight in June 2025, so its public float on the cover looks overstated; that one name drove the period to June 2026, so no figure after June 2025 is quoted for try 4. Investment-policy tries: 4. Holdout looks for stock picking: 3, so further choices need the forward paper portfolio, not this holdout.
+
+## 2026-12-24 Investing try 5: barbell (written before any result)
+
+William, 24 Dec 2026: use Taleb's ideas. Worst case no profit in a year, best case 5 to 10 times. Backtest only, no orders, database read-only.
+
+One change of approach: the model no longer ranks average return. It estimates the chance that a company at least doubles in the next 12 months, and it only picks the small risky end of a barbell.
+1. Safe end: a T-bill ETF at yield y (net of 0.10% fee). Risky stake w = y / (1 + y), so if every risky holding goes to zero the year ends flat. This is before tax and inflation, and takes the yield at the decision date as earned for the year.
+2. Gate, for ruin: positive free cash flow, more cash than debt (net_debt_to_op < 0 with positive operating income), revenue growing. Universe, dates and point-in-time rules as in try 1.
+3. Model: gradient-boosted classifier, target 12-month return >= +100%, same features and settings as try 1, earlier cohorts with public outcomes only. No tuning.
+4. Hold the 20 highest-scored gated names, equal weight, one year. Outcomes and costs as in try 1. Returns capped at +300%; also shown with the cap at +900%, because the barbell depends on the tail.
+5. Decisions June 2013 to June 2020 only. The 2022+ holdout has been seen three times for stock picking, so it is NOT loaded here. A pass goes to the forward paper portfolio, not to the holdout.
+Success, all of: (a) the 20 names beat the equal-weight universe and the median of 2,000 random 20-name baskets from the same gate, on average return and in at least 5 of 8 years; (b) model AUC for doubling above 0.55 within gated names pooled by year; (c) no year of the whole pot below zero. Anything less is a fail, not re-tried with tweaks.
+Reality check on the target, reported whatever happens: the multiple the risky end needs for the pot to reach 5 times; the best year reached; and a perfect-hindsight ceiling, which holds the 20 best names of each year (impossible in practice), at the actual yield and at a flat 4%.
+Not tested: news sentiment, whose free history starts in 2017 and is by theme, not company. Investment-policy tries: 5. Holdout looks for stock picking: still 3.

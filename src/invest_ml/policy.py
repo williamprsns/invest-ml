@@ -189,7 +189,8 @@ def price_check(conn, panel: pd.DataFrame) -> dict:
             "corr": x["ret"].corr(real, method="spearman")}
 
 
-def run(conn) -> dict:
+def load(conn, last_decision: pd.Timestamp | None = None):
+    """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision."""
     import requests
 
     fund = dataset._read(conn, f"select * from {config.SCHEMA}.fundamentals")
@@ -199,7 +200,8 @@ def run(conn) -> dict:
     fund[num] = fund[num].apply(pd.to_numeric, errors="coerce").astype(float)
     funds = dict(tuple(fund.groupby("cik")))
     today = pd.Timestamp.today().normalize()
-    dates = [pd.Timestamp(y, 6, 30) for y in range(2010, today.year + 1) if pd.Timestamp(y, 6, 30) <= today]
+    end = min(today, last_decision or today)
+    dates = [d for d in (pd.Timestamp(y, 6, 30) for y in range(2010, today.year + 1)) if d <= end]
     rows = []
     ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
     with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
@@ -238,6 +240,11 @@ def run(conn) -> dict:
     for d, v in tb.resample("ME").last().items():
         if d.year >= 1993:
             print(f"TBILL {d.date()} {v}")
+    return panel, tb, comp, dates, today
+
+
+def run(conn) -> dict:
+    panel, tb, comp, dates, today = load(conn)
     check = price_check(conn, panel)
     return {name: replay(panel, dates, tb, comp, check, today, gate) for name, gate in (("1", False), ("3", True))}
 
