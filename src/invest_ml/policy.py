@@ -56,7 +56,7 @@ def per_share_return(a, b) -> float | None:
         return None
     ratio = b["shares"] / a["shares"]
     r = max(ratio, 1 / ratio)
-    if r >= 1.4 and any(abs(r / s - 1) < 0.12 for s in SPLITS):
+    if r > 50 or (r >= 1.4 and any(abs(r / s - 1) < 0.12 for s in SPLITS)):
         return k * b["float_usd"] / a["float_usd"] - 1
     return k * b["value_per_share"] / a["value_per_share"] - 1
 

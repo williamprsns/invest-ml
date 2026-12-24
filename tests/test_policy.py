@@ -54,3 +54,8 @@ def test_float_filed_in_thousands_is_rescaled_both_ways():
     up = pts([("2015-06-30", "2016-02-20", 4e6, 1e7), ("2016-06-30", "2017-02-20", 4.4e9, 1e7)])
     assert policy.outcome(down, T, None, None)[0] == pytest.approx(0.10)
     assert policy.outcome(up, T, None, None)[0] == pytest.approx(0.10)
+
+
+def test_share_count_filed_in_thousands_is_not_a_loss():
+    p = pts([("2015-06-30", "2016-02-20", 4e9, 5e4), ("2016-06-30", "2017-02-20", 4.4e9, 5e7)])
+    assert policy.outcome(p, T, None, None)[0] == pytest.approx(0.10)
