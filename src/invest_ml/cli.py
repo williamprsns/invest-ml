@@ -170,6 +170,11 @@ def cmd_filings(conn, args) -> None:
                     print(f"skip {rep['accession']}: {exc}", file=sys.stderr)
                     prev_text = None
                     continue
+                except sec.DocumentUnavailable as exc:
+                    # The SEC is briefly failing (502 and the like): leave this company's remaining
+                    # filings for the next run rather than write any of them without their comparison.
+                    print(f"skip {cik} for now: {exc}", file=sys.stderr)
+                    break
                 if rep["accession"] not in done:
                     sig = text_features.filing_signals(text, prev_text, terms)
                     log["rows"] += db.upsert(conn, "filings_text", [{

@@ -264,3 +264,31 @@ def test_tiingo_candidates_fit_company_name():
     assert tiingo_candidates(supported, d, None)[:2] == ["ATAOD", "BFFI"]
     assert tiingo_candidates(supported, d, "bffi", names=["Medidata Solutions"])[0] == "bffi"
     assert tiingo_candidates(supported, d, None, names=["Zeta Corp"]) == []
+
+
+def test_sec_server_errors_are_retried_then_left_for_next_run(monkeypatch):
+    """Regression (18 Dec 2026 overnight): one 502 from sec.gov failed the whole filings job."""
+    import pytest
+    import requests
+
+    from invest_ml.sources import sec
+
+    class R:
+        def __init__(self, code):
+            self.status_code, self.text = code, "<p>hi</p>"
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.HTTPError(str(self.status_code))
+
+    monkeypatch.setenv("SEC_USER_AGENT", "test agent test@example.com")
+    monkeypatch.setattr(sec, "_MIN_INTERVAL", 0)
+    monkeypatch.setattr(sec.time, "sleep", lambda s: None)
+    codes = iter([502, 503, 200])
+    monkeypatch.setattr(sec.requests, "get", lambda *a, **k: R(next(codes)))
+    assert sec.fetch_document_text("https://www.sec.gov/x") == "hi"
+    calls = []
+    monkeypatch.setattr(sec.requests, "get", lambda *a, **k: calls.append(1) or R(502))
+    with pytest.raises(sec.DocumentUnavailable):
+        sec.fetch_document_text("https://www.sec.gov/x")
+    assert len(calls) == 4
