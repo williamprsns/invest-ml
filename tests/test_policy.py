@@ -32,8 +32,8 @@ def test_pick_refuses_unpublished_outcomes():
         return d.assign(cik=range(n), as_of=t, known_on=known, ret=rng.normal(size=n), fcf=2.0, div=1.0)
     cohort = frame(200, T, pd.Timestamp("2017-02-01"))
     ok = frame(600, pd.Timestamp("2013-06-30"), pd.Timestamp("2015-02-01"))
-    a = policy.pick(cohort, ok)
-    b = policy.pick(cohort.assign(ret=99.0), ok)
+    a = policy.pick(cohort, ok, gate=True)
+    b = policy.pick(cohort.assign(ret=99.0), ok, gate=True)
     assert list(a["cik"]) == list(b["cik"]) and len(a) > 10
     kept = cohort[cohort["cik"].isin(a["cik"])]
     assert (kept["roic"] > cohort["roic"].median()).all()
@@ -47,3 +47,10 @@ def test_diagnosis_refuses_holdout_decisions():
     d = pd.DataFrame({"as_of": [pd.Timestamp("2021-06-30")], "cik": [1], "ret": [0.1], "score": [0.5]})
     with pytest.raises(AssertionError):
         policy_diagnose.study(d, d)
+
+
+def test_float_filed_in_thousands_is_rescaled_both_ways():
+    down = pts([("2015-06-30", "2016-02-20", 4e9, 1e7), ("2016-06-30", "2017-02-20", 4.4e6, 1e7)])
+    up = pts([("2015-06-30", "2016-02-20", 4e6, 1e7), ("2016-06-30", "2017-02-20", 4.4e9, 1e7)])
+    assert policy.outcome(down, T, None, None)[0] == pytest.approx(0.10)
+    assert policy.outcome(up, T, None, None)[0] == pytest.approx(0.10)

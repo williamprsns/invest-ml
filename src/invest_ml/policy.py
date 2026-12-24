@@ -39,14 +39,26 @@ def parse_dividends(facts: dict) -> list[dict]:
     return list(best.values())
 
 
-def per_share_return(a, b) -> float:
+def unit_factor(a, b) -> float | None:
+    """1 normally. A yearly change of over 50 times means one cover was in thousands or millions:
+    the power of 1,000 that undoes it, or None if no such power explains it."""
+    x = b["float_usd"] / a["float_usd"]
+    if 1 / 50 <= x <= 50:
+        return 1.0
+    return next((k for k in (1e3, 1e6, 1e-3, 1e-6) if 1 / 50 <= x * k <= 50), None)
+
+
+def per_share_return(a, b) -> float | None:
     """Return between two float dates. When the share count moved by a split-like multiple, the
     dollar float is used, because the per-share value would show the split as a gain or loss."""
+    k = unit_factor(a, b)
+    if k is None:
+        return None
     ratio = b["shares"] / a["shares"]
     r = max(ratio, 1 / ratio)
     if r >= 1.4 and any(abs(r / s - 1) < 0.12 for s in SPLITS):
-        return b["float_usd"] / a["float_usd"] - 1
-    return b["value_per_share"] / a["value_per_share"] - 1
+        return k * b["float_usd"] / a["float_usd"] - 1
+    return k * b["value_per_share"] / a["value_per_share"] - 1
 
 
 def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress):
@@ -61,7 +73,10 @@ def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress):
     if near.empty or nxt.empty:
         return -0.3, end + pd.Timedelta(days=365), "missing"
     a, b = near.iloc[0], nxt.iloc[0]
-    return float(min(per_share_return(a, b), CAP)), b["filed_on"], "float"
+    ret = per_share_return(a, b)
+    if ret is None:
+        return -0.3, b["filed_on"], "missing"
+    return float(min(ret, CAP)), b["filed_on"], "float"
 
 
 def eligible(points: pd.DataFrame, t: pd.Timestamp, delisted_on):
@@ -110,13 +125,14 @@ def quality_gate(cohort: pd.DataFrame) -> pd.Series:
     return (cohort["roic"] > cohort["roic"].median()) & (cohort["net_debt_to_op"] < cohort["net_debt_to_op"].median())
 
 
-def pick(cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
+def pick(cohort: pd.DataFrame, train: pd.DataFrame, gate: bool = False) -> pd.DataFrame:
     t = cohort["as_of"].iloc[0]
     if (train["known_on"] > t).any() or (train["as_of"] >= t).any():
         raise AssertionError("look-ahead: training outcome not public at decision date")
     m = fit(train)
     c = cohort.assign(score=m.predict(cohort[FEATS])).sort_values(["score", "cik"], ascending=[False, True])
-    c = c[quality_gate(cohort).reindex(c.index)]
+    if gate:
+        c = c[quality_gate(cohort).reindex(c.index)]
     growth = c[(c["rev_growth"] >= 0.10) & (c["fcf"] > 0)].head(N_GROWTH).assign(sleeve="growth")
     rest = c[~c["cik"].isin(growth["cik"])]
     div = rest[(rest["div"] > 0) & (rest["fcf"] >= rest["div"])].head(N_DIVIDEND).assign(sleeve="dividend")
@@ -198,7 +214,12 @@ def run(conn) -> dict:
     for d, v in tb.resample("ME").last().items():
         if d.year >= 1993:
             print(f"TBILL {d.date()} {v}")
-    out = {"price_check": price_check(conn, panel), "years": [], "holdings": []}
+    check = price_check(conn, panel)
+    return {name: replay(panel, dates, tb, comp, check, today, gate) for name, gate in (("1", False), ("3", True))}
+
+
+def replay(panel, dates, tb, comp, check, today, gate) -> dict:
+    out = {"price_check": check, "years": [], "holdings": []}
     prev: set = set()
     rng = np.random.default_rng(0)
     for t in dates:
@@ -206,7 +227,7 @@ def run(conn) -> dict:
         train = panel[(panel["as_of"] < t) & (panel["known_on"] <= t)]
         if t.year < 2012 or len(train) < 500 or cohort.empty:
             continue
-        h = pick(cohort, train)
+        h = pick(cohort, train, gate)
         rnd = [cohort["ret"].iloc[rng.choice(len(cohort), min(len(h), len(cohort)), replace=False)].mean()
                for _ in range(500)]
         y = max(float(tb.loc[:t].iloc[-1]) / 100 - SAFE_ETF_FEE, 0.0)  # T-bill ETF, net of fee
@@ -231,11 +252,12 @@ def main() -> None:
     conn = db.connect()
     conn.read_only = True
     res = run(conn)
-    print("POLICY_CHECK " + json.dumps(res["price_check"], default=float))
-    for y in res["years"]:
-        print("POLICY_YEAR " + json.dumps(y, default=float))
-    for h in res["holdings"]:
-        print("POLICY_HOLD " + json.dumps(h, default=float))
+    for name, r in res.items():
+        print(f"P{name}_CHECK " + json.dumps(r["price_check"], default=float))
+        for y in r["years"]:
+            print(f"P{name}_YEAR " + json.dumps(y, default=float))
+        for h in r["holdings"]:
+            print(f"P{name}_HOLD " + json.dumps(h, default=float))
 
 
 if __name__ == "__main__":
