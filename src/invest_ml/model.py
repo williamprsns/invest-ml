@@ -74,6 +74,7 @@ class WalkForwardResult:
     holdout: dict = field(default_factory=dict)
     acceptance: dict = field(default_factory=dict)
     feature_importance: dict = field(default_factory=dict)
+    importance_year: int | None = None
 
     def summary(self) -> dict:
         return {"by_year": self.by_year, "pooled": self.pooled, "development": self.development,
@@ -146,7 +147,8 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
         p_m = model.predict_proba(test[features])[:, 1]
         p_b = base.predict_proba(test[base_feats])[:, 1]
         m, b = _metrics(test[target].values, p_m), _metrics(test[target].values, p_b)
-        row = {"year": year, "train_rows": len(train), "model": m, "baseline": b}
+        row = {"year": year, "train_rows": len(train), "model": m, "baseline": b,
+               "train_last_as_of": train["as_of"].max().strftime("%Y-%m-%d")}
         if m["auc"] is not None and b["auc"] is not None:
             gains.append(m["auc"] - b["auc"])
             res.years_won += int(m["auc"] > b["auc"])
@@ -157,6 +159,7 @@ def walk_forward(panel: pd.DataFrame, features: list[str], target: str = "severe
                                           else "unknown"}))
         if year <= config.DEV_LAST_TEST_YEAR:  # importance never looks at the locked holdout
             last_fit = (model, test)
+            res.importance_year = year
 
     if gains:
         res.mean_auc_gain = float(np.mean(gains))
