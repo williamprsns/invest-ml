@@ -12,6 +12,8 @@ William, 26 Dec 2026: at least five strategies a night, each one learning from t
 6. **Update the page at once**, before designing the next: in Supabase project jrbsnwbtlmacrakzwfmp run `select public.record_investing_strategy('<json>'::jsonb)`. Fields: `n`, `name`, `rule`, `verdict` (`pass` or `fail`), `rate`, `spy`, `worst` (a sentence), `period`, `note` (what happened, in plain words), `lesson_title` and `lesson` (only if it taught something new). Calling it again for the same number replaces that row. If a run crashes for good, record it as a failed row that says so; never leave it out.
 7. Log a checkpoint `strategy <n>: <verdict>` in `claude_archive.overnight_log`, then start the next.
 
+Log `finished <date>` only once five strategies are recorded on the page. If 06:30 UK comes first, log `strategies <n> of 5` instead, so the 07:47 catch-up runs the rest.
+
 Once a night, also call `select public.record_investing_runs('[...]'::jsonb)` with any new rows of `invest_ml.model_runs`, so the training list on the page is current.
 
 ## What a strategy may use
