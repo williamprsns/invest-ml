@@ -88,3 +88,44 @@ def feature_columns(panel: pd.DataFrame, before: pd.Timestamp | None = None) -> 
     ref = panel if before is None else panel[pd.to_datetime(panel["as_of"]) < before]
     cols = [c for c in panel.columns if c not in skip and panel[c].dtype.kind in "fcib"]
     return [c for c in cols if ref[c].notna().mean() > 0.05 and np.isfinite(ref[c].dropna()).all()]
+
+
+def add_float_labels(panel: pd.DataFrame, float_lab: pd.DataFrame) -> pd.DataFrame:
+    """Fill company-quarters that have no label with sec_float labels. Never overwrites a label.
+
+    float_lab: cik, as_of, severe_fall, outcome_known_on (labels.float_labels per company).
+    """
+    if panel.empty or float_lab.empty:
+        return panel
+    fl = float_lab[["cik", "as_of", "severe_fall", "outcome_known_on"]].rename(
+        columns={"severe_fall": "_fl_severe"})
+    fl = fl.assign(as_of=pd.to_datetime(fl["as_of"]), cik=fl["cik"].astype(panel["cik"].dtype))
+    out = panel.merge(fl, on=["cik", "as_of"], how="left")
+    if "severe_fall" not in out:
+        out["severe_fall"] = np.nan
+    if "label_source" not in out:
+        out["label_source"] = None
+    fill = out["severe_fall"].isna() & out["_fl_severe"].notna()
+    out["severe_fall"] = out["severe_fall"].astype(object)
+    out.loc[fill, "severe_fall"] = out.loc[fill, "_fl_severe"].astype(bool)
+    out.loc[fill, "label_source"] = "sec_float"
+    out.loc[~fill, "outcome_known_on"] = pd.NaT
+    return out.drop(columns=["_fl_severe"])
+
+
+def float_label_check(labels: pd.DataFrame, float_lab: pd.DataFrame) -> dict:
+    """How well sec_float agrees with price labels where both exist (success test 1)."""
+    pr = labels[labels["label_source"] == "price"][["cik", "as_of", "severe_fall"]]
+    fl = float_lab[["cik", "as_of", "severe_fall"]].rename(columns={"severe_fall": "fl"})
+    both = pr.assign(as_of=pd.to_datetime(pr["as_of"])).merge(
+        fl.assign(as_of=pd.to_datetime(fl["as_of"])), on=["cik", "as_of"])
+    if both.empty:
+        return {"n_overlap": 0}
+    y, f = both["severe_fall"].astype(bool), both["fl"].astype(bool)
+    rate_sev = float(f[y].mean()) if y.any() else None
+    rate_not = float(f[~y].mean()) if (~y).any() else None
+    return {"n_overlap": len(both), "n_price_severe": int(y.sum()), "n_float_severe": int(f.sum()),
+            "precision": float(y[f].mean()) if f.any() else None,
+            "recall": float(f[y].mean()) if y.any() else None,
+            "float_severe_rate_if_price_severe": rate_sev, "float_severe_rate_if_not": rate_not,
+            "rate_ratio": (rate_sev / rate_not) if rate_sev is not None and rate_not else None}
