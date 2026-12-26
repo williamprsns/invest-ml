@@ -265,3 +265,30 @@ def parse_float_per_share(facts: dict) -> list[dict]:
             best[end] = {"cik": cik, "float_date": end, "float_usd": val, "shares": shares,
                          "value_per_share": val / shares, "filed_on": filed}
     return [best[k] for k in sorted(best)]
+
+
+def parse_public_float(facts: dict) -> list[dict]:
+    """Public float from 10-K cover pages (dei:EntityPublicFloat), one row per measurement date.
+
+    Point in time: each measurement date keeps the value as FIRST filed, with that filing's date,
+    so a later 10-K/A or restated cover never changes what the replay could see earlier.
+    """
+    cik = int(facts["cik"])
+    node = facts.get("facts", {}).get("dei", {}).get("EntityPublicFloat")
+    if not node:
+        return []
+    best: dict[date, dict] = {}
+    for p in node.get("units", {}).get("USD", []):
+        form = str(p.get("form", ""))
+        if not form.startswith("10-K"):
+            continue
+        try:
+            end, filed, val = _d(p["end"]), _d(p["filed"]), float(p["val"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if val <= 0 or filed < end:
+            continue  # a float "measured" after its own filing date is a data error
+        cur = best.get(end)
+        if cur is None or filed < cur["filed_on"]:
+            best[end] = {"cik": cik, "float_date": end, "value_usd": val, "filed_on": filed, "form": form}
+    return [best[k] for k in sorted(best)]
