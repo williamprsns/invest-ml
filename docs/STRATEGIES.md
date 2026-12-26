@@ -1,0 +1,38 @@
+# Testing strategies every night
+
+William, 26 Dec 2026: at least five strategies a night, each one learning from those before it, and the Investing model page on AISS Team updated every time one finishes. Paper tests only, no orders, ever.
+
+## For each strategy, one at a time
+
+1. **Read what came before.** Every `strategies/*.json` and `*.result.json`, tries 1 to 5 in `docs/EXPERIMENTS.md`, and the rows on the page. Say what the last few taught.
+2. **Write the next one down** as `strategies/<4-digit number>-<name>.json`, the next free number. `why` says what earlier result it comes from, why it should work, and what would show it is wrong. `learned_from` lists those strategies. One idea each. Commit it to main and push BEFORE running, so the idea is on record before its result.
+3. **Run it.** Push the same commit to branch `strategy/<file name without .json>`. The `strategy` workflow takes about ten minutes. Read the `STRATEGY_RESULT` line in the run's log (`gh run view <id> --log`), and the `CHECK strategy 3` line: it should stay near 15% a year. If it moves by over a point, the data changed: find out why before trusting the result.
+4. **Audit it** with `backtest-audit`: look-ahead, missing outcomes, one lucky year, a few companies making all the gain, data slips.
+5. **Record it** in `strategies/<same name>.result.json` (the full result plus `"audit"`, `"lesson"` and the run id) and push to main.
+6. **Update the page at once**, before designing the next: in Supabase project jrbsnwbtlmacrakzwfmp run `select public.record_investing_strategy('<json>'::jsonb)`. Fields: `n`, `name`, `rule`, `verdict` (`pass` or `fail`), `rate`, `spy`, `worst` (a sentence), `period`, `note` (what happened, in plain words), `lesson_title` and `lesson` (only if it taught something new). Calling it again for the same number replaces that row. If a run crashes for good, record it as a failed row that says so; never leave it out.
+7. Log a checkpoint `strategy <n>: <verdict>` in `claude_archive.overnight_log`, then start the next.
+
+Once a night, also call `select public.record_investing_runs('[...]'::jsonb)` with any new rows of `invest_ml.model_runs`, so the training list on the page is current.
+
+## What a strategy may use
+
+The lab (`strategy_lab.py`) reads the file, so nobody writes new code to make an idea look good. A file sets: how companies are scored (`rank` next year's return, chance to `double`, chance to `avoid_fall`, or a `formula` of known figures), the filters, how many companies, equal or size weights, how long to hold (1 to 4 years), and how much sits in an S&P 500 fund (`index_share`) or a Treasury-bill ETF (`safe_share`). If an idea needs a new setting, add it to the lab with a test, on a branch, before writing the strategy. The data is yearly, so holding for less than a year can't be tested here.
+
+## The bar, fixed on 26 Dec 2026 before strategy 6 was run
+
+A strategy passes only if all of these hold in the learning years (decisions June 2013 to June 2020), after dealing costs of 0.3% each way:
+
+1. It beats the S&P 500 a year, dividends included.
+2. It beats the average company.
+3. It is ahead of the S&P 500 in at least 5 of the 8 years.
+4. No year is worse than -10%.
+5. Its companies beat 20,000 random baskets by more than luck explains. The bar is 1 - 0.05 / (number of strategies tried so far), so it gets harder with every try. That is the price of trying many.
+
+## Never
+
+1. Load, look at or quote years after June 2021 for a strategy. They have been used three times already. A pass earns a place in a forward paper portfolio, once William says yes, and nothing more.
+2. Loosen the bar, or re-run a failed idea with small tweaks until it passes. Two strategies that differ only in a number (30 names instead of 25) are the same idea.
+3. Say a strategy is good because it is the best of many. Always give the count of tries with the result.
+4. Fill in a result by hand or estimate one. If it didn't run, say so.
+
+Known limits: returns come from company filings once a year, so falls inside a year are hidden; tax is not included; and eight years is short, whatever the bar.

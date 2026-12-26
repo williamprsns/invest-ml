@@ -1,0 +1,78 @@
+import json
+import pathlib
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from invest_ml import policy
+from invest_ml import strategy_lab as lab
+
+TB = pd.Series([1.0], index=[pd.Timestamp("2010-01-01")])
+SPEC = {"n": 6, "name": "x", "rule": "x", "why": "x", "learned_from": [3], "target": "formula", "formula": {"roic": 1},
+        "sleeves": [{"names": 10, "filters": [["fcf", ">", 0]]}]}
+
+
+def panel(seed=0, last=2020, n=120):
+    rng = np.random.default_rng(seed)
+    out = []
+    for y in range(2010, last + 1):
+        d = pd.DataFrame(rng.normal(size=(n, len(policy.FEATS))), columns=policy.FEATS)
+        out.append(d.assign(cik=range(n), as_of=pd.Timestamp(y, 6, 30), known_on=pd.Timestamp(y + 1, 6, 1), log_float=9.0,
+                            ret=rng.normal(0.08, 0.3, n), div_ret=0.01, fcf=1.0, div=1.0, kind="float"))
+    return pd.concat(out, ignore_index=True)
+
+
+def test_locked_years_are_refused():
+    with pytest.raises(AssertionError):
+        lab.replay(SPEC, panel(last=2021), TB, 6)
+
+
+def test_picks_never_see_this_years_outcomes():
+    p = panel()
+    t = pd.Timestamp("2015-06-30")
+    c, tr = p[p["as_of"] == t], p[(p["as_of"] < t) & (p["known_on"] <= t)]
+    for spec in (SPEC, {**SPEC, "target": "rank"}, {**SPEC, "target": "avoid_fall"}):
+        s = lab.check_spec(spec)
+        assert list(lab.pick(s, c, tr)["cik"]) == list(lab.pick(s, c.assign(ret=9.0), tr)["cik"])
+    with pytest.raises(AssertionError):
+        lab.pick(lab.check_spec(SPEC), c, tr.assign(known_on=pd.Timestamp("2015-07-01")))
+
+
+def test_missing_values_never_pass_a_filter():
+    c = panel().head(4).assign(roic=[0.1, 0.2, np.nan, 0.4])
+    assert list(lab.passes(c, [["roic", ">", 0.15]])) == [False, True, False, True]
+
+
+def test_holding_longer_trades_less():
+    p = panel()
+    one, two = lab.replay(SPEC, p, TB, 6), lab.replay({**SPEC, "hold_years": 2}, p, TB, 6)
+    assert sum(y["traded"] for y in two["years"]) < sum(y["traded"] for y in one["years"])
+    assert two["years"][1]["traded"] == pytest.approx(0) and len(two["years"]) == 8
+
+
+def test_random_picks_fail_and_the_luck_bar_rises_with_every_try():
+    p = panel()
+    a, b = lab.replay(SPEC, p, TB, 6), lab.replay(SPEC, p, TB, 60)
+    assert b["luck_bar"] > a["luck_bar"] and a["verdict"] == "fail"
+    good = lab.replay(SPEC, p.assign(ret=np.where(p.groupby("as_of")["roic"].rank(ascending=False) <= 10, 0.6, 0.0)), TB, 60)
+    assert good["verdict"] == "pass"
+
+
+def test_all_index_like_pot_tracks_the_index():
+    r = lab.replay({**SPEC, "index_share": 0.99}, panel(), TB, 6)
+    assert abs(r["rate"] - r["spy"]) < 0.5
+
+
+def test_every_strategy_file_is_complete_and_numbered_once():
+    files = sorted(pathlib.Path("strategies").glob("[0-9]*.json"))
+    files = [f for f in files if not f.name.endswith(".result.json")]
+    ns = [lab.check_spec(json.loads(f.read_text()))["n"] for f in files]
+    assert len(ns) == len(set(ns)) and all(int(f.name[:4]) == n for f, n in zip(files, ns, strict=True))
+
+
+def test_unwritten_or_unknown_ideas_are_refused():
+    for bad in ({"why": ""}, {"learned_from": [6]}, {"target": "magic"}, {"index_share": 1.0},
+                {"sleeves": [{"names": 10, "filters": [["ret", ">", 0]]}]}):
+        with pytest.raises(ValueError):
+            lab.check_spec({**SPEC, **bad})

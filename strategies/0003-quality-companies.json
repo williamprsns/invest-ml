@@ -1,0 +1,12 @@
+{
+  "n": 3,
+  "name": "Quality companies only",
+  "rule": "Strategy 1, but only companies with above-average returns on capital and below-average debt.",
+  "why": "Kept as the check on the lab itself. The real test ran on 24 Dec 2026 and failed.",
+  "learned_from": [1],
+  "target": "rank",
+  "sleeves": [
+    {"names": 24, "filters": [["roic", ">", "median"], ["net_debt_to_op", "<", "median"], ["rev_growth", ">=", 0.1], ["fcf", ">", 0]]},
+    {"names": 16, "filters": [["roic", ">", "median"], ["net_debt_to_op", "<", "median"], ["div", ">", 0], ["fcf", ">=", "div"]]}
+  ]
+}
