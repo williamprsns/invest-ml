@@ -1,0 +1,13 @@
+{
+  "n": 6,
+  "name": "Quality companies, held for two years",
+  "rule": "Strategy 3's companies, but bought every second July and left alone in between.",
+  "why": "Strategy 3 swapped most of its companies every year and dealing costs took a large bite in a small account. If the picks stay good for longer than a year, holding on should keep more of the return. It should fail if the edge fades after the first year.",
+  "learned_from": [3, 4],
+  "target": "rank",
+  "hold_years": 2,
+  "sleeves": [
+    {"names": 24, "filters": [["roic", ">", "median"], ["net_debt_to_op", "<", "median"], ["rev_growth", ">=", 0.1], ["fcf", ">", 0]]},
+    {"names": 16, "filters": [["roic", ">", "median"], ["net_debt_to_op", "<", "median"], ["div", ">", 0], ["fcf", ">=", "div"]]}
+  ]
+}

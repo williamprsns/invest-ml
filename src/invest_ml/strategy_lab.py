@@ -1,0 +1,163 @@
+"""Tests one written-down paper strategy on the learning years only. Rules: docs/STRATEGIES.md.
+
+Usage: python -m invest_ml.strategy_lab strategies/0006-name.json
+Reads the database, writes nothing to it, places no orders. Prints one STRATEGY_RESULT line of JSON.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+
+from . import policy
+
+# Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
+# three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
+FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
+# S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
+SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
+FIELDS = {*policy.FEATS, "fcf", "div"}
+TARGETS = {"rank", "double", "avoid_fall", "formula"}
+OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
+WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
+
+
+def check_spec(s: dict) -> dict:
+    """Refuse a strategy that isn't fully written down, or that asks for something the lab can't test honestly."""
+    for k in ("n", "name", "rule", "why", "learned_from", "target", "sleeves"):
+        if s.get(k) in (None, "", []):
+            raise ValueError(f"write down '{k}' before running")
+    if any(int(x) >= s["n"] for x in s["learned_from"]):
+        raise ValueError("learned_from must name earlier strategies")
+    if s["target"] not in TARGETS:
+        raise ValueError(f"unknown target {s['target']}")
+    if s["target"] == "formula" and (not s.get("formula") or set(s["formula"]) - FIELDS):
+        raise ValueError("formula needs known fields")
+    for sl in s["sleeves"]:
+        if not 5 <= sl["names"] <= 100:
+            raise ValueError("5 to 100 names a sleeve")
+        for f, op, v in sl.get("filters", []):
+            if f not in FIELDS or op not in OPS or not (v == "median" or isinstance(v, int | float) or v in FIELDS):
+                raise ValueError(f"bad filter {f} {op} {v}")
+    out = {"hold_years": 1, "weight": "equal", "cap": 0.10, "index_share": 0.0, "safe_share": 0.0, **s}
+    if out["hold_years"] not in (1, 2, 3, 4) or out["weight"] not in ("equal", "size"):
+        raise ValueError("bad holding period or weights")
+    if min(out["index_share"], out["safe_share"]) < 0 or out["index_share"] + out["safe_share"] >= 1:
+        raise ValueError("shares of the pot must leave something for companies")
+    return out
+
+
+def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
+    if spec["target"] == "formula":  # average percentile rank, a missing value ranks last
+        parts = [cohort[f].rank(pct=True, ascending=w > 0).fillna(0) * abs(w) for f, w in spec["formula"].items()]
+        return np.asarray(sum(parts))
+    kw = dict(max_depth=4, learning_rate=0.05, max_iter=200, min_samples_leaf=50, l2_regularization=1.0, random_state=0)
+    x = train[policy.FEATS]
+    if spec["target"] == "rank":
+        y = train.groupby("as_of")["ret"].rank(pct=True)
+        return HistGradientBoostingRegressor(**kw).fit(x, y).predict(cohort[policy.FEATS])
+    y = train["ret"] >= 1.0 if spec["target"] == "double" else train["ret"] > -0.30
+    return HistGradientBoostingClassifier(**kw).fit(x, y).predict_proba(cohort[policy.FEATS])[:, 1]
+
+
+def passes(cohort: pd.DataFrame, filters: list) -> pd.Series:
+    ok = pd.Series(True, index=cohort.index)
+    for f, op, v in filters:  # a missing value never passes
+        ref = cohort[f].median() if v == "median" else cohort[v] if isinstance(v, str) else v
+        ok &= OPS[op](cohort[f], ref)
+    return ok
+
+
+def pick(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
+    """The names to hold from this June, using only what was public then."""
+    t = cohort["as_of"].iloc[0]
+    if (train["known_on"] > t).any() or (train["as_of"] >= t).any():
+        raise AssertionError("look-ahead: training outcome not public at decision date")
+    c = cohort.assign(score=scores(spec, cohort, train))
+    taken: list[pd.DataFrame] = []
+    for i, sl in enumerate(spec["sleeves"]):
+        used = {x for h in taken for x in h["cik"]}
+        pool = c[passes(cohort, sl.get("filters", [])) & ~c["cik"].isin(used)]
+        taken.append(pool.sort_values(["score", "cik"], ascending=[False, True]).head(sl["names"]).assign(sleeve=i))
+    return pd.concat(taken)
+
+
+def weights(spec: dict, h: pd.DataFrame) -> pd.Series:
+    if spec["weight"] == "size":
+        return policy.size_weights(h, max(spec["cap"], 1 / len(h)))
+    return pd.Series(1 / len(h), index=h.index)
+
+
+def per_year(total: np.ndarray, axis: int = 0) -> np.ndarray:
+    return np.prod(1 + total, axis=axis) ** (1 / total.shape[axis]) - 1
+
+
+def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
+    spec = check_spec(spec)
+    if panel["as_of"].max() > LAST_DECISION:
+        raise AssertionError("the locked years must not be loaded")
+    rng = np.random.default_rng(0)
+    years, prev, rand = [], {}, []
+    for i, t in enumerate(sorted(d for d in panel["as_of"].unique() if d >= FIRST_DECISION)):
+        cohort = panel[panel["as_of"] == t]
+        train = panel[(panel["as_of"] < t) & (panel["known_on"] <= t)]
+        kept = cohort[cohort["cik"].isin(prev)]
+        if i % spec["hold_years"] == 0 or kept.empty:
+            h = pick(spec, cohort, train)
+            if len(h) < 5:
+                raise ValueError(f"only {len(h)} companies pass the filters in {t.year}")
+            w = weights(spec, h)
+        else:  # still holding: let winners run, and share out what was sold or has left the market
+            h = kept
+            w = h["cik"].map(prev)
+            w = w / w.sum()
+        s = policy.summarise_weighted(h, w, prev)
+        prev = s["after"]
+        y = max(float(tb.loc[:t].iloc[-1]) / 100 - policy.SAFE_ETF_FEE, 0.0)
+        spy = SPY[t.year]
+        idx, safe = spec["index_share"], spec["safe_share"]
+        full = (cohort["ret"] + cohort["div_ret"]).to_numpy()
+        n = min(len(h), len(full))
+        draw = rng.integers(0, len(full), size=(DRAWS, n))  # random baskets of the same size
+        rand.append(full[draw].mean(axis=1) - policy.COST * s["traded"])
+        years.append({"year": t.year, "total": (1 - idx - safe) * s["total"] + idx * spy + safe * y, "companies": s["total"],
+                      "spy": spy, "average_company": float(full.mean()), "names": len(h), "traded": s["traded"],
+                      "universe": len(cohort), "trained_on": len(train), "missing": int((h["kind"] == "missing").sum()),
+                      "failed": int((h["kind"] == "distress").sum()), "top_weight": s["top"]})
+    d = pd.DataFrame(years)
+    ours, spy, avg, comp = (float(per_year(d[c].to_numpy())) for c in ("total", "spy", "average_company", "companies"))
+    beat_random = float(np.mean(per_year(np.stack(rand)) < comp))
+    need = 1 - LUCK / tries
+    ahead = int((d["total"] > d["spy"]).sum())
+    bar = {"beats the S&P 500": ours > spy, "beats the average company": ours > avg,
+           f"ahead of the S&P 500 in {YEARS_AHEAD} of 8 years": ahead >= YEARS_AHEAD,
+           "no year worse than -10%": float(d["total"].min()) >= WORST_YEAR,
+           "too good to be luck, given every try so far": beat_random >= need}
+    return {"n": spec["n"], "name": spec["name"], "verdict": "pass" if all(bar.values()) and len(d) == 8 else "fail",
+            "rate": round(100 * ours, 1), "spy": round(100 * spy, 1), "average_company": round(100 * avg, 1),
+            "companies_only": round(100 * comp, 1), "worst": round(100 * float(d["total"].min()), 1),
+            "best": round(100 * float(d["total"].max()), 1),
+            "years_ahead": ahead, "beat_random": round(beat_random, 4), "luck_bar": round(need, 4), "tries": tries,
+            "bar": bar, "years": years}
+
+
+def main() -> None:
+    from . import db
+
+    spec = check_spec(json.load(open(sys.argv[1])))
+    conn = db.connect()
+    conn.read_only = True
+    panel, tb, _, _, _ = policy.load(conn, LAST_DECISION)
+    # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
+    # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
+    ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
+    print("CHECK strategy 3: " + json.dumps({k: ref[k] for k in ("rate", "spy", "average_company", "worst")}))
+    print("STRATEGY_RESULT " + json.dumps(replay(spec, panel, tb, spec["n"]), default=float))
+
+
+if __name__ == "__main__":
+    main()

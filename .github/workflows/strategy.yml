@@ -1,0 +1,26 @@
+name: strategy
+# Test one written-down paper strategy (branch strategy/<file name without .json>). Learning years only,
+# reads the database and writes nothing. See docs/STRATEGIES.md.
+on:
+  push:
+    branches: ["strategy/**"]
+concurrency: invest-ml-${{ github.ref_name }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
+      SUPABASE_REGION: ap-southeast-1
+      PGPASSWORD: ${{ secrets.INVEST_ML_DB_PASSWORD }}
+      SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      - run: python -m invest_ml.strategy_lab "strategies/${BRANCH#strategy/}.json"
