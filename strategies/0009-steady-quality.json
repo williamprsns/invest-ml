@@ -1,0 +1,12 @@
+{
+  "n": 9,
+  "name": "Steady quality instead of growth",
+  "rule": "Each July, rank companies that make spare cash by four things together: high return on capital, little debt, few loss-making years in the last five, and profits backed by cash. Hold the best 30 in equal amounts for a year. No model, price and sales growth ignored.",
+  "why": "Strategy 8 (return on capital, sales growth, low debt) made 16.8% a year but fell 18% in 2015-16, a year when fast growers were hit hardest, and was ahead of the S&P 500 in only 4 of 8 years. Strategy 7 showed cheapness hurt, and strategy 3 that return on capital and low debt marked its best picks. This keeps return on capital and low debt and puts steadiness (no recent losses, earnings that turn into cash) in place of fast growth, to test whether the bumpy years came from chasing growth. It is wrong if the worst year is still below -10% or the return falls to the average company's (11.3%).",
+  "learned_from": [3, 7, 8],
+  "target": "formula",
+  "formula": {"roic": 1, "net_debt_to_op": -1, "loss_years_5": -1, "fcf_to_net_income": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0]]}
+  ]
+}
