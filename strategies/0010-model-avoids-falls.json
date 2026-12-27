@@ -1,0 +1,11 @@
+{
+  "n": 10,
+  "name": "Quality companies the model thinks won't fall",
+  "rule": "Each July, take cash-generating companies with above-average return on capital and below-average debt, and hold the 30 the model rates least likely to fall by more than 30% in the next year, in equal amounts for a year.",
+  "why": "Strategy 9 showed that steadiness removed the bad years: no year below +2%. The model's own lesson (strategies 1 and 3) is that it learned to avoid disasters, not to find winners, so this asks it only what it is good at. It keeps strategy 3's quality gate and replaces strategy 9's hand-made steadiness score with the model's chance of avoiding a severe fall, trained only on outcomes public at each decision date. It is wrong if it does worse than strategy 9 (17.9% a year) or has a year below -10%.",
+  "learned_from": [1, 3, 9],
+  "target": "avoid_fall",
+  "sleeves": [
+    {"names": 30, "filters": [["roic", ">", "median"], ["net_debt_to_op", "<", "median"], ["fcf", ">", 0]]}
+  ]
+}
