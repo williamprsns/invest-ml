@@ -96,12 +96,24 @@ def per_year(total: np.ndarray, axis: int = 0) -> np.ndarray:
     return np.prod(1 + total, axis=axis) ** (1 / total.shape[axis]) - 1
 
 
+def concentration(picks: pd.DataFrame, years: list[dict]) -> dict:
+    """For the audit only: how much rests on a few holdings. Swaps each year's three biggest contributors for the
+    average company that year (same weights), which is harsh on any real strategy, so it never feeds the bar."""
+    swapped, tops = [], []
+    for y in years:
+        p = picks[picks["year"] == y["year"]].sort_values(["part", "cik"], ascending=[False, True])
+        top = p.head(3)
+        swapped.append(y["companies"] - float(top["part"].sum()) + float(top["w"].sum()) * y["average_company"])
+        tops += top[["year", "cik", "w", "full", "kind"]].round(4).to_dict("records")
+    return {"rate_without_best_3_each_year": round(100 * float(per_year(np.array(swapped))), 1), "best_3_each_year": tops}
+
+
 def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     spec = check_spec(spec)
     if panel["as_of"].max() > LAST_DECISION:
         raise AssertionError("the locked years must not be loaded")
     rng = np.random.default_rng(0)
-    years, prev, rand = [], {}, []
+    years, prev, rand, picks = [], {}, [], []
     for i, t in enumerate(sorted(d for d in panel["as_of"].unique() if d >= FIRST_DECISION)):
         cohort = panel[panel["as_of"] == t]
         train = panel[(panel["as_of"] < t) & (panel["known_on"] <= t)]
@@ -117,6 +129,8 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             w = w / w.sum()
         s = policy.summarise_weighted(h, w, prev)
         prev = s["after"]
+        got = h["ret"] + h["div_ret"]
+        picks.append(pd.DataFrame({"year": t.year, "cik": h["cik"], "w": w, "full": got, "part": w * got, "kind": h["kind"]}))
         y = max(float(tb.loc[:t].iloc[-1]) / 100 - policy.SAFE_ETF_FEE, 0.0)
         spy = SPY[t.year]
         idx, safe = spec["index_share"], spec["safe_share"]
@@ -142,7 +156,7 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             "companies_only": round(100 * comp, 1), "worst": round(100 * float(d["total"].min()), 1),
             "best": round(100 * float(d["total"].max()), 1),
             "years_ahead": ahead, "beat_random": round(beat_random, 4), "luck_bar": round(need, 4), "tries": tries,
-            "bar": bar, "years": years}
+            "bar": bar, "years": years, "concentration": concentration(pd.concat(picks), years)}
 
 
 def main() -> None:
@@ -151,12 +165,15 @@ def main() -> None:
     spec = check_spec(json.load(open(sys.argv[1])))
     conn = db.connect()
     conn.read_only = True
-    panel, tb, _, _, _ = policy.load(conn, LAST_DECISION)
+    panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
     print("CHECK strategy 3: " + json.dumps({k: ref[k] for k in ("rate", "spy", "average_company", "worst")}))
-    print("STRATEGY_RESULT " + json.dumps(replay(spec, panel, tb, spec["n"]), default=float))
+    out = replay(spec, panel, tb, spec["n"])
+    for p in out["concentration"]["best_3_each_year"]:  # public company names, so an audit can spot a filing error
+        p["name"] = str(comp["name"].get(p["cik"], ""))
+    print("STRATEGY_RESULT " + json.dumps(out, default=float))
 
 
 if __name__ == "__main__":

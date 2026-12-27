@@ -76,3 +76,15 @@ def test_unwritten_or_unknown_ideas_are_refused():
                 {"sleeves": [{"names": 10, "filters": [["ret", ">", 0]]}]}):
         with pytest.raises(ValueError):
             lab.check_spec({**SPEC, **bad})
+
+
+def test_concentration_shows_when_three_companies_made_the_gain():
+    p = panel()
+    p["roic"] = p["cik"] * -1.0  # always picks companies 0 to 9
+    flat = p.assign(ret=0.1)
+    lucky = p.assign(ret=np.where(p["cik"] < 3, 2.0, 0.1))
+    a, b = (lab.replay(SPEC, q, TB, 6) for q in (flat, lucky))
+    assert abs(a["concentration"]["rate_without_best_3_each_year"] - a["rate"]) < 0.2
+    assert b["rate"] - b["concentration"]["rate_without_best_3_each_year"] > 40
+    assert {x["cik"] for x in b["concentration"]["best_3_each_year"]} == {0, 1, 2}
+    assert b["bar"].keys() == a["bar"].keys() and "concentration" not in b["bar"]
