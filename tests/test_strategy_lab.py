@@ -113,3 +113,20 @@ def test_every_holding_is_listed_and_adds_up_to_the_companies_return():
         g = h[h["year"] == y["year"]]
         assert len(g) == y["names"]
         assert (g["w"] * g["full"]).sum() - policy.COST * y["traded"] == pytest.approx(y["companies"], abs=2e-4)
+
+
+def test_price_list_asks_for_unchecked_holdings_only_and_ignores_how_they_did():
+    held = {6: [{"year": 2018, "cik": 1, "full": 9.0}, {"year": 2014, "cik": 2, "full": 0.1},
+                {"year": 2019, "cik": 3, "full": 0.0}],
+            7: [{"year": 2019, "cik": 1, "full": -1.0}, {"year": 2018, "cik": 1, "full": 9.0}]}
+    px_ret = pd.DataFrame([(2, 2014, 0.1), (3, 2018, 0.1)], columns=["cik", "year", "px_ret"])
+    got = lab.price_list(held, px_ret)
+    assert got[0] == {"cik": 1, "holdings": 3, "strategies": 2, "first": 2018, "last": 2019}
+    assert [r["cik"] for r in got] == [1, 3]
+    flipped = {k: [{**x, "full": -x["full"]} for x in v] for k, v in held.items()}
+    assert lab.price_list(flipped, px_ret) == got
+
+
+def test_all_specs_leaves_out_results():
+    ns = [s["n"] for s in lab.all_specs()]
+    assert ns == sorted(set(ns)) and 9 in ns

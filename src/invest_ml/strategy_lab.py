@@ -7,6 +7,7 @@ Reads the database, writes nothing to it, places no orders. Prints one STRATEGY_
 from __future__ import annotations
 
 import json
+import pathlib
 import sys
 
 import numpy as np
@@ -189,13 +190,39 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             "holdings": pd.concat(picks)[["year", "cik", "w", "full", "kind"]].round(4).to_dict("records")}
 
 
+def price_list(held: dict[int, list[dict]], px_ret: pd.DataFrame) -> list[dict]:
+    """For the audit only: companies any strategy held whose outcome no real price has checked, most used first.
+
+    held: strategy number -> its holdings (year, cik). Says which prices would settle the most, whatever they show:
+    it never looks at how a holding did, so it can't favour prices that help a strategy."""
+    h = pd.concat([pd.DataFrame(v)[["year", "cik"]].assign(n=k) for k, v in held.items()], ignore_index=True)
+    m = h.merge(px_ret[["cik", "year"]].drop_duplicates(), on=["cik", "year"], how="left", indicator=True)
+    m = m[m["_merge"] == "left_only"]
+    g = m.groupby("cik").agg(holdings=("n", "size"), strategies=("n", "nunique"), first=("year", "min"), last=("year", "max"))
+    g = g.reset_index().sort_values(["holdings", "strategies", "cik"], ascending=[False, False, True])
+    return [{k: int(v) for k, v in r.items()} for r in g.to_dict("records")]
+
+
+def all_specs(folder: str = "strategies") -> list[dict]:
+    files = sorted(f for f in pathlib.Path(folder).glob("[0-9]*.json") if not f.name.endswith(".result.json"))
+    return [check_spec(json.loads(f.read_text())) for f in files]
+
+
 def main() -> None:
     from . import db
 
-    spec = check_spec(json.load(open(sys.argv[1])))
+    listing = pathlib.Path(sys.argv[1]).stem == "price-list"  # branch strategy/price-list: no strategy is tested
+    spec = None if listing else check_spec(json.load(open(sys.argv[1])))
     conn = db.connect()
     conn.read_only = True
     panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+    if listing:
+        held = {s["n"]: replay(s, panel, tb, s["n"])["holdings"] for s in all_specs()}
+        rows = price_list(held, price_returns(june_prices(conn)))
+        out = [[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"], r["first"], r["last"]]
+               for r in rows]
+        print("PRICE_LIST " + json.dumps(out))
+        return
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
