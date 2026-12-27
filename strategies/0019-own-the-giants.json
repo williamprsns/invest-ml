@@ -1,0 +1,14 @@
+{
+  "n": 19,
+  "name": "Own the giants",
+  "rule": "Each July, buy the 30 largest US-listed companies whose spare cash is at least 0.2% of their value, with more money in the bigger ones and at most 10% in any one. Hold for a year. No model.",
+  "why": "Every strategy so far has picked from mostly small and middling companies in equal slices, and all but one were ahead of the S&P 500 in at most 4 of 8 years. Tries 1 to 5 found that the average company trailed the index by about 4 to 6 points a year because the index grew through its biggest companies. Strategy 4 (bigger slices) did better than strategy 3, and strategy 11 (the bigger half) was steadier than strategy 9. This tests size itself as the reason to buy, with no quality ranking: large companies with cash coming in may keep growing through scale. The 0.2% spare cash floor is mainly a data check, because a value filed 1,000 times too big would otherwise look like a giant. It is wrong if it doesn't beat the S&P 500, or is ahead in fewer than 5 of 8 years. Known weakness, said before the run: in 2026 we already know the giants did well in these years, so even a good result is weaker evidence than usual. Eighteen tries before it, so the luck bar is 99.7%.",
+  "learned_from": [3, 4, 9, 11, 15, 18],
+  "target": "formula",
+  "formula": {"log_float": 1},
+  "weight": "size",
+  "cap": 0.10,
+  "sleeves": [
+    {"names": 30, "filters": [["fcf_yield", ">", 0.002]]}
+  ]
+}
