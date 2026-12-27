@@ -26,6 +26,15 @@ William asked for the testing to carry on during the day. Sessions start at 12:3
 3. **Real ideas only.** All strategies are judged on the same eight years, so more tries make a lucky winner more likely. If the only ideas left are tweaks of earlier ones, don't test them: work on the risk model, a new data source or a lab setting that allows a new kind of idea, and say so in the report.
 4. **Log** `daytime start <date> <time>` and `daytime finished <date> <time>`. Never log `finished <date>` or `strategies <n> of 5`: those belong to the night and steer the 07:47 catch-up.
 
+## Every run on the Investing page (William, 27 Dec 2026)
+
+Every run, by day, by night or by GitHub alone, must be on the Investing section of AISS Team (https://team.aiss.studio/investing). Failed and repeated runs count too.
+
+1. **Strategies:** after each one, as `docs/STRATEGIES.md` step 6 says.
+2. **Training runs:** as soon as each one finishes, call `public.record_investing_runs` (project jrbsnwbtlmacrakzwfmp) with `[{id, at, branch, status, dev, hold, accepted}]`. `at` is the UK date like `27 Dec`; `branch` is a plain name such as `Live version`, `Experiment: <idea>` or `Tuning: setting tried (development years only)`; `dev` and `hold` are the AUC gains to 3 decimals; `hold` and `accepted` are null for tuning. This replaces "once a night" wherever that is written; once is the least, not the most.
+3. **Check for gaps at the start and end of every session, and in the 07:47 catch-up even when it has nothing to resume.** Compare the ids in `invest_ml.model_runs` with `public.investing_reports` key `runs`, and the numbers in `strategies/*.result.json` with key `strategies`. Add whatever is missing, using only recorded results. GitHub trains the live version at about 07:00 with no session watching, so the 07:47 check is what puts it on the page.
+4. A session isn't finished until nothing is missing. If the page can't be updated, set the briefing row to `stuck` and say which runs are missing.
+
 ## Best-so-far email (William, 27 Dec 2026; day, night and catch-up)
 
 This is the one email a session may send. It replaces the milestone emails below; everything else goes in the briefing feed. Send it as soon as a new best is recorded and audited, to studio@williamparsons.me only.

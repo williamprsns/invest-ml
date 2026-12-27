@@ -14,7 +14,7 @@ William, 26 Dec 2026: at least five strategies a night, each one learning from t
 
 Log `finished <date>` only once five strategies are recorded on the page. If 06:30 UK comes first, log `strategies <n> of 5` instead, so the 07:47 catch-up runs the rest.
 
-Once a night, also call `select public.record_investing_runs('[...]'::jsonb)` with any new rows of `invest_ml.model_runs`, so the training list on the page is current.
+After every training run, also call `select public.record_investing_runs('[...]'::jsonb)` with its row of `invest_ml.model_runs`, and check for gaps, as "Every run on the Investing page" in `docs/NIGHTLY.md` says.
 
 ## What a strategy may use
 
