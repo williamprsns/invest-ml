@@ -1,0 +1,12 @@
+{
+  "n": 15,
+  "name": "Highest return on capital, nothing else",
+  "rule": "Each July, among companies with spare cash, hold the 30 with the highest return on capital, in equal amounts for a year. No model, no other measure.",
+  "why": "Return on capital is the one measure shared by the three best strategies so far (8, 9 and 11, 16% to 18% a year), while the strategies without it as the main measure (12 buybacks, 13 improvement, 14 margins) did no better than the average company. Strategy 7 paired it with cheapness and failed. This tests whether return on capital alone carries the edge, or whether it only works with the other measures (low debt, steadiness, growth). It is wrong if it does no better than the average company (11.3% a year); if it matches strategy 9, the other measures added nothing.",
+  "learned_from": [7, 8, 9, 11, 14],
+  "target": "formula",
+  "formula": {"roic": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0]]}
+  ]
+}
