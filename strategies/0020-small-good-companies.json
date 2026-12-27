@@ -1,0 +1,12 @@
+{
+  "n": 20,
+  "name": "Small, solid companies",
+  "rule": "Each July, among companies with above-average return on capital, below-average debt, spare cash and no loss in the last five reported years, buy the 30 smallest (never below $300m of publicly held shares) in equal amounts and hold for a year. No model.",
+  "why": "Strategy 19 bought the biggest companies and made less than the average one, and strategy 11 made less than strategy 9 when it was kept to the bigger half. Both point the other way: towards smaller companies. Published research on US shares found that small companies only pay extra once the weak ones are removed, so this uses quality as an entry check and lets size do the ranking, which no earlier strategy has done. Few analysts follow such companies, so good ones may be priced too low. The spare cash filter is capped at half the company's value because a value filed 1,000 times too small would otherwise look like a small company. It is wrong if it doesn't beat strategy 16 (14.8% a year, the same kind of entry check but ranked by return on capital), or if its lead comes only from the 2020-21 rebound. Real small companies also cost more to trade than the 0.3% assumed. Nineteen tries before it, so the luck bar is 99.75%.",
+  "learned_from": [9, 11, 16, 19],
+  "target": "formula",
+  "formula": {"log_float": -1},
+  "sleeves": [
+    {"names": 30, "filters": [["roic", ">", "median"], ["net_debt_to_op", "<", "median"], ["loss_years_5", "<=", 0], ["fcf", ">", 0], ["fcf_yield", "<", 0.5]]}
+  ]
+}
