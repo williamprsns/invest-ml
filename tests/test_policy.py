@@ -60,3 +60,29 @@ def test_size_weights_are_capped_and_ignore_outcomes():
     assert (w == policy.size_weights(h.assign(ret=-1.0))).all()
     s = policy.summarise_weighted(h, w, {})
     assert s["price"] == pytest.approx(0.1 - policy.COST)
+
+
+HISTORY = [("2011-06-30", "2012-02-20", 1.0e9, 1e7), ("2012-06-30", "2013-02-20", 0.8e9, 1e7),
+           ("2013-06-30", "2014-02-20", 1.2e9, 1e7), ("2014-06-30", "2015-02-20", 1.5e9, 1e7)]
+
+
+def test_past_returns_use_only_covers_already_filed():
+    now = policy.past_returns(pts(HISTORY), T)
+    assert now["past_return"] == pytest.approx(0.25) and now["past_worst"] == pytest.approx(-0.20)
+    later = pts([*HISTORY, ("2015-06-30", "2016-02-20", 0.1e9, 1e7)])  # filed after T, so it must change nothing
+    assert policy.past_returns(later, T) == now
+    assert policy.past_returns(later, pd.Timestamp("2016-06-30"))["past_worst"] == pytest.approx(0.1 / 1.5 - 1)
+    # the value for June 2014 was not public before February 2015
+    assert policy.past_returns(pts(HISTORY), pd.Timestamp("2014-06-30"))["past_return"] == pytest.approx(0.50)
+
+
+def test_past_returns_are_missing_when_history_is_short_old_or_has_gaps():
+    one = policy.past_returns(pts(HISTORY[2:]), T)
+    assert one["past_return"] == pytest.approx(0.25) and np.isnan(one["past_worst"])
+    assert all(np.isnan(v) for v in policy.past_returns(pts(HISTORY[3:]), T).values())
+    assert all(np.isnan(v) for v in policy.past_returns(pts(HISTORY[:3]), T).values())  # newest value too old
+    assert np.isnan(policy.past_returns(pts([HISTORY[1], HISTORY[3]]), T)["past_return"])  # two years apart
+
+
+def test_no_model_sees_past_returns():
+    assert not {"past_return", "past_worst"} & set(policy.FEATS)

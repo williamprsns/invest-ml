@@ -93,6 +93,25 @@ def eligible(points: pd.DataFrame, t: pd.Timestamp, delisted_on):
     return last if ok else None
 
 
+def past_returns(points: pd.DataFrame, t: pd.Timestamp) -> dict:
+    """Two lab-only figures on how the company's own shares did before the decision date, dividends left out.
+
+    Uses only covers already filed at t, so the newest value is about a year old: past_return is the last known
+    year and past_worst the worst of up to five. Pairs of values 330 to 400 days apart only. Neither is in FEATS,
+    so no model sees them. past_worst needs two known years; anything missing gives NaN, never a guess."""
+    known = points[points["filed_on"] <= t].sort_values("float_date")
+    recent = known[known["float_date"] > t - pd.DateOffset(months=75)]
+    rets = []
+    for i in range(1, len(recent)):
+        a, b = recent.iloc[i - 1], recent.iloc[i]
+        r = per_share_return(a, b) if 330 <= (b["float_date"] - a["float_date"]).days <= 400 else None
+        rets.append(np.nan if r is None else min(r, CAP))
+    last5 = pd.Series(rets[-5:], dtype=float)
+    fresh = len(recent) > 1 and recent.iloc[-1]["float_date"] > t - pd.DateOffset(months=15)
+    return {"past_return": float(last5.iloc[-1]) if fresh else np.nan,
+            "past_worst": float(last5.min()) if fresh and last5.notna().sum() >= 2 else np.nan}
+
+
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
@@ -113,7 +132,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[d
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, "ret": ret, "known_on": known_on,
-                     "kind": kind, "div_ret": min(paid / fl, 0.08)})
+                     "kind": kind, "div_ret": min(paid / fl, 0.08), **past_returns(points, t)})
     return rows
 
 
