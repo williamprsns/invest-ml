@@ -1,0 +1,12 @@
+{
+  "n": 18,
+  "name": "A broad blend of quality",
+  "rule": "Each July, among companies with spare cash, rank by seven measures at once, each counting equally: return on capital, low debt, few loss-making years, profit backed by cash, sales growth, margin after share pay, and years of history. Hold the best 30 in equal amounts for a year. No model.",
+  "why": "Strategies 15 to 17 took strategy 9 apart and found no single ingredient that made it steady: only the blend did. Strategy 8 showed sales growth added return, and strategy 14 that margin alone was weak. If the edge comes from blending many partly independent signs of a good business, so that each one's noise averages out, a broader blend should keep strategy 9's steadiness with more of strategy 8's return. It is wrong if it makes less than strategy 9 (17.9% a year) or has a year below -10%. Seventeen tries before it, so the luck bar is 99.7%.",
+  "learned_from": [8, 9, 14, 15, 16, 17],
+  "target": "formula",
+  "formula": {"roic": 1, "net_debt_to_op": -1, "loss_years_5": -1, "fcf_to_net_income": 1, "rev_growth": 1, "op_margin_ex_sbc": 1, "years_of_history": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0]]}
+  ]
+}
