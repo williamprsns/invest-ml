@@ -69,3 +69,19 @@ Notes, 16 Dec 2026: NIGHTLY step 3: the overnight job and main training succeede
 Notes, 26 Dec 2026 (William, in chat): the nightly run is to test at least five strategies a night, each learning from the ones before, and update the Investing model page after every one. Until now no scheduled job tested strategies: tries 1 to 5 were run by hand on 24 Dec. Added `strategy_lab.py`, `strategies/` and `docs/STRATEGIES.md`. The code for tries 1 to 5 comes from exp/2026-12-24-barbell, without its float-label change to the risk model, which still waits for William. Investing tries are logged in `strategies/` from number 6. The acceptance rule, labels and risk model are unchanged.
 
 Merge note, 26 Dec 2026. William approved merging finished work ("Ok" on the Today page at 22:58, and by voice at 23:10). Merged to main: exp/2026-12-24-calibrated-floats (labels and calibration), exp/2026-12-17-auto-audit, exp/2026-12-17-auto-tuning (now on main's labels) and exp/2026-12-16-replay-loop (stages a to c, with migration 20261215030000 applied). Check before merging: model_runs 51 (sha ba42ebf) gives the same figures as run 48: n 79,773, pooled +0.0987, development +0.0952, holdout +0.0609, holdout calibrated Brier 0.185. This was a reproduction, not a new try, and chose nothing. Automatic audit: warn, only for the known one-class label sources and years without price labels. 100 tests and ruff pass. Not merged: ideas that failed their tests, and macro regime (see backlog 8). Before-state: branch backup/pre-approved-merge-20261226.
+
+## 2026-12-27 exp/2026-12-27-macro-on-floats (written before any result)
+
+Backlog 8, the one new run it asks for. Backlog 1 stage (d), the replay's first full run, cannot run tonight: `public_float` and `market_series` are empty, and `market-series` needs a Tiingo call for SPY while December's Tiingo budget is spent (it resumes in January). Backlog 7 needs a bulk Form 4 ingest. So tonight takes backlog 8.
+
+One change, the same code as exp/2026-12-18-macro-regime (7304e5f, unchanged): four FRED regime features (`macro_vix`, `macro_credit_spread`, `macro_curve_slope`, `macro_credit_spread_chg_1y`), each the last observation strictly before the as-of date, added to main's panel after the sec_float labels. Labels, settings, baseline and acceptance unchanged. Compared with main run 51 (same labels and calibration).
+
+Already known, stated plainly: run 36 used these features on the old labels and looked at the holdout once; this is the holdout's second look at them. The 18 Dec audit warned that the gain may come from telling periods apart rather than ranking companies, so test 4 is new and stricter.
+
+Success test (written first, against run 51):
+1. ruff and pytest pass (a test proves strictly-before); the run finishes and is accepted.
+2. Development pooled gain >= +0.1002 (run 51: +0.0952, so at least +0.005), and the model beats the baseline in at least 14 of 15 years.
+3. Development AUC on both label sources at least run 51's: price >= 0.6234 and sec_float >= 0.6377, so the gain holds on SEC-outcome labels as well as price labels.
+4. New: within-year ranking improves, not just timing: model AUC above run 51's in at least 7 of the 10 development years (2012-2021).
+5. Locked holdout (scored once, chooses nothing): gain not below run 51's +0.0609.
+Failure on any: not merged, not re-tried with tweaks. Macro tries: 2.
