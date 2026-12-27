@@ -17,6 +17,32 @@ They are the same every night. Change them only with William's say-so, recorded 
 8. **Milestone check** (below). Email William only if one was reached.
 9. Finish by 06:30 UK.
 
+## Daytime sessions (William, 27 Dec 2026)
+
+William asked for the testing to carry on during the day. Sessions start at 12:32, 15:32 and 18:32 UK and follow the same rules as the night, including every "Never" and the bias guards, with these differences:
+
+1. **Never overlap.** If `overnight_log` (workstream `invest-ml`) shows another session's checkpoint in the last 45 minutes with no finishing entry after it, end without testing. Pull main before taking the next strategy number.
+2. **What to test.** Strategies one after another as in `docs/STRATEGIES.md`, with no minimum. While a strategy runs, train at most one risk-model experiment from the backlog a session. Start nothing new more than two hours after the session began, and finish by 20:15 UK.
+3. **Real ideas only.** All strategies are judged on the same eight years, so more tries make a lucky winner more likely. If the only ideas left are tweaks of earlier ones, don't test them: work on the risk model, a new data source or a lab setting that allows a new kind of idea, and say so in the report.
+4. **Log** `daytime start <date> <time>` and `daytime finished <date> <time>`. Never log `finished <date>` or `strategies <n> of 5`: those belong to the night and steer the 07:47 catch-up.
+
+## Best-so-far email (William, 27 Dec 2026; day, night and catch-up)
+
+This is the one email a session may send. It replaces the milestone emails below; everything else goes in the briefing feed. Send it as soon as a new best is recorded and audited, to studio@williamparsons.me only.
+
+A new best is one of these, and nothing else:
+
+1. **Strategy:** its yearly return after costs, over the standard learning years (decisions June 2013 to June 2020), is higher than every earlier strategy over those same years. On 27 Dec 2026 the one to beat is strategy 9, at 17.9%.
+2. **Risk model:** its development-years AUC gain over the baseline is higher than every earlier run on the same labels, and the run is accepted. On 27 Dec 2026 the one to beat is run 61, at +0.1116. A rerun of the same model is not a new best.
+
+The audit comes first. An audit Fail means the result can't be trusted, so it is not a new best and no email goes. Never use the locked holdout to decide a new best.
+
+The email says, in plain words: what the new best is, its result beside the previous best and the S&P 500 (for a risk model, the previous best and the baseline), its worst year and years ahead, why it seems to have done better, whether it passed the full bar, the audit verdict and its main doubt, and how many have been tried. Best so far is not the same as passed, and the email must say which it is. Log `best-so-far email sent: <strategy or run>` and check for that entry first, so the same result is never emailed twice.
+
+## What each report says (William, 27 Dec 2026)
+
+Every session's briefing row gives, for that session only: how many strategies and how many risk-model experiments finished testing, how many passed, the best so far and whether it changed, and what was learnt, in one to three plain sentences. Count only tests that finished with a recorded result. The evening and morning briefings add these up since the previous briefing.
+
 ## Usage limits and checkpoints
 
 Claude sessions share William's usage limit (a rolling five-hour window, plus a weekly cap) and can stop without warning. GitHub jobs are not affected. Nobody can read the remaining allowance, and sessions never create, change or delete scheduled tasks themselves. So:
