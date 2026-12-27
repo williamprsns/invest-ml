@@ -1,0 +1,12 @@
+{
+  "n": 13,
+  "name": "Steady companies that are getting better",
+  "rule": "Each July, among companies with no loss in the last five years, spare cash and above-average return on capital, hold the 30 whose profit margin and sales growth improved most over the last year, in equal amounts for a year. No model.",
+  "why": "Strategy 9 showed that steady, cash-backed profits removed the bad years, and strategy 8 that sales growth added return but brought an 18% fall. Strategy 12 showed buybacks were no edge. This keeps a steadiness gate (no recent losses, spare cash, good return on capital) and asks a different question inside it: is the business getting better, measured by the change in margin and in sales growth, not their level. Improving businesses are often re-rated by the market. It is wrong if it does no better than strategy 9 (17.9% a year) or the average company (11.3%).",
+  "learned_from": [8, 9, 12],
+  "target": "formula",
+  "formula": {"op_margin_change": 1, "rev_growth_change": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0], ["roic", ">", "median"], ["loss_years_5", "<=", 0]]}
+  ]
+}
