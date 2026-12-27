@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
-from . import policy
+from . import config, dataset, policy
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
@@ -108,6 +108,35 @@ def concentration(picks: pd.DataFrame, years: list[dict]) -> dict:
     return {"rate_without_best_3_each_year": round(100 * float(per_year(np.array(swapped))), 1), "best_3_each_year": tops}
 
 
+def june_prices(conn) -> pd.DataFrame:
+    """Dividend- and split-adjusted June closes we already hold, up to June 2021 and never later."""
+    px = dataset._read(conn, f"select cik, month_end, source, close_adj from {config.SCHEMA}.prices_monthly "
+                             "where extract(month from month_end) = 6 and month_end between '2013-06-01' and '2021-06-30'")
+    return px.assign(year=pd.to_datetime(px["month_end"]).dt.year, close_adj=px["close_adj"].astype(float))
+
+
+def price_returns(px: pd.DataFrame) -> pd.DataFrame:
+    """June-to-June return a company, start and end from the same source; the first source by name if there are two."""
+    b = px.assign(year=px["year"] - 1)
+    m = px.merge(b, on=["cik", "source", "year"], suffixes=("", "_next")).query("close_adj > 0")
+    m = m.assign(px_ret=m["close_adj_next"] / m["close_adj"] - 1).sort_values(["cik", "year", "source"])
+    return m.drop_duplicates(["cik", "year"])[["cik", "year", "px_ret"]]
+
+
+def price_check(panel: pd.DataFrame, px_ret: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
+    """For the audit only: how far filing-based outcomes sit from real prices, and the panel with real prices where
+    we hold them. Same rows and same picks for a formula strategy: only the outcome of a row can change."""
+    d = panel.assign(year=panel["as_of"].dt.year).merge(px_ret, on=["cik", "year"], how="left")
+    has = d["px_ret"].notna() & (d["kind"] == "float") & (d["as_of"] >= FIRST_DECISION)
+    gap = (d["ret"] + d["div_ret"] - d["px_ret"])[has]
+    out = [{"year": int(y), "n": len(g), "of": int((d["year"] == y).sum()), "mean_gap": round(float(g.mean()), 4),
+            "median_gap": round(float(g.median()), 4), "off_by_over_25pts": round(float((g.abs() > 0.25).mean()), 4),
+            "over_50pts_too_high": int((g > 0.5).sum()), "over_50pts_too_low": int((g < -0.5).sum())}
+           for y, g in gap.groupby(d["year"][has])]
+    real = d.assign(ret=d["ret"].where(~has, d["px_ret"] - d["div_ret"]))
+    return real.drop(columns=["year", "px_ret"]), out
+
+
 def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     spec = check_spec(spec)
     if panel["as_of"].max() > LAST_DECISION:
@@ -173,6 +202,13 @@ def main() -> None:
     out = replay(spec, panel, tb, spec["n"])
     for p in out["concentration"]["best_3_each_year"]:  # public company names, so an audit can spot a filing error
         p["name"] = str(comp["name"].get(p["cik"], ""))
+    real, gaps = price_check(panel, price_returns(june_prices(conn)))
+    print("PRICE_GAPS " + json.dumps(gaps))
+    if spec["target"] == "formula":  # a model would retrain on the new outcomes, so its picks would change
+        r = replay(spec, real, tb, spec["n"])
+        print("AUDIT with real prices where held, never the recorded result: " + json.dumps(
+            {k: r[k] for k in ("rate", "average_company", "worst", "years_ahead", "beat_random")}
+            | {"years": [[y["year"], round(y["total"], 4), round(y["average_company"], 4)] for y in r["years"]]}))
     print("STRATEGY_RESULT " + json.dumps(out, default=float))
 
 
