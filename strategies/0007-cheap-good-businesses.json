@@ -1,0 +1,12 @@
+{
+  "n": 7,
+  "name": "Good businesses at cheap prices",
+  "rule": "Each July, rank every company by two published measures: how much it earns for its price, and how well it uses its capital. Hold the 30 with the best combined rank, in equal amounts, for a year. No model.",
+  "why": "Strategies 1, 3 and 6 used the model to rank next year's return, and its own lesson was that it learned to avoid disasters, not to find winners. Strategy 3's best picks also had high returns on capital and little debt. This drops the model and uses a simple rule published in 2005 (earnings yield plus return on capital), so there is nothing fitted to the learning years. It should work if cheap, high-return businesses are mispriced. It is wrong if it fails to beat the average company (11.3% a year in these years), and it fails the bar if it does not beat the S&P 500 or random baskets.",
+  "learned_from": [1, 3, 6],
+  "target": "formula",
+  "formula": {"earnings_yield": 1, "roic": 1},
+  "sleeves": [
+    {"names": 30, "filters": []}
+  ]
+}
