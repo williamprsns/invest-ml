@@ -1,0 +1,12 @@
+{
+  "n": 17,
+  "name": "High returns backed by cash",
+  "rule": "Each July, among companies with spare cash, hold the 30 with the best mix of two things: high return on capital, and reported profit that turns into cash rather than staying on paper. In equal amounts for a year. No model.",
+  "why": "Strategy 9 had no year below +2%; strategy 16 used the same no-loss and low-debt ideas as a gate but left out cash conversion, and still lost 8% in 2019-20; strategy 15 (return on capital alone) lost 12% in 2015-16. The one ingredient only strategy 9 had is profit backed by cash. This tests whether cash conversion is what kept strategy 9 out of bad years, by pairing it with return on capital and nothing else. It is wrong if a year is below -5% or it makes less than return on capital alone (14.8%).",
+  "learned_from": [9, 15, 16],
+  "target": "formula",
+  "formula": {"roic": 1, "fcf_to_net_income": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0]]}
+  ]
+}
