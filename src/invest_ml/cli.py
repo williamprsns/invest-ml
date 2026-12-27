@@ -520,6 +520,10 @@ def cmd_train(conn, args) -> None:
     float_check = dataset.float_label_check(labels_df, float_lab) if not float_lab.empty else {"n_overlap": 0}
     print(f"sec_float labels: {len(float_lab)}; check: {float_check}")
     panel = dataset.add_float_labels(panel, float_lab)
+    from .features import macro
+    from .sources import fred
+
+    panel = macro.add_to_panel(panel, {k: fred.fetch_series(sid) for k, sid in fred.SERIES.items()})
     if panel.empty or "severe_fall" not in panel or panel["severe_fall"].notna().sum() == 0:
         print("No labelled data yet (labels need a price provider). Nothing to train.")
         return
