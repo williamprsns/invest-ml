@@ -1,0 +1,12 @@
+{
+  "n": 16,
+  "name": "Steady first, then highest return on capital",
+  "rule": "Each July, keep only companies with no loss in the last five years, spare cash and below-average debt; of those, hold the 30 with the highest return on capital, in equal amounts for a year. No model.",
+  "why": "Strategy 15 showed return on capital alone finds the good years (ahead of the S&P 500 in 5 of 8) but not the bad ones (-12% in 2015-16); strategy 9 showed steadiness and low debt removed the bad years but blended them with return on capital as equals and was ahead in only 4 of 8. This makes steadiness a must-have gate rather than a quarter of the score, and lets return on capital alone choose within it. It is wrong if it has a year below -10% or is ahead of the S&P 500 in fewer than 5 of 8 years.",
+  "learned_from": [9, 13, 15],
+  "target": "formula",
+  "formula": {"roic": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0], ["loss_years_5", "<=", 0], ["net_debt_to_op", "<", "median"]]}
+  ]
+}
