@@ -1,0 +1,12 @@
+{
+  "n": 8,
+  "name": "Quality and growth, whatever the price",
+  "rule": "Each July, rank companies that make spare cash by three things together: high return on capital, fast sales growth and little debt. Hold the best 30 in equal amounts for a year. No model, and price is ignored.",
+  "why": "Strategy 7 paired return on capital with cheapness and lost to the average company: cheap shares kept getting cheaper from 2013 to 2020. Strategy 3's lesson was that debt and return on capital separated its best picks from its worst. This keeps the quality half, drops the price half and adds sales growth, so it tests whether quality and growth alone, without a model, carried the edge. It is wrong if it does no better than the average company (11.3% a year); it fails the bar if it does not beat the S&P 500 or random baskets.",
+  "learned_from": [3, 7],
+  "target": "formula",
+  "formula": {"roic": 1, "rev_growth": 1, "net_debt_to_op": -1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0]]}
+  ]
+}
