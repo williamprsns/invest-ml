@@ -135,5 +135,6 @@
   ],
   "run": 52045347195,
   "audit": "Warn: rule written and pushed before the run (8403eb7); no model, so nothing fitted; decisions use filings public on the day; check strategy 3 unchanged at 15.3%; 19 of 240 yearly outcomes missing and counted as -30%; the gain over the average company is spread over 6 of 8 years, not one, but 2020-21 (+61%) is the largest single year; prices are yearly filing values. Locked years not loaded.",
-  "lesson": "Dropping price and ranking on return on capital, sales growth and low debt made 16.8% a year against 7.8% for strategy 7 and 15.2% for the S&P 500, with no model. But it fell 18% in 2015-16, was ahead in only 4 of 8 years, and beat 97.6% of random baskets when 99.4% was needed after eight tries."
+  "lesson": "Dropping price and ranking on return on capital, sales growth and low debt made 16.8% a year against 7.8% for strategy 7 and 15.2% for the S&P 500, with no model. But it fell 18% in 2015-16, was ahead in only 4 of 8 years, and beat 97.6% of random baskets when 99.4% was needed after eight tries.",
+  "audit_update": "27 Dec 2026, run 52113814146, an audit re-run and not a new try: same picks and the same recorded result (16.8%). Real June prices, held for about 4 in 10 companies and only to June 2017, were then put in place of the filing-based outcomes for the decisions of 2013 to 2016. On that basis: 15.3% a year, worst year -18.7%, ahead of the S&P 500 in 4 of 8 years, better than 95.5% of random baskets. The recorded result stands; this shows how far it can be trusted."
 }
