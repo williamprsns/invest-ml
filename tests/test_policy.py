@@ -60,3 +60,30 @@ def test_size_weights_are_capped_and_ignore_outcomes():
     assert (w == policy.size_weights(h.assign(ret=-1.0))).all()
     s = policy.summarise_weighted(h, w, {})
     assert s["price"] == pytest.approx(0.1 - policy.COST)
+
+
+def yearly(rows):
+    cols = ["fiscal_year", "period_end", "filed_on", "revenue", "gross_profit", "operating_income", "net_income", "cfo",
+            "capex", "sbc", "total_debt", "cash", "equity", "shares_diluted"]
+    return pd.DataFrame([[y, f"{y}-12-31", f"{y + 1}-02-20", 100.0, gp, 20.0, 10.0, 15.0, 5.0, 1.0, debt, 5.0, eq, 10.0]
+                         for y, gp, debt, eq in rows], columns=cols)
+
+
+def test_capital_fields_use_only_reports_filed_by_the_decision_date():
+    t = pd.Timestamp("2015-06-30")
+    p = pts([("2014-06-30", "2015-02-20", 1e9, 1e7), ("2015-06-30", "2016-02-20", 1.1e9, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]
+    rows = [policy.cohort_rows(1, p, none, yearly(past + later), [t], None, None)[0]
+            for later in ([], [(2015, 999.0, 1.0, 1.0)])]  # the 2015 report was filed after t
+    for r in rows:
+        assert r["capital_growth"] == pytest.approx(0.2) and r["gross_to_capital"] == pytest.approx(0.5)
+
+
+def test_capital_fields_are_blank_rather_than_guessed():
+    gap = policy.capital_fields(yearly([(2012, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]))
+    assert np.isnan(gap["capital_growth"]) and gap["gross_to_capital"] == pytest.approx(0.5)
+    negative = policy.capital_fields(yearly([(2013, 40.0, 0.0, -80.0), (2014, 60.0, 0.0, -90.0)]))
+    assert np.isnan(negative["capital_growth"]) and np.isnan(negative["gross_to_capital"])
+    assert not {"capital_growth", "gross_to_capital"} & set(policy.FEATS)
