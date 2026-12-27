@@ -1,0 +1,12 @@
+{
+  "n": 12,
+  "name": "Companies that don't dilute their owners",
+  "rule": "Each July, rank cash-generating companies with above-average return on capital by two things together: how much their share count shrank over the last year, and how little they pay staff in shares. Hold the best 30 in equal amounts for a year. No model.",
+  "why": "Strategy 9 showed that profits backed by cash marked steady winners, and strategy 8 that fast growth brought bad years. A share count that grows, or pay in shares, quietly hands part of each owner's slice to others, and reported profits overstate what owners get. Companies that buy back shares from spare cash and pay little in stock should keep more of their gains for owners. This tests owner-friendliness as its own idea, on top of a plain quality gate (above-average return on capital, spare cash). It is wrong if it does no better than the average company (11.3% a year).",
+  "learned_from": [8, 9],
+  "target": "formula",
+  "formula": {"share_growth": -1, "sbc_to_rev": -1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0], ["roic", ">", "median"]]}
+  ]
+}
