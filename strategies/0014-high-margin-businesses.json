@@ -1,0 +1,12 @@
+{
+  "n": 14,
+  "name": "Businesses with the fattest margins",
+  "rule": "Each July, among companies with spare cash and below-average debt, hold the 30 with the highest operating margin after counting pay in shares as a cost, in equal amounts for a year. No model.",
+  "why": "Strategies 9 and 13 together say the level of quality carries the edge and one-year changes do not. Strategy 9 measured quality by return on capital, debt, losses and cash conversion; it never used profit margin, the most direct sign of pricing power. Strategy 12 showed share pay alone was no edge, so here it is simply counted as a cost. This tests margin level as its own quality measure. It is wrong if it does no better than the average company (11.3% a year); it fails the bar if it does not beat the S&P 500 or random baskets.",
+  "learned_from": [9, 12, 13],
+  "target": "formula",
+  "formula": {"op_margin_ex_sbc": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0], ["net_debt_to_op", "<", "median"]]}
+  ]
+}
