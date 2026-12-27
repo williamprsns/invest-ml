@@ -104,3 +104,12 @@ def test_price_check_swaps_only_outcomes_and_measures_the_gap():
     s, t = lab.check_spec(SPEC), pd.Timestamp("2013-06-30")
     picks = [lab.pick(s, q[q["as_of"] == t], q[q["known_on"] <= t])["cik"].tolist() for q in (p, real)]
     assert picks[0] == picks[1]
+
+
+def test_every_holding_is_listed_and_adds_up_to_the_companies_return():
+    r = lab.replay(SPEC, panel(), TB, 6)
+    h = pd.DataFrame(r["holdings"])
+    for y in r["years"]:
+        g = h[h["year"] == y["year"]]
+        assert len(g) == y["names"]
+        assert (g["w"] * g["full"]).sum() - policy.COST * y["traded"] == pytest.approx(y["companies"], abs=2e-4)

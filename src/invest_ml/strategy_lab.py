@@ -185,7 +185,8 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             "companies_only": round(100 * comp, 1), "worst": round(100 * float(d["total"].min()), 1),
             "best": round(100 * float(d["total"].max()), 1),
             "years_ahead": ahead, "beat_random": round(beat_random, 4), "luck_bar": round(need, 4), "tries": tries,
-            "bar": bar, "years": years, "concentration": concentration(pd.concat(picks), years)}
+            "bar": bar, "years": years, "concentration": concentration(pd.concat(picks), years),
+            "holdings": pd.concat(picks)[["year", "cik", "w", "full", "kind"]].round(4).to_dict("records")}
 
 
 def main() -> None:
@@ -209,6 +210,9 @@ def main() -> None:
         print("AUDIT with real prices where held, never the recorded result: " + json.dumps(
             {k: r[k] for k in ("rate", "average_company", "worst", "years_ahead", "beat_random")}
             | {"years": [[y["year"], round(y["total"], 4), round(y["average_company"], 4)] for y in r["years"]]}))
+    held = [[h["year"], h["cik"], str(comp["ticker"].get(h["cik"], "")), str(comp["name"].get(h["cik"], "")), h["w"], h["full"],
+             h["kind"]] for h in out.pop("holdings")]  # for the audit: every holding, so outside prices can check it
+    print("HOLDINGS " + json.dumps(held, default=float))
     print("STRATEGY_RESULT " + json.dumps(out, default=float))
 
 
