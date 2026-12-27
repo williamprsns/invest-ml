@@ -1,0 +1,12 @@
+{
+  "n": 11,
+  "name": "Steady quality among the bigger companies",
+  "rule": "Strategy 9's ranking (return on capital, low debt, few loss-making years, profits backed by cash), but only among companies larger than the middle one by value of shares held by the public. The best 30 in equal amounts for a year.",
+  "why": "Strategies 7 to 10 all trailed the S&P 500 in at least 4 of 8 years, and the lesson from strategies 1 to 4 was that the index grew because its biggest companies grew most. Strategy 9 had the best mix so far (17.9%, no losing year) but its lead came from one year, 2020-21, when small companies rebounded. Limiting the same ranking to the larger half of companies should track the index's leaders better in the years it lost. It is wrong if it is still ahead of the S&P 500 in no more than 4 of 8 years, or makes less than strategy 9. Note for the luck test: random baskets come from all companies, so bigger companies could beat them partly through size alone.",
+  "learned_from": [1, 4, 9, 10],
+  "target": "formula",
+  "formula": {"roic": 1, "net_debt_to_op": -1, "loss_years_5": -1, "fcf_to_net_income": 1},
+  "sleeves": [
+    {"names": 30, "filters": [["fcf", ">", 0], ["log_float", ">", "median"]]}
+  ]
+}
