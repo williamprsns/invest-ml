@@ -6,7 +6,7 @@ William, 26 Dec 2026: at least five strategies a night, each one learning from t
 
 1. **Read what came before.** Every `strategies/*.json` and `*.result.json`, tries 1 to 5 in `docs/EXPERIMENTS.md`, and the rows on the page. Say what the last few taught.
 2. **Write the next one down** as `strategies/<4-digit number>-<name>.json`, the next free number. `why` says what earlier result it comes from, why it should work, and what would show it is wrong. `learned_from` lists those strategies. One idea each. Commit it to main and push BEFORE running, so the idea is on record before its result.
-3. **Run it.** Push the same commit to branch `strategy/<file name without .json>`. The `strategy` workflow takes about ten minutes. Read the `STRATEGY_RESULT` line in the run's log (`gh run view <id> --log`), and the `CHECK strategy 3` line: it should stay near 15% a year. If it moves by over a point, the data changed: find out why before trusting the result.
+3. **Run it.** Push the same commit to branch `strategy/<file name without .json>`. The `strategy` workflow takes about ten minutes. Read the `STRATEGY_RESULT` line in the run's log (`gh run view <id> --log`), and the `CHECK strategy 3` line: it should stay near 13.5% a year (15.3% before the data fix of 28 Dec 2026). If it moves by over a point, the data changed: find out why before trusting the result.
 4. **Audit it** with `backtest-audit`: look-ahead, missing outcomes, one lucky year, a few companies making all the gain, data slips.
 5. **Record it** in `strategies/<same name>.result.json` (the full result plus `"audit"`, `"lesson"` and the run id) and push to main. In the same commit save its purchases and sales, which the same run prints: `gh run view <id> --log | python -m invest_ml.trades save` writes `strategies/trades/<n>.json`. The strategy's pop-up on the Investing model page reads that file from main, so without it the pop-up has no trades. Check it says `saved [<n>]`.
 6. **Update the page at once**, before designing the next: in Supabase project jrbsnwbtlmacrakzwfmp run `select public.record_investing_strategy('<json>'::jsonb)`. Fields: `n`, `name`, `rule`, `verdict` (`pass` or `fail`), `rate`, `spy`, `worst` (a sentence), `period`, `note` (what happened, in plain words), `years` (always: copy the `years` list from the result file as it is, so the page can draw its graph and make it the main one if it is the best so far), `lesson_title` and `lesson` (only if it taught something new). Calling it again for the same number replaces that row. If a run crashes for good, record it as a failed row that says so; never leave it out.
@@ -15,6 +15,20 @@ William, 26 Dec 2026: at least five strategies a night, each one learning from t
 Log `finished <date>` only once five strategies are recorded on the page. If 06:30 UK comes first, log `strategies <n> of 5` instead, so the 07:47 catch-up runs the rest.
 
 After every training run, also call `select public.record_investing_runs('[...]'::jsonb)` with its row of `invest_ml.model_runs`, and check for gaps, as "Every run on the Investing page" in `docs/NIGHTLY.md` says.
+
+## Results before and after the data fix
+
+William approved the data fix on 28 Dec 2026: accounts dated by their own report, operating cash read from its second tag, and company sizes filed in thousands put right. Each result file from strategy 3 on now holds the result on corrected data, with the first recorded one under `before_data_fix`. Compare strategies on the corrected figures only. Re-judging them was not a new try. Audits and lessons written before the fix describe the old data, so check them against the corrected figures before building on them. Strategies 1, 2, 4 and 5 were not re-run.
+
+## Next ideas (28 Dec 2026)
+
+Take these first, one at a time, as steps 1 to 7 say. Every one can be written with today's lab settings; none is a tweak of a failed idea.
+
+1. Good companies that publish their accounts earliest (`months_since_filing`), held back on 28 Dec because the dates were wrong.
+2. Strategy 23's rule inside each industry (`within_industry`), to see whether anything is left once industry is taken out.
+3. Good companies whose own directors are buying (`insider_buyers` at least 2, ranked by `insider_bought`). The reading is already written in `docs/EXPERIMENTS.md`.
+4. William's steer, 28 Dec: study what the best strategies bought and sold (`strategies/trades/`) and improve from there, and prefer simple rules. In the trades of strategy 23, 105 of 154 holdings lasted a year or less, so holding for longer is worth a test on a rule that hasn't been tried that way.
+5. After those, a new idea learnt from these results.
 
 ## What a strategy may use
 
