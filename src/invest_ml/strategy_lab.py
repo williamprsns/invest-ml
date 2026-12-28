@@ -15,6 +15,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
+from .sources import sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
@@ -44,9 +45,14 @@ def check_spec(s: dict) -> dict:
         for f, op, v in sl.get("filters", []):
             if f not in FIELDS or op not in OPS or not (v == "median" or isinstance(v, int | float) or v in FIELDS):
                 raise ValueError(f"bad filter {f} {op} {v}")
-    out = {"hold_years": 1, "weight": "equal", "cap": 0.10, "index_share": 0.0, "safe_share": 0.0, **s}
+    out = {"hold_years": 1, "weight": "equal", "cap": 0.10, "index_share": 0.0, "safe_share": 0.0,
+           "within_industry": False, "industry_cap": None, **s}
     if out["hold_years"] not in (1, 2, 3, 4) or out["weight"] not in ("equal", "size"):
         raise ValueError("bad holding period or weights")
+    if not isinstance(out["within_industry"], bool) or (out["within_industry"] and out["target"] != "formula"):
+        raise ValueError("within_industry is true or false, and only a formula can use it")
+    if out["industry_cap"] is not None and not (type(out["industry_cap"]) is int and out["industry_cap"] >= 1):
+        raise ValueError("industry_cap is the most companies from one industry in a sleeve, a whole number")
     if min(out["index_share"], out["safe_share"]) < 0 or out["index_share"] + out["safe_share"] >= 1:
         raise ValueError("shares of the pot must leave something for companies")
     return out
@@ -54,7 +60,8 @@ def check_spec(s: dict) -> dict:
 
 def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
     if spec["target"] == "formula":  # average percentile rank, a missing value ranks last
-        parts = [cohort[f].rank(pct=True, ascending=w > 0).fillna(0) * abs(w) for f, w in spec["formula"].items()]
+        g = cohort.groupby("industry") if spec["within_industry"] else cohort  # against its own industry, or everyone
+        parts = [g[f].rank(pct=True, ascending=w > 0).fillna(0) * abs(w) for f, w in spec["formula"].items()]
         return np.asarray(sum(parts))
     kw = dict(max_depth=4, learning_rate=0.05, max_iter=200, min_samples_leaf=50, l2_regularization=1.0, random_state=0)
     x = train[policy.FEATS]
@@ -83,7 +90,10 @@ def pick(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
     for i, sl in enumerate(spec["sleeves"]):
         used = {x for h in taken for x in h["cik"]}
         pool = c[passes(cohort, sl.get("filters", [])) & ~c["cik"].isin(used)]
-        taken.append(pool.sort_values(["score", "cik"], ascending=[False, True]).head(sl["names"]).assign(sleeve=i))
+        pool = pool.sort_values(["score", "cik"], ascending=[False, True])
+        if spec["industry_cap"]:
+            pool = pool[pool.groupby("industry").cumcount() < spec["industry_cap"]]
+        taken.append(pool.head(sl["names"]).assign(sleeve=i))
     return pd.concat(taken)
 
 
@@ -107,6 +117,25 @@ def concentration(picks: pd.DataFrame, years: list[dict]) -> dict:
         swapped.append(y["companies"] - float(top["part"].sum()) + float(top["w"].sum()) * y["average_company"])
         tops += top[["year", "cik", "w", "full", "kind"]].round(4).to_dict("records")
     return {"rate_without_best_3_each_year": round(100 * float(per_year(np.array(swapped))), 1), "best_3_each_year": tops}
+
+
+def industry_split(picks: pd.DataFrame, panel: pd.DataFrame) -> dict:
+    """For the audit only: splits each year's lead over the average company in two. industry is what the same money
+    would have gained on the average company of each holding's industry; picking is what the holdings added to that."""
+    p = panel.assign(year=panel["as_of"].dt.year, full=panel["ret"] + panel["div_ret"])
+    ind = p.groupby(["year", "industry"])["full"].mean().rename("ind_avg").reset_index()
+    m = picks.merge(p[["year", "cik", "industry"]], on=["year", "cik"]).merge(ind, on=["year", "industry"])
+    years = []
+    for y, g in m.groupby("year"):
+        avg, same = float(p.loc[p["year"] == y, "full"].mean()), float((g["w"] * g["ind_avg"]).sum())
+        years.append({"year": int(y), "industry": round(same - avg, 4), "picking": round(float(g["part"].sum()) - same, 4)})
+    n = m["year"].nunique()
+    held, everyone = m.groupby("industry")["w"].sum() / n, p[p["year"].isin(m["year"])]["industry"].value_counts(normalize=True)
+    part = (m["part"] - m["w"] * m["ind_avg"]).groupby(m["industry"]).sum() / n
+    rows = [{"industry": k, "held": round(float(held.get(k, 0)), 3), "of_all": round(float(v), 3),
+             "picking": round(float(part.get(k, 0)), 4)} for k, v in everyone.items()]
+    return {"mean_industry": round(float(np.mean([y["industry"] for y in years])), 4),
+            "mean_picking": round(float(np.mean([y["picking"] for y in years])), 4), "years": years, "industries": rows}
 
 
 def june_prices(conn) -> pd.DataFrame:
@@ -216,6 +245,8 @@ def main() -> None:
     conn = db.connect()
     conn.read_only = True
     panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+    if not listing:
+        panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
     if listing:
         held = {s["n"]: replay(s, panel, tb, s["n"])["holdings"] for s in all_specs()}
         rows = price_list(held, price_returns(june_prices(conn)))
@@ -237,6 +268,8 @@ def main() -> None:
         print("AUDIT with real prices where held, never the recorded result: " + json.dumps(
             {k: r[k] for k in ("rate", "average_company", "worst", "years_ahead", "beat_random")}
             | {"years": [[y["year"], round(y["total"], 4), round(y["average_company"], 4)] for y in r["years"]]}))
+    split = industry_split(pd.DataFrame(out["holdings"]).assign(part=lambda d: d["w"] * d["full"]), panel)
+    print("INDUSTRY_SPLIT " + json.dumps(split))
     held = [[h["year"], h["cik"], str(comp["ticker"].get(h["cik"], "")), str(comp["name"].get(h["cik"], "")), h["w"], h["full"],
              h["kind"]] for h in out.pop("holdings")]  # for the audit: every holding, so outside prices can check it
     print("HOLDINGS " + json.dumps(held, default=float))
