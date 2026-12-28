@@ -197,7 +197,7 @@ def compare_accounts(conn) -> pd.DataFrame:
     """Old and new parser on the SEC file, 2012 to 2019 accounts (all public by June 2020) of companies in the test."""
     import requests
 
-    ciks = dataset._read(conn, f"select distinct cik from {config.SCHEMA}.public_float where value_usd >= {MIN_FLOAT:.0f}")
+    ciks = dataset._read(conn, f"select distinct cik from {config.SCHEMA}.fundamentals")
     ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
     rows = []
     with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
@@ -212,7 +212,11 @@ def compare_accounts(conn) -> pd.DataFrame:
             nm = f"CIK{int(cik):010d}.json"
             if nm in names:
                 facts = json.loads(zf.read(nm))
-                if "cik" in facts:
+                try:  # the test only holds companies with at least this much publicly held
+                    big = any(p["float_usd"] >= MIN_FLOAT for p in sec.parse_float_per_share(facts))
+                except (KeyError, ValueError):
+                    continue
+                if big:
                     rows += compare_rows(sec.parse_annual_fundamentals(facts, window=None), sec.parse_annual_fundamentals(facts))
     d = pd.DataFrame(rows)
     d = d[d["fiscal_year"].between(2012, 2019)]
