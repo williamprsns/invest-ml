@@ -85,3 +85,13 @@ def test_rejudge_leaves_the_recorded_result_alone_and_says_how_old_the_accounts_
     assert row["recorded"] == row["fresh"] and row["recorded"]["rate"] == lab.replay(SPEC, p, TB, 30)["rate"]
     assert {y["accounts_out_of_date"] for y in lab.accounts_age(late)} == {0.25}
     assert {y["accounts_out_of_date"] for y in lab.accounts_age(p)} == {0.0} and len(lab.accounts_age(p)) == 8
+
+
+def test_holdings_audit_matches_the_result_and_never_reads_a_later_price():
+    r = lab.replay(SPEC, panel(), TB, 6)
+    comp = pd.DataFrame({"name": [f"C{i}" for i in range(120)]})
+    prices = {(c, y): 10.0 * 1.1 ** (y - 2013) for c in range(120) for y in range(2013, 2023)}
+    rows = pd.DataFrame(lab.holdings_audit(r["book"], comp, prices))
+    got = (rows["w"] * (rows["ret"] + rows["div_ret"])).groupby(rows["year"]).sum()
+    assert np.allclose(got, [y["companies"] + policy.COST * y["traded"] for y in r["years"]], atol=1e-3)
+    assert rows["real"].dropna().round(3).eq(0.1).all() and rows["year"].max() == 2020

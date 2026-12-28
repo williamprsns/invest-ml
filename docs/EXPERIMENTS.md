@@ -148,3 +148,22 @@ One check on the fix itself, written before its run (branch `strategy/accounts-c
 Result of the check on blanks (run 52332323863; the first try, 52331151926, crashed because `invest_ml.public_float` is empty). Over 26,163 company-years, blank debt goes from 44.1% to 46.3%, equity 2.9% to 3.2% and cash 3.6% to 5.6%, all inside the 5-point line set before. But blank operating cash goes from 15.8% to 26.4%, which the line didn't cover: about one company-year in ten drops out of every rule that needs spare cash, so the corrected results above are for a smaller group. The likely cause is that many companies filed it under a "continuing operations" tag in their own report. Also seen: debt is blank for 44% even in the recorded data and counts as no debt, so "low debt" in the strategies and the model is partly "debt not found".
 
 Second step, written before its run: read that tag when the usual one is missing. It is judged only on blanks (operating cash should come back to within 3 points of 15.8%), never on returns. Then the same re-judgement of all 26 strategies runs again and replaces the corrected column above, whatever it shows. Discontinued businesses are left out of that tag, a small difference. This is one more look at the same data, not a new strategy.
+
+Result of the second step (runs 52333877025 and 52333878540). Blank operating cash falls to 0.8%, far below the 15.8% in the recorded data, so the recorded strategies had also been missing about one company-year in seven wherever they asked for spare cash. Accounts out of date stay at 1.3% or less. The corrected column below replaces the one above. No strategy passes.
+
+| Strategy | Recorded | Corrected accounts | Worst year | Years ahead | Beat random |
+|---|---|---|---|---|---|
+| 29 Losses on paper, cash in hand | 16.5% | 24.7% | -13.9% | 7 | 100.00% |
+| 6 Quality companies, held for two years | 13.4% | 16.8% | -5.0% | 3 | 98.55% |
+| 9 Steady quality | 17.9% | 16.7% | -2.8% | 4 | 97.30% |
+| 17 High returns backed by cash | 11.5% | 16.4% | -0.1% | 4 | 96.77% |
+| 3 Quality companies only | 15.3% | 16.1% | -5.0% | 4 | 97.98% |
+| 8 Quality and growth, whatever the price | 16.8% | 15.7% | -12.1% | 5 | 95.04% |
+| 11 Steady quality, bigger companies | 16.0% | 15.5% | -2.9% | 5 | 94.17% |
+| 25 Good companies that pay staff in shares | 17.3% | 15.5% | -8.8% | 4 | 93.97% |
+| 23 Good companies that already cost a lot | 18.6% | 15.2% | -13.0% | 4 | 92.86% |
+| 15 Highest return on capital | 14.8% | 14.4% | -11.1% | 3 | 89.11% |
+
+Reading by the rule set before the run: strategy 23's idea is weakened. On corrected accounts it makes 15.2% a year, level with the S&P 500's 15.2%, with a 13% loss in 2015-16. Its recorded 18.6% stands as the record until William decides, but it should no longer be read as an edge.
+
+Strategy 29 is the opposite: 24.7% a year, ahead in 7 of 8 years, failing only on its worst year. A jump that size is a reason for doubt. Audit question, written before looking at its holdings (branch `strategy/holdings-29-23`, no new strategy): is it real, or made by a few outcomes that are filing errors, by sales figures read under a wrong tag (which would inflate pay in shares over sales), or by companies that came out of bankruptcy? Reading: the number is not to be trusted if, with every outcome above +150% that no real price confirms put at the average company's return, it falls below the S&P 500, or if real June prices where held cut it by more than 3 points a year.
