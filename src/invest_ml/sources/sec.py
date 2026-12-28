@@ -34,7 +34,8 @@ FLOW_CONCEPTS: dict[str, list[str]] = {
     "gross_profit": ["GrossProfit"],
     "operating_income": ["OperatingIncomeLoss"],
     "net_income": ["NetIncomeLoss", "ProfitLoss"],
-    "cfo": ["NetCashProvidedByUsedInOperatingActivities"],
+    # The second is what many companies used in their own report until about 2018; the total then came only a year later.
+    "cfo": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
     "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
     "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     "shares_diluted": ["WeightedAverageNumberOfDilutedSharesOutstanding"],

@@ -61,6 +61,15 @@ def test_a_later_report_neither_delays_nor_rewrites_a_years_accounts():
     assert (old["revenue"], old["total_debt"], old["filed_on"]) == (77.0, 30.0, date(2019, 2, 20))
 
 
+def test_operating_cash_falls_back_to_the_continuing_business_tag():
+    f = _late_facts()
+    pts = {"units": {"USD": [_pt("2016-01-01", "2016-12-31", 11.0, "2017-02-20")]}}
+    late = {"units": {"USD": [_pt("2016-01-01", "2016-12-31", 12.0, "2018-02-20")]}}
+    f["facts"]["us-gaap"] |= {"NetCashProvidedByUsedInOperatingActivitiesContinuingOperations": pts,
+                              "NetCashProvidedByUsedInOperatingActivities": late}
+    assert sec.parse_annual_fundamentals(f)[0]["cfo"] == 11.0
+
+
 def test_audit_counts_figures_that_went_blank_or_changed():
     old, new = sec.parse_annual_fundamentals(_late_facts(), window=None), sec.parse_annual_fundamentals(_late_facts())
     got = {r["field"]: (r["blank_old"], r["blank_new"], r["changed"]) for r in policy.compare_rows(old, new)}
