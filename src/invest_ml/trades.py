@@ -4,6 +4,8 @@ Shows what a test already did; it never changes a result. One file a strategy: s
 
   python -m invest_ml.trades replay            print the trades of every strategy again (branch trades/**)
   gh run view <id> --log | python -m invest_ml.trades save     write the files from a run's log
+  gh run view <id> --log | python -m invest_ml.trades corrected <run id>     after an approved data fix only: put each
+      strategy's result on the new data in its result file, and keep the old one there under "before_data_fix"
 """
 
 from __future__ import annotations
@@ -138,6 +140,22 @@ def save(text: str) -> list[int]:
     return [t["n"] for t in found]
 
 
+OLD = ("rate", "worst", "best", "years_ahead", "beat_random", "verdict", "bar", "years", "run")
+
+
+def corrected(text: str, run: int, folder: pathlib.Path = OUT.parent) -> list[int]:
+    """Result files on corrected data. The first recorded result is kept, and never overwritten by a later fix."""
+    done = []
+    for line in re.findall(r"RESULT_AGAIN (\{.*\})", text):
+        new = json.loads(line)
+        f = next(f for f in folder.glob(f"{new['n']:04d}-*.result.json"))
+        was = json.loads(f.read_text())
+        before = was.get("before_data_fix") or {k: was[k] for k in OLD if k in was}
+        f.write_text(json.dumps({**was, **new, "run": run, "before_data_fix": before}, indent=2) + "\n")
+        done.append(new["n"])
+    return done
+
+
 def early(panel: pd.DataFrame, comp: pd.DataFrame, prices: dict) -> list[dict]:
     """Strategies 1, 3, 4 and 5 ran before the lab. Their holdings are the ones their own runs printed, not a re-run;
     the panel only adds what those logs left out (dividends for 5, leaving dates, value per share)."""
@@ -169,6 +187,8 @@ def replay() -> None:
         res = strategy_lab.replay(spec, panel, tb, spec["n"])
         gaps = [abs(a["total"] - b["total"]) for a, b in zip(res["years"], was["years"], strict=True)]
         print(f"CHECK strategy {spec['n']}: recorded {was['rate']}, now {res['rate']}, largest yearly gap {max(gaps):.6f}")
+        print("RESULT_AGAIN " + json.dumps({k: v for k, v in res.items() if k not in ("book", "holdings", "concentration")},
+                                           default=float))
         share = 1 - spec["index_share"] - spec["safe_share"]
         show(build(spec["n"], res["book"], [y["total"] for y in res["years"]], comp, prices, share))
 
@@ -176,5 +196,7 @@ def replay() -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["save"]:
         print("saved", save(sys.stdin.read()))
+    elif sys.argv[1:2] == ["corrected"]:
+        print("corrected", corrected(sys.stdin.read(), int(sys.argv[2])))
     else:
         replay()

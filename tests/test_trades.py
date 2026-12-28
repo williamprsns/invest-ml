@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -65,3 +67,14 @@ def test_names_read_well():
     assert trades.tidy("IDEXX LABORATORIES INC /DE") == "Idexx Laboratories Inc"
     assert trades.tidy("UNIVERSAL DISPLAY CORP \\PA\\") == "Universal Display Corp"
     assert trades.tidy("Gentherm Inc") == "Gentherm Inc"
+
+
+def test_a_corrected_result_keeps_the_first_recorded_one(tmp_path):
+    f = tmp_path / "0009-x.result.json"
+    f.write_text(json.dumps({"n": 9, "rate": 17.9, "years": [1], "run": 1, "audit": "Warn"}))
+    for rate, run in ((16.7, 2), (16.0, 3)):
+        line = "RESULT_AGAIN " + json.dumps({"n": 9, "rate": rate, "years": [2]})
+        assert trades.corrected("job\tstep\t2026 " + line, run, tmp_path) == [9]
+    d = json.loads(f.read_text())
+    assert (d["rate"], d["run"], d["audit"]) == (16.0, 3, "Warn")
+    assert d["before_data_fix"] == {"rate": 17.9, "years": [1], "run": 1}
