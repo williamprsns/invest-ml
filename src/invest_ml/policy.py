@@ -100,7 +100,20 @@ def eligible(points: pd.DataFrame, t: pd.Timestamp, delisted_on):
     return last if ok else None
 
 
-def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[dict]:
+def true_float(fl: float, shares: float, r: pd.Series) -> float:
+    """Publicly held value in dollars. Some covers state it in thousands or more, so a small company looks like a giant
+    (Garmin at 6 trillion dollars). Undone only when two things known that day agree: over $1,000 a share, and over 100
+    times the larger of a year's sales and the company's equity. Amazon, NVR and the like pass the first but not the second."""
+    size = np.nanmax([0.0, *(abs(float(r[k])) for k in ("revenue", "equity") if pd.notna(r[k]))])
+    n = max(float(shares), float(r["shares_diluted"]) if pd.notna(r["shares_diluted"]) else 0.0)
+    for _ in range(4):
+        if size <= 0 or fl <= 1_000 * n or fl <= 100 * size:
+            break
+        fl /= 1_000
+    return fl
+
+
+def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -110,7 +123,9 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[d
         if f is None:
             continue
         r = raw[raw["filed_on"] <= t].iloc[-1]
-        fl = last["float_usd"]
+        fl = true_float(last["float_usd"], last["shares"], r) if fix_units else last["float_usd"]
+        if fl < MIN_FLOAT:  # only looked big enough because of the units
+            continue
         fcf = float(r["cfo"]) - (0.0 if pd.isna(r["capex"]) else float(r["capex"]))
         dk = divs[(divs["filed_on"] <= t) & (divs["period_end"] > t - pd.DateOffset(months=20))]
         div = float(dk.sort_values("period_end").iloc[-1]["div"]) if not dk.empty else 0.0
@@ -230,11 +245,11 @@ def compare_accounts(conn) -> pd.DataFrame:
     return d.groupby("field")[["blank_old", "blank_new", "changed"]].mean().assign(n=d.groupby("field").size()).reset_index()
 
 
-def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False):
+def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False, fix_units: bool = True):
     """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
 
     reparse reads each company's accounts from the SEC file with today's parser instead of the database, for the audit
-    of a parser change. Same companies either way, and nothing is written."""
+    of a parser change. fix_units=False keeps company sizes as misfiled, as every result up to strategy 30 had them."""
     import requests
 
     fund = dataset._read(conn, f"select * from {config.SCHEMA}.fundamentals")
@@ -280,7 +295,7 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False)
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag)
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

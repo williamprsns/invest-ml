@@ -60,3 +60,13 @@ def test_size_weights_are_capped_and_ignore_outcomes():
     assert (w == policy.size_weights(h.assign(ret=-1.0))).all()
     s = policy.summarise_weighted(h, w, {})
     assert s["price"] == pytest.approx(0.1 - policy.COST)
+
+
+def test_a_size_filed_in_thousands_is_undone_and_real_giants_are_left_alone():
+    def r(rev, eq, n):
+        return pd.Series({"revenue": rev, "equity": eq, "shares_diluted": n})
+    assert policy.true_float(5.6e12, 1.89e8, r(3.3e9, 4.2e9, 1.9e8)) == pytest.approx(5.6e9)  # like Garmin
+    assert policy.true_float(3.1e19, 7e8, r(1.1e10, 2.9e9, 8e8)) == pytest.approx(3.1e10)  # filed in billions
+    assert policy.true_float(8e11, 4.9e8, r(1.8e11, 2.8e10, 5e8)) == 8e11  # a $1,600 share with sales to match
+    assert policy.true_float(4e10, 2e8, r(1e8, 2e8, 2e8)) == 4e10  # very dear, but an ordinary share price
+    assert policy.true_float(5.6e12, 1.89e8, r(np.nan, np.nan, np.nan)) == 5.6e12  # nothing to check it against

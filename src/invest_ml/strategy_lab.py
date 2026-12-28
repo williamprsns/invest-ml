@@ -196,8 +196,15 @@ def main() -> None:
     if pathlib.Path(sys.argv[1]).stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
         files = sorted(f for f in pathlib.Path("strategies").glob("[0-9]*.json") if not f.name.endswith(".result.json"))
         specs = [check_spec(json.loads(f.read_text())) for f in files]
-        recorded, tb, _, _, _ = policy.load(conn, LAST_DECISION)
+        recorded, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_units=False)
         fresh, _, _, _, _ = policy.load(conn, LAST_DECISION, reparse=True)
+        m = recorded.merge(fresh, on=["cik", "as_of"], how="left", suffixes=("", "_new"))
+        m = m[m["as_of"] >= FIRST_DECISION]
+        wrong = m[m["log_float_new"].isna() | (m["log_float"] - m["log_float_new"] > 1)]
+        gone = int(wrong["log_float_new"].isna().sum())  # out of the test: too small once the units are right
+        print("UNITS " + json.dumps({"rows": len(m), "wrong_size": len(wrong), "gone": gone,
+                                     "by_year": wrong["as_of"].dt.year.value_counts().sort_index().to_dict()}))
+        print("GIANTS " + json.dumps(fresh[fresh["log_float"] > 11.7][["cik", "as_of", "log_float"]].astype(str).values.tolist()))
         print("ACCOUNTS_AGE " + json.dumps({"recorded": accounts_age(recorded), "fresh": accounts_age(fresh)}))
         for row in rejudge(specs, recorded, fresh, tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
