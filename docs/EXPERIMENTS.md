@@ -103,3 +103,23 @@ What they taught. 26 (the model's likeliest doublers, 13.7%) and 27 (the model's
 Audit finding, strategy 26. The lab counts some companies that went bankrupt and came back under the same company number as big winners, though old shareholders were wiped out: SandRidge and Battalion (Halcon) in 2016-17, Noble, Gulfport and Denbury in 2020-21, all at the lab's +300% cap. Caesars in 2017-18 (new shares when its bankrupt arm was merged back) and PEDEVCO in 2020-21 look like the same kind of slip in strategy 29. This matters most for strategies that buy fallen companies. A lab fix (treat an 8-K item 1.03 bankruptcy during the holding year as a total loss, whatever the later filed value) would be a change to shared outcomes and needs William's say-so; it is not made.
 
 No risk-model experiment: replay stage (d) waits for January's Tiingo budget, 7 and 9 failed on 19 Dec, 8 was tested on 27 Dec, and 10 needs William. No sixth strategy: the ideas left are tweaks of 23, 25 and 29, and each extra try raises the luck bar for all.
+
+Notes, 28 Dec 2026, daytime session from 12:32: No strategy tested, because every idea left on main is a tweak of an earlier one. Investing tries: 30. Strategy 23 (18.6%) is still the best so far. No risk-model experiment: replay stage (d) waits for January's Tiingo budget, 7 and 9 failed on 19 Dec, 8 was tested on 27 Dec, and 10 needs William.
+
+Lab setting built with tests on `feat/2026-12-28-lab-industry` (not merged, waits for William; it also holds everything on `feat/2026-12-27-lab-capital-fields`): `within_industry` ranks a company against its own industry, and `industry_cap` limits how many come from one industry. Both are off by default and then change nothing.
+
+Data trap found: `companies.sic` is filled for 12,969 of the 13,114 delisted companies and none of the 7,953 listed ones, so a blank means "survived". Nothing uses it today. No feature or strategy may use it as it stands; the new setting reads the SEC's bulk file for every company alike.
+
+Audit of strategies 9, 23, 25, 29 and 30 (runs 52297332808, 52297333221, 52297337030, 52297340651, 52299667621; not new tries, same picks and results). Question: is the lead over the average company good picking, or only the industries held? How it would be read was written on the lab branch before each run: over half industry is mainly an industry bet, under a quarter is not, between is mixed.
+
+| Strategy | Mean lead a year | From industry | From picking | Share from industry | Reading |
+|---|---|---|---|---|---|
+| 9 | 7.4 points | 0.9 | 6.5 (t = 1.9) | 12% | Not an industry bet |
+| 23 | 7.0 points | 1.7 | 5.3 (t = 1.7) | 24% | Not an industry bet, only just |
+| 25 | 5.7 points | 2.6 | 3.1 (t = 1.5) | 46% | Mixed |
+| 29 | 5.7 points | 4.1 | 1.6 (t = 0.3) | 72% | Mainly an industry bet |
+| 29 minus its control 30 | 10.0 points | 4.6 | 5.4 (t = 0.7) | 46% | Mixed |
+
+Correction to last night's note: 29 and 30 are not the strongest support for the idea that accounts understate companies whose value is people, software and research. 29 held 55% technology and 30 held 3%, and nearly all the picking gap between them came from one year, July 2019 to June 2020 (0.3 points a year without it, noticed afterwards). 23 keeps most of its lead inside its industries, so it remains the better evidence, but no picking figure here is significant on eight years. The industry code is today's, not the one on the decision date.
+
+The next new kind of idea, once William approves the lab branch: strategy 23's rule ranked within each industry, which would show whether it holds without leaning on technology and health.
