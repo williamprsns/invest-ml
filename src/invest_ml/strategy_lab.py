@@ -14,14 +14,15 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
-from . import policy
+from . import config, dataset, policy
+from .sources import sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
 FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
-FIELDS = {*policy.FEATS, "fcf", "div"}
+FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital"}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -44,9 +45,14 @@ def check_spec(s: dict) -> dict:
         for f, op, v in sl.get("filters", []):
             if f not in FIELDS or op not in OPS or not (v == "median" or isinstance(v, int | float) or v in FIELDS):
                 raise ValueError(f"bad filter {f} {op} {v}")
-    out = {"hold_years": 1, "weight": "equal", "cap": 0.10, "index_share": 0.0, "safe_share": 0.0, **s}
+    out = {"hold_years": 1, "weight": "equal", "cap": 0.10, "index_share": 0.0, "safe_share": 0.0,
+           "within_industry": False, "industry_cap": None, **s}
     if out["hold_years"] not in (1, 2, 3, 4) or out["weight"] not in ("equal", "size"):
         raise ValueError("bad holding period or weights")
+    if not isinstance(out["within_industry"], bool) or (out["within_industry"] and out["target"] != "formula"):
+        raise ValueError("within_industry is true or false, and only a formula can use it")
+    if out["industry_cap"] is not None and not (type(out["industry_cap"]) is int and out["industry_cap"] >= 1):
+        raise ValueError("industry_cap is the most companies from one industry in a sleeve, a whole number")
     if min(out["index_share"], out["safe_share"]) < 0 or out["index_share"] + out["safe_share"] >= 1:
         raise ValueError("shares of the pot must leave something for companies")
     return out
@@ -54,7 +60,8 @@ def check_spec(s: dict) -> dict:
 
 def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
     if spec["target"] == "formula":  # average percentile rank, a missing value ranks last
-        parts = [cohort[f].rank(pct=True, ascending=w > 0).fillna(0) * abs(w) for f, w in spec["formula"].items()]
+        g = cohort.groupby("industry") if spec["within_industry"] else cohort  # against its own industry, or everyone
+        parts = [g[f].rank(pct=True, ascending=w > 0).fillna(0) * abs(w) for f, w in spec["formula"].items()]
         return np.asarray(sum(parts))
     kw = dict(max_depth=4, learning_rate=0.05, max_iter=200, min_samples_leaf=50, l2_regularization=1.0, random_state=0)
     x = train[policy.FEATS]
@@ -83,7 +90,10 @@ def pick(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> pd.DataFrame:
     for i, sl in enumerate(spec["sleeves"]):
         used = {x for h in taken for x in h["cik"]}
         pool = c[passes(cohort, sl.get("filters", [])) & ~c["cik"].isin(used)]
-        taken.append(pool.sort_values(["score", "cik"], ascending=[False, True]).head(sl["names"]).assign(sleeve=i))
+        pool = pool.sort_values(["score", "cik"], ascending=[False, True])
+        if spec["industry_cap"]:
+            pool = pool[pool.groupby("industry").cumcount() < spec["industry_cap"]]
+        taken.append(pool.head(sl["names"]).assign(sleeve=i))
     return pd.concat(taken)
 
 
@@ -97,12 +107,72 @@ def per_year(total: np.ndarray, axis: int = 0) -> np.ndarray:
     return np.prod(1 + total, axis=axis) ** (1 / total.shape[axis]) - 1
 
 
+def concentration(picks: pd.DataFrame, years: list[dict]) -> dict:
+    """For the audit only: how much rests on a few holdings. Swaps each year's three biggest contributors for the
+    average company that year (same weights), which is harsh on any real strategy, so it never feeds the bar."""
+    swapped, tops = [], []
+    for y in years:
+        p = picks[picks["year"] == y["year"]].sort_values(["part", "cik"], ascending=[False, True])
+        top = p.head(3)
+        swapped.append(y["companies"] - float(top["part"].sum()) + float(top["w"].sum()) * y["average_company"])
+        tops += top[["year", "cik", "w", "full", "kind"]].round(4).to_dict("records")
+    return {"rate_without_best_3_each_year": round(100 * float(per_year(np.array(swapped))), 1), "best_3_each_year": tops}
+
+
+def industry_split(picks: pd.DataFrame, panel: pd.DataFrame) -> dict:
+    """For the audit only: splits each year's lead over the average company in two. industry is what the same money
+    would have gained on the average company of each holding's industry; picking is what the holdings added to that."""
+    p = panel.assign(year=panel["as_of"].dt.year, full=panel["ret"] + panel["div_ret"])
+    ind = p.groupby(["year", "industry"])["full"].mean().rename("ind_avg").reset_index()
+    m = picks.merge(p[["year", "cik", "industry"]], on=["year", "cik"]).merge(ind, on=["year", "industry"])
+    years = []
+    for y, g in m.groupby("year"):
+        avg, same = float(p.loc[p["year"] == y, "full"].mean()), float((g["w"] * g["ind_avg"]).sum())
+        years.append({"year": int(y), "industry": round(same - avg, 4), "picking": round(float(g["part"].sum()) - same, 4)})
+    n = m["year"].nunique()
+    held, everyone = m.groupby("industry")["w"].sum() / n, p[p["year"].isin(m["year"])]["industry"].value_counts(normalize=True)
+    part = (m["part"] - m["w"] * m["ind_avg"]).groupby(m["industry"]).sum() / n
+    rows = [{"industry": k, "held": round(float(held.get(k, 0)), 3), "of_all": round(float(v), 3),
+             "picking": round(float(part.get(k, 0)), 4)} for k, v in everyone.items()]
+    return {"mean_industry": round(float(np.mean([y["industry"] for y in years])), 4),
+            "mean_picking": round(float(np.mean([y["picking"] for y in years])), 4), "years": years, "industries": rows}
+
+
+def june_prices(conn) -> pd.DataFrame:
+    """Dividend- and split-adjusted June closes we already hold, up to June 2021 and never later."""
+    px = dataset._read(conn, f"select cik, month_end, source, close_adj from {config.SCHEMA}.prices_monthly "
+                             "where extract(month from month_end) = 6 and month_end between '2013-06-01' and '2021-06-30'")
+    return px.assign(year=pd.to_datetime(px["month_end"]).dt.year, close_adj=px["close_adj"].astype(float))
+
+
+def price_returns(px: pd.DataFrame) -> pd.DataFrame:
+    """June-to-June return a company, start and end from the same source; the first source by name if there are two."""
+    b = px.assign(year=px["year"] - 1)
+    m = px.merge(b, on=["cik", "source", "year"], suffixes=("", "_next")).query("close_adj > 0")
+    m = m.assign(px_ret=m["close_adj_next"] / m["close_adj"] - 1).sort_values(["cik", "year", "source"])
+    return m.drop_duplicates(["cik", "year"])[["cik", "year", "px_ret"]]
+
+
+def price_check(panel: pd.DataFrame, px_ret: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
+    """For the audit only: how far filing-based outcomes sit from real prices, and the panel with real prices where
+    we hold them. Same rows and same picks for a formula strategy: only the outcome of a row can change."""
+    d = panel.assign(year=panel["as_of"].dt.year).merge(px_ret, on=["cik", "year"], how="left")
+    has = d["px_ret"].notna() & (d["kind"] == "float") & (d["as_of"] >= FIRST_DECISION)
+    gap = (d["ret"] + d["div_ret"] - d["px_ret"])[has]
+    out = [{"year": int(y), "n": len(g), "of": int((d["year"] == y).sum()), "mean_gap": round(float(g.mean()), 4),
+            "median_gap": round(float(g.median()), 4), "off_by_over_25pts": round(float((g.abs() > 0.25).mean()), 4),
+            "over_50pts_too_high": int((g > 0.5).sum()), "over_50pts_too_low": int((g < -0.5).sum())}
+           for y, g in gap.groupby(d["year"][has])]
+    real = d.assign(ret=d["ret"].where(~has, d["px_ret"] - d["div_ret"]))
+    return real.drop(columns=["year", "px_ret"]), out
+
+
 def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     spec = check_spec(spec)
     if panel["as_of"].max() > LAST_DECISION:
         raise AssertionError("the locked years must not be loaded")
     rng = np.random.default_rng(0)
-    years, prev, rand, book = [], {}, [], []
+    years, prev, rand, book, picks = [], {}, [], [], []
     for i, t in enumerate(sorted(d for d in panel["as_of"].unique() if d >= FIRST_DECISION)):
         cohort = panel[panel["as_of"] == t]
         train = panel[(panel["as_of"] < t) & (panel["known_on"] <= t)]
@@ -119,6 +189,8 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
         book.append({"year": t.year, "held": h.assign(w=w)})
         s = policy.summarise_weighted(h, w, prev)
         prev = s["after"]
+        got = h["ret"] + h["div_ret"]
+        picks.append(pd.DataFrame({"year": t.year, "cik": h["cik"], "w": w, "full": got, "part": w * got, "kind": h["kind"]}))
         y = max(float(tb.loc[:t].iloc[-1]) / 100 - policy.SAFE_ETF_FEE, 0.0)
         spy = SPY[t.year]
         idx, safe = spec["index_share"], spec["safe_share"]
@@ -144,7 +216,26 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             "companies_only": round(100 * comp, 1), "worst": round(100 * float(d["total"].min()), 1),
             "best": round(100 * float(d["total"].max()), 1),
             "years_ahead": ahead, "beat_random": round(beat_random, 4), "luck_bar": round(need, 4), "tries": tries,
-            "bar": bar, "years": years, "book": book}
+            "bar": bar, "years": years, "concentration": concentration(pd.concat(picks), years),
+            "holdings": pd.concat(picks)[["year", "cik", "w", "full", "kind"]].round(4).to_dict("records"), "book": book}
+
+
+def price_list(held: dict[int, list[dict]], px_ret: pd.DataFrame) -> list[dict]:
+    """For the audit only: companies any strategy held whose outcome no real price has checked, most used first.
+
+    held: strategy number -> its holdings (year, cik). Says which prices would settle the most, whatever they show:
+    it never looks at how a holding did, so it can't favour prices that help a strategy."""
+    h = pd.concat([pd.DataFrame(v)[["year", "cik"]].assign(n=k) for k, v in held.items()], ignore_index=True)
+    m = h.merge(px_ret[["cik", "year"]].drop_duplicates(), on=["cik", "year"], how="left", indicator=True)
+    m = m[m["_merge"] == "left_only"]
+    g = m.groupby("cik").agg(holdings=("n", "size"), strategies=("n", "nunique"), first=("year", "min"), last=("year", "max"))
+    g = g.reset_index().sort_values(["holdings", "strategies", "cik"], ascending=[False, False, True])
+    return [{k: int(v) for k, v in r.items()} for r in g.to_dict("records")]
+
+
+def all_specs(folder: str = "strategies") -> list[dict]:
+    files = sorted(f for f in pathlib.Path(folder).glob("[0-9]*.json") if not f.name.endswith(".result.json"))
+    return [check_spec(json.loads(f.read_text())) for f in files]
 
 
 def accounts_age(panel: pd.DataFrame) -> list[dict]:
@@ -188,14 +279,14 @@ def holdings_audit(book: list[dict], comp: pd.DataFrame, prices: dict) -> list[d
 def main() -> None:
     from . import db, trades
 
+    stem = pathlib.Path(sys.argv[1]).stem
     conn = db.connect()
     conn.read_only = True
-    if pathlib.Path(sys.argv[1]).stem == "accounts-check":  # branch strategy/accounts-check: figures only, no strategy
+    if stem == "accounts-check":  # branch strategy/accounts-check: figures only, no strategy
         print("ACCOUNTS_CHECK " + policy.compare_accounts(conn).round(4).to_json(orient="records"))
         return
-    if pathlib.Path(sys.argv[1]).stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
-        files = sorted(f for f in pathlib.Path("strategies").glob("[0-9]*.json") if not f.name.endswith(".result.json"))
-        specs = [check_spec(json.loads(f.read_text())) for f in files]
+    if stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
+        specs = all_specs()
         recorded, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_units=False)
         fresh, _, _, _, _ = policy.load(conn, LAST_DECISION, reparse=True)
         m = recorded.merge(fresh, on=["cik", "as_of"], how="left", suffixes=("", "_new"))
@@ -209,24 +300,54 @@ def main() -> None:
         for row in rejudge(specs, recorded, fresh, tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
-    if pathlib.Path(sys.argv[1]).stem.startswith("holdings-"):  # branch strategy/holdings-29-23: audit, no new strategy
+    if stem.startswith("holdings-"):  # branch strategy/holdings-29-23: audit, no new strategy
         fresh, tb, comp, _, _ = policy.load(conn, LAST_DECISION, reparse=True)
-        for n in pathlib.Path(sys.argv[1]).stem.split("-")[1:]:
+        for n in stem.split("-")[1:]:
             f = next(f for f in pathlib.Path("strategies").glob(f"{int(n):04d}-*.json") if not f.name.endswith(".result.json"))
             book = replay(json.loads(f.read_text()), fresh, tb, int(n))["book"]
             print(f"HOLDINGS {n} " + json.dumps(holdings_audit(book, comp, trades.june_prices(conn))))
         return
+    if stem == "price-list":  # branch strategy/price-list: no strategy is tested
+        panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        held = {s["n"]: replay(s, panel, tb, s["n"])["holdings"] for s in all_specs()}
+        rows = price_list(held, price_returns(june_prices(conn)))
+        print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
+                                           r["first"], r["last"]] for r in rows]))
+        return
+    if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        panel = form4.add_fields(panel[panel["as_of"] >= FIRST_DECISION], *form4.fetch())
+        gone = dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"]
+        print("INSIDER_CHECK " + json.dumps(form4.coverage(panel, set(gone.astype(int)))))
+        return
     spec = check_spec(json.load(open(sys.argv[1])))
     panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+    panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
+    if uses(spec, form4.FIELDS):
+        panel = form4.add_fields(panel, *form4.fetch())
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
     print("CHECK strategy 3: " + json.dumps({k: ref[k] for k in ("rate", "spy", "average_company", "worst")}))
-    res = replay(spec, panel, tb, spec["n"])
-    book = res.pop("book")
-    print("STRATEGY_RESULT " + json.dumps(res, default=float))
+    out = replay(spec, panel, tb, spec["n"])
+    book = out.pop("book")
+    for p in out["concentration"]["best_3_each_year"]:  # public company names, so an audit can spot a filing error
+        p["name"] = str(comp["name"].get(p["cik"], ""))
+    real, gaps = price_check(panel, price_returns(june_prices(conn)))
+    print("PRICE_GAPS " + json.dumps(gaps))
+    if spec["target"] == "formula":  # a model would retrain on the new outcomes, so its picks would change
+        r = replay(spec, real, tb, spec["n"])
+        print("AUDIT with real prices where held, never the recorded result: " + json.dumps(
+            {k: r[k] for k in ("rate", "average_company", "worst", "years_ahead", "beat_random")}
+            | {"years": [[y["year"], round(y["total"], 4), round(y["average_company"], 4)] for y in r["years"]]}))
+    split = industry_split(pd.DataFrame(out["holdings"]).assign(part=lambda d: d["w"] * d["full"]), panel)
+    print("INDUSTRY_SPLIT " + json.dumps(split))
+    held = [[h["year"], h["cik"], str(comp["ticker"].get(h["cik"], "")), str(comp["name"].get(h["cik"], "")), h["w"], h["full"],
+             h["kind"]] for h in out.pop("holdings")]  # for the audit: every holding, so outside prices can check it
+    print("HOLDINGS " + json.dumps(held, default=float))
+    print("STRATEGY_RESULT " + json.dumps(out, default=float))
     share = 1 - spec["index_share"] - spec["safe_share"]
-    trades.show(trades.build(spec["n"], book, [y["total"] for y in res["years"]], comp, trades.june_prices(conn), share))
+    trades.show(trades.build(spec["n"], book, [y["total"] for y in out["years"]], comp, trades.june_prices(conn), share))
 
 
 if __name__ == "__main__":

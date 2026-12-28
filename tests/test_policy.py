@@ -70,3 +70,30 @@ def test_a_size_filed_in_thousands_is_undone_and_real_giants_are_left_alone():
     assert policy.true_float(8e11, 4.9e8, r(1.8e11, 2.8e10, 5e8)) == 8e11  # a $1,600 share with sales to match
     assert policy.true_float(4e10, 2e8, r(1e8, 2e8, 2e8)) == 4e10  # very dear, but an ordinary share price
     assert policy.true_float(5.6e12, 1.89e8, r(np.nan, np.nan, np.nan)) == 5.6e12  # nothing to check it against
+
+
+def yearly(rows):
+    cols = ["fiscal_year", "period_end", "filed_on", "revenue", "gross_profit", "operating_income", "net_income", "cfo",
+            "capex", "sbc", "total_debt", "cash", "equity", "shares_diluted"]
+    return pd.DataFrame([[y, f"{y}-12-31", f"{y + 1}-02-20", 100.0, gp, 20.0, 10.0, 15.0, 5.0, 1.0, debt, 5.0, eq, 10.0]
+                         for y, gp, debt, eq in rows], columns=cols)
+
+
+def test_capital_fields_use_only_reports_filed_by_the_decision_date():
+    t = pd.Timestamp("2015-06-30")
+    p = pts([("2014-06-30", "2015-02-20", 1e9, 1e7), ("2015-06-30", "2016-02-20", 1.1e9, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]
+    rows = [policy.cohort_rows(1, p, none, yearly(past + later), [t], None, None)[0]
+            for later in ([], [(2015, 999.0, 1.0, 1.0)])]  # the 2015 report was filed after t
+    for r in rows:
+        assert r["capital_growth"] == pytest.approx(0.2) and r["gross_to_capital"] == pytest.approx(0.5)
+
+
+def test_capital_fields_are_blank_rather_than_guessed():
+    gap = policy.capital_fields(yearly([(2012, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]))
+    assert np.isnan(gap["capital_growth"]) and gap["gross_to_capital"] == pytest.approx(0.5)
+    negative = policy.capital_fields(yearly([(2013, 40.0, 0.0, -80.0), (2014, 60.0, 0.0, -90.0)]))
+    assert np.isnan(negative["capital_growth"]) and np.isnan(negative["gross_to_capital"])
+    assert not {"capital_growth", "gross_to_capital"} & set(policy.FEATS)

@@ -113,6 +113,20 @@ def true_float(fl: float, shares: float, r: pd.Series) -> float:
     return fl
 
 
+def capital_fields(known: pd.DataFrame) -> dict:
+    """Two lab-only figures from the yearly reports already public at the decision date (sorted by fiscal year).
+
+    capital is debt plus equity. capital_growth compares the last two reports, only if they are one year apart.
+    gross_to_capital is profit before research, marketing and head office costs, over that capital.
+    Neither is in FEATS, so no model sees them. Missing or non-positive capital gives NaN, never a guess."""
+    cap = (known["total_debt"].fillna(0) + known["equity"]).where(lambda s: s > 0)
+    now, last = cap.iloc[-1], known.iloc[-1]
+    out = {"capital_growth": np.nan, "gross_to_capital": float(last["gross_profit"] / now)}
+    if len(known) > 1 and last["fiscal_year"] - known.iloc[-2]["fiscal_year"] == 1:
+        out["capital_growth"] = float(now / cap.iloc[-2] - 1)
+    return out
+
+
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
@@ -122,7 +136,8 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
         f = fundamentals.as_of(feats, t) if last is not None else None
         if f is None:
             continue
-        r = raw[raw["filed_on"] <= t].iloc[-1]
+        public = raw[raw["filed_on"] <= t]
+        r = public.iloc[-1]
         fl = true_float(last["float_usd"], last["shares"], r) if fix_units else last["float_usd"]
         if fl < MIN_FLOAT:  # only looked big enough because of the units
             continue
@@ -134,7 +149,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
         paid = float(fut.iloc[0]["div"]) if not fut.empty else 0.0
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
-                     "div_yield": div / fl, "fcf": fcf, "div": div, "ret": ret, "known_on": known_on,
+                     "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), "ret": ret, "known_on": known_on,
                      "kind": kind, "div_ret": min(paid / fl, 0.08), "start_value": start_value(points, t)})
     return rows
 

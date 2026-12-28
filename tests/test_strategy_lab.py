@@ -95,3 +95,57 @@ def test_holdings_audit_matches_the_result_and_never_reads_a_later_price():
     got = (rows["w"] * (rows["ret"] + rows["div_ret"])).groupby(rows["year"]).sum()
     assert np.allclose(got, [y["companies"] + policy.COST * y["traded"] for y in r["years"]], atol=1e-3)
     assert rows["real"].dropna().round(3).eq(0.1).all() and rows["year"].max() == 2020
+
+
+def test_concentration_shows_when_three_companies_made_the_gain():
+    p = panel()
+    p["roic"] = p["cik"] * -1.0  # always picks companies 0 to 9
+    flat = p.assign(ret=0.1)
+    lucky = p.assign(ret=np.where(p["cik"] < 3, 2.0, 0.1))
+    a, b = (lab.replay(SPEC, q, TB, 6) for q in (flat, lucky))
+    assert abs(a["concentration"]["rate_without_best_3_each_year"] - a["rate"]) < 0.2
+    assert b["rate"] - b["concentration"]["rate_without_best_3_each_year"] > 40
+    assert {x["cik"] for x in b["concentration"]["best_3_each_year"]} == {0, 1, 2}
+    assert b["bar"].keys() == a["bar"].keys() and "concentration" not in b["bar"]
+
+
+def test_price_check_swaps_only_outcomes_and_measures_the_gap():
+    p = panel()
+    px = pd.DataFrame([(0, "wiki", 2013, 10.0), (0, "wiki", 2014, 15.0), (1, "a", 2013, 10.0), (1, "b", 2014, 90.0),
+                       (2, "wiki", 2014, 10.0), (2, "wiki", 2016, 90.0)], columns=["cik", "source", "year", "close_adj"])
+    r = lab.price_returns(px)
+    assert r.to_dict("records") == [{"cik": 0, "year": 2013, "px_ret": 0.5}]  # never across sources or a gap in years
+    real, gaps = lab.price_check(p, r)
+    hit = (p["cik"] == 0) & (p["as_of"].dt.year == 2013)
+    assert float((real["ret"] + real["div_ret"])[hit].iloc[0]) == pytest.approx(0.5)
+    assert (real["ret"][~hit] == p["ret"][~hit]).all() and [g["n"] for g in gaps] == [1]
+    assert (real.drop(columns="ret") == p.drop(columns="ret")).all().all()
+    s, t = lab.check_spec(SPEC), pd.Timestamp("2013-06-30")
+    picks = [lab.pick(s, q[q["as_of"] == t], q[q["known_on"] <= t])["cik"].tolist() for q in (p, real)]
+    assert picks[0] == picks[1]
+
+
+def test_every_holding_is_listed_and_adds_up_to_the_companies_return():
+    r = lab.replay(SPEC, panel(), TB, 6)
+    h = pd.DataFrame(r["holdings"])
+    for y in r["years"]:
+        g = h[h["year"] == y["year"]]
+        assert len(g) == y["names"]
+        assert (g["w"] * g["full"]).sum() - policy.COST * y["traded"] == pytest.approx(y["companies"], abs=2e-4)
+
+
+def test_price_list_asks_for_unchecked_holdings_only_and_ignores_how_they_did():
+    held = {6: [{"year": 2018, "cik": 1, "full": 9.0}, {"year": 2014, "cik": 2, "full": 0.1},
+                {"year": 2019, "cik": 3, "full": 0.0}],
+            7: [{"year": 2019, "cik": 1, "full": -1.0}, {"year": 2018, "cik": 1, "full": 9.0}]}
+    px_ret = pd.DataFrame([(2, 2014, 0.1), (3, 2018, 0.1)], columns=["cik", "year", "px_ret"])
+    got = lab.price_list(held, px_ret)
+    assert got[0] == {"cik": 1, "holdings": 3, "strategies": 2, "first": 2018, "last": 2019}
+    assert [r["cik"] for r in got] == [1, 3]
+    flipped = {k: [{**x, "full": -x["full"]} for x in v] for k, v in held.items()}
+    assert lab.price_list(flipped, px_ret) == got
+
+
+def test_all_specs_leaves_out_results():
+    ns = [s["n"] for s in lab.all_specs()]
+    assert ns == sorted(set(ns)) and 9 in ns
