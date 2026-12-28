@@ -41,6 +41,37 @@ def test_revenue_concept_priority_handles_asc606_switch():
     assert rows == {2016: 80.0, 2019: 90.0}
 
 
+def _late_facts():
+    """2016 accounts filed in Feb 2017; the next reports restate sales under the 2018 tag and add a debt figure."""
+    usd = lambda *p: {"units": {"USD": list(p)}}  # noqa: E731
+    return {"cik": 1, "facts": {"us-gaap": {
+        "SalesRevenueNet": usd(_pt("2016-01-01", "2016-12-31", 80.0, "2017-02-20")),
+        "RevenueFromContractWithCustomerExcludingAssessedTax": usd(_pt("2016-01-01", "2016-12-31", 77.0, "2019-02-20")),
+        "NetIncomeLoss": usd(_pt("2016-01-01", "2016-12-31", 8.0, "2017-02-20")),
+        "LongTermDebt": usd({"end": "2016-12-31", "val": 30.0, "filed": "2018-02-20", "form": "10-K"}),
+        "StockholdersEquity": usd({"end": "2016-12-31", "val": 50.0, "filed": "2017-04-15", "form": "10-K/A"}),
+    }}}
+
+
+def test_a_later_report_neither_delays_nor_rewrites_a_years_accounts():
+    r = sec.parse_annual_fundamentals(_late_facts())[0]
+    assert (r["revenue"], r["equity"], r["total_debt"]) == (80.0, 50.0, None)
+    assert r["filed_on"] == date(2017, 4, 15)  # never before every figure kept was public
+    old = sec.parse_annual_fundamentals(_late_facts(), window=None)[0]
+    assert (old["revenue"], old["total_debt"], old["filed_on"]) == (77.0, 30.0, date(2019, 2, 20))
+
+
+def test_no_figure_is_used_before_it_was_filed():
+    """Point in time: cut the SEC file at any date and the rows dated by then are exactly the same."""
+    def cut(facts, t):
+        g = {k: {"units": {"USD": [p for p in v["units"]["USD"] if p["filed"] <= t]}}
+             for k, v in facts["facts"]["us-gaap"].items()}
+        return {"cik": 1, "facts": {"us-gaap": g}}
+    full = sec.parse_annual_fundamentals(_late_facts())
+    for t in ("2017-04-15", "2017-12-31", "2018-02-20", "2019-02-20"):
+        assert sec.parse_annual_fundamentals(cut(_late_facts(), t)) == [r for r in full if str(r["filed_on"]) <= t]
+
+
 def test_gdelt_weekly_aggregation():
     raw = {"timeline": [{"data": [
         {"date": "20240101T000000Z", "value": 10, "norm": 1000},

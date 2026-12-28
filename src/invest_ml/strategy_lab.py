@@ -7,6 +7,7 @@ Reads the database, writes nothing to it, places no orders. Prints one STRATEGY_
 from __future__ import annotations
 
 import json
+import pathlib
 import sys
 
 import numpy as np
@@ -145,12 +146,43 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             "bar": bar, "years": years}
 
 
+def accounts_age(panel: pd.DataFrame) -> list[dict]:
+    """For the audit: how old the accounts behind each decision are. Every company here has a December or January year
+    end, so in June the last finished year is t.year - 1 (a January end carries the decision year itself)."""
+    d = panel[panel["as_of"] >= FIRST_DECISION]
+    old = d["fiscal_year"] < d["as_of"].dt.year - 1
+    return [{"year": int(y), "companies": len(g), "accounts_out_of_date": round(float(old[g.index].mean()), 3)}
+            for y, g in d.groupby(d["as_of"].dt.year)]
+
+
+def rejudge(specs: list[dict], recorded: pd.DataFrame, fresh: pd.DataFrame, tb: pd.Series, tries: int) -> list[dict]:
+    """For the audit of a data fix, not new tries: every written-down strategy on the recorded and the corrected data."""
+    out = []
+    for s in specs:
+        row = {"n": s["n"], "name": s["name"]}
+        for k, p in (("recorded", recorded), ("fresh", fresh)):
+            r = replay(s, p, tb, tries)
+            row[k] = {x: r[x] for x in ("rate", "average_company", "worst", "years_ahead", "beat_random", "verdict")}
+            row[k]["years"] = [round(y["total"], 3) for y in r["years"]]
+        out.append(row)
+    return out
+
+
 def main() -> None:
     from . import db
 
-    spec = check_spec(json.load(open(sys.argv[1])))
     conn = db.connect()
     conn.read_only = True
+    if pathlib.Path(sys.argv[1]).stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
+        files = sorted(f for f in pathlib.Path("strategies").glob("[0-9]*.json") if not f.name.endswith(".result.json"))
+        specs = [check_spec(json.loads(f.read_text())) for f in files]
+        recorded, tb, _, _, _ = policy.load(conn, LAST_DECISION)
+        fresh, _, _, _, _ = policy.load(conn, LAST_DECISION, reparse=True)
+        print("ACCOUNTS_AGE " + json.dumps({"recorded": accounts_age(recorded), "fresh": accounts_age(fresh)}))
+        for row in rejudge(specs, recorded, fresh, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
+    spec = check_spec(json.load(open(sys.argv[1])))
     panel, tb, _, _, _ = policy.load(conn, LAST_DECISION)
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).

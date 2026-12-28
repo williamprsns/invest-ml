@@ -76,3 +76,12 @@ def test_unwritten_or_unknown_ideas_are_refused():
                 {"sleeves": [{"names": 10, "filters": [["ret", ">", 0]]}]}):
         with pytest.raises(ValueError):
             lab.check_spec({**SPEC, **bad})
+
+
+def test_rejudge_leaves_the_recorded_result_alone_and_says_how_old_the_accounts_are():
+    p = panel().assign(fiscal_year=lambda d: d["as_of"].dt.year - 1)
+    late = p.assign(fiscal_year=np.where(p["cik"] < 30, p["fiscal_year"] - 1, p["fiscal_year"]))
+    row = lab.rejudge([SPEC], late, p, TB, 30)[0]
+    assert row["recorded"] == row["fresh"] and row["recorded"]["rate"] == lab.replay(SPEC, p, TB, 30)["rate"]
+    assert {y["accounts_out_of_date"] for y in lab.accounts_age(late)} == {0.25}
+    assert {y["accounts_out_of_date"] for y in lab.accounts_age(p)} == {0.0} and len(lab.accounts_age(p)) == 8

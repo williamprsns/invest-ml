@@ -176,8 +176,19 @@ def summarise(h: pd.DataFrame, prev: set) -> dict:
             "growth": h[h["sleeve"] == "growth"]["ret"].mean(), "dividend": h[h["sleeve"] == "dividend"]["ret"].mean()}
 
 
-def load(conn, last_decision: pd.Timestamp | None = None):
-    """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision."""
+def fund_frame(rows: list[dict]) -> pd.DataFrame:
+    """Rows from sec.parse_annual_fundamentals in the shape the database gives them."""
+    f = pd.DataFrame(rows)
+    num = [c for c in f.columns if c not in ("cik", "period_end", "filed_on", "source")]
+    f[num] = f[num].apply(pd.to_numeric, errors="coerce").astype(float)
+    return f
+
+
+def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False):
+    """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
+
+    reparse reads each company's accounts from the SEC file with today's parser instead of the database, for the audit
+    of a parser change. Same companies either way, and nothing is written."""
     import requests
 
     fund = dataset._read(conn, f"select * from {config.SCHEMA}.fundamentals")
@@ -210,6 +221,11 @@ def load(conn, last_decision: pd.Timestamp | None = None):
                 continue
             if pts.empty:
                 continue
+            if reparse:
+                parsed = sec.parse_annual_fundamentals(facts)
+                if not parsed:
+                    continue
+                f = fund_frame(parsed)
             for c in ("float_date", "filed_on"):
                 pts[c] = pd.to_datetime(pts[c])
             divs = pd.DataFrame(parse_dividends(facts), columns=["period_end", "filed_on", "div", "tag"])
