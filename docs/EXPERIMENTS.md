@@ -173,3 +173,42 @@ Audit of strategy 29 on corrected accounts (run 52337099753), Warn. By the rule 
 A third fault, found in strategy 23's holdings: some companies state their size on the report's cover in thousands or more, so the lab sees Garmin as worth 6 trillion dollars and it looks like the dearest share in the market. In the recorded strategy 23 at least 26 of 240 holdings were picked for that reason. They didn't make its result (19.3% a year for the other holdings against 19.0% for all, before costs), but they were not what the strategy meant to buy. Their returns are right, only their size is wrong.
 
 Fix, written before its run: divide by 1,000 only when the size is over $1,000 a share and over 100 times the larger of sales and equity, both public that day. Judged only on whether the impossible sizes go and real giants stay, never on returns. The same 26 strategies are then re-judged once more on all three corrections together, and that table is final for this session, whatever it shows. Reading for 23, set now: supported if it beats the S&P 500 and is ahead in at least 5 years, otherwise weakened.
+
+Final re-judgement on all three corrections (run 52339342966, not new tries). Sizes: 144 of 13,853 company-years in the learning years had been too big by at least ten times or were in the test only because of it; 84 leave the test. A handful of wrong giants remain (WW International in 2018 and First American in 2019 among them), probably because their share count is misfiled too, so the size fix is good but not complete. Amazon stays, as it should. The recorded column again repeats every recorded result. The S&P 500 made 15.2% and the average company 11.3% over the same years.
+
+| Strategy | Recorded | All corrections | Worst year | Years ahead | Beat random |
+|---|---|---|---|---|---|
+| 29 Losses on paper, cash in hand | 16.5% | 24.7% | -13.9% | 7 | 100.00% |
+| 9 Steady quality instead of growth | 17.9% | 16.7% | -2.8% | 4 | 97.67% |
+| 17 High returns backed by cash | 11.5% | 16.5% | -0.1% | 4 | 97.24% |
+| 25 Good companies that pay staff in shares | 17.3% | 16.0% | -8.8% | 5 | 95.76% |
+| 8 Quality and growth, whatever the price | 16.8% | 15.7% | -12.1% | 5 | 95.40% |
+| 11 Steady quality among the bigger companies | 16.0% | 15.6% | -3.7% | 5 | 95.14% |
+| 28 Good companies that keep their profit | 14.9% | 15.4% | -10.3% | 3 | 94.24% |
+| 6 Quality companies, held for two years | 13.4% | 14.9% | -6.4% | 4 | 93.19% |
+| 23 Good companies that already cost a lot | 18.6% | 14.9% | -13.7% | 4 | 91.97% |
+| 15 Highest return on capital, nothing else | 14.8% | 14.4% | -11.1% | 3 | 89.59% |
+| 20 Small, solid companies | 13.5% | 14.2% | -6.1% | 4 | 88.03% |
+| 10 Quality companies the model thinks won't fall | 13.6% | 14.1% | -0.2% | 2 | 87.99% |
+| 24 Fastest growers that pay their own way | 14.4% | 13.9% | -10.1% | 5 | 87.12% |
+| 13 Steady companies that are getting better | 11.0% | 13.7% | -1.4% | 2 | 86.22% |
+| 3 Quality companies only | 15.3% | 13.5% | -6.4% | 3 | 86.19% |
+| 16 Steady first, then highest return on capital | 14.8% | 12.9% | -6.7% | 3 | 77.62% |
+| 27 Dear good companies the model thinks won't fall | 13.3% | 12.2% | 0.5% | 2 | 70.83% |
+| 18 A broad blend of quality | 13.7% | 11.9% | -9.9% | 3 | 66.87% |
+| 21 Companies back from losses | 10.6% | 11.9% | -4.0% | 2 | 68.04% |
+| 26 The model's likeliest doublers | 13.7% | 10.4% | -26.6% | 3 | 50.18% |
+| 7 Good businesses at cheap prices | 7.8% | 8.9% | -20.7% | 2 | 27.81% |
+| 19 Own the giants | 9.2% | 8.0% | -2.0% | 1 | 17.16% |
+| 12 Companies that don't dilute their owners | 11.0% | 7.4% | -13.3% | 2 | 13.40% |
+| 22 Dividends paid from spare cash | 6.5% | 6.5% | -14.4% | 1 | 8.10% |
+| 14 Businesses with the fattest margins | 6.4% | 6.0% | -14.5% | 1 | 5.61% |
+| 30 Losses on paper, little share pay | 4.1% | 3.0% | -21.5% | 2 | 0.43% |
+
+None passes. By the reading set beforehand, strategy 23 is weakened: 14.9% a year, ahead of the S&P 500 in 4 of 8 years. The reasons given for it rest on results partly made by out-of-date accounts, missing cash figures and misfiled sizes. Strategy 9 keeps most of its result (16.7%) on filing-based outcomes, but its known problem with real prices stands. Strategy 29 is the one that rises, with the doubts listed in its audit. The spread between recorded and corrected results, up to about 8 points a year, is the size of the data problem: until the fix is merged, small differences between strategies mean little.
+
+Effect on the risk model: not measured. It reads the same accounts table, so it has the same out-of-date accounts and missing cash figures. That would be a new experiment and a new try, after William approves the data change.
+
+Notes, 28 Dec 2026, daytime session from 15:32: No strategy tested and no risk-model experiment. One new kind of idea was written (good companies that publish their accounts earliest), then held back before any run, because it ranks companies on the very date that turned out to be wrong. It comes first once the fix is merged. Investing tries: 30. Strategy 23 (18.6% as recorded) is still the best so far by the record. Built on `feat/2026-12-28-original-filing-dates`, not merged, waiting for William: the corrected accounts dates, the second operating cash tag, the size correction, and the audits. After merging, the accounts must be loaded again, the risk model retrained and judged as an experiment, and every recorded strategy marked with its corrected result.
+
+Trap for any later idea on report wording: `invest_ml.filings_text` holds almost only companies that later left the market for years before 2024 (all but a few of 361 reports in 2013), so having text at all gives away who didn't survive. No model or strategy uses it today.
