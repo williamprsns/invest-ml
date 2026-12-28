@@ -101,7 +101,7 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     if panel["as_of"].max() > LAST_DECISION:
         raise AssertionError("the locked years must not be loaded")
     rng = np.random.default_rng(0)
-    years, prev, rand = [], {}, []
+    years, prev, rand, book = [], {}, [], []
     for i, t in enumerate(sorted(d for d in panel["as_of"].unique() if d >= FIRST_DECISION)):
         cohort = panel[panel["as_of"] == t]
         train = panel[(panel["as_of"] < t) & (panel["known_on"] <= t)]
@@ -115,6 +115,7 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             h = kept
             w = h["cik"].map(prev)
             w = w / w.sum()
+        book.append({"year": t.year, "held": h.assign(w=w)})
         s = policy.summarise_weighted(h, w, prev)
         prev = s["after"]
         y = max(float(tb.loc[:t].iloc[-1]) / 100 - policy.SAFE_ETF_FEE, 0.0)
@@ -142,21 +143,25 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
             "companies_only": round(100 * comp, 1), "worst": round(100 * float(d["total"].min()), 1),
             "best": round(100 * float(d["total"].max()), 1),
             "years_ahead": ahead, "beat_random": round(beat_random, 4), "luck_bar": round(need, 4), "tries": tries,
-            "bar": bar, "years": years}
+            "bar": bar, "years": years, "book": book}
 
 
 def main() -> None:
-    from . import db
+    from . import db, trades
 
     spec = check_spec(json.load(open(sys.argv[1])))
     conn = db.connect()
     conn.read_only = True
-    panel, tb, _, _, _ = policy.load(conn, LAST_DECISION)
+    panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
     print("CHECK strategy 3: " + json.dumps({k: ref[k] for k in ("rate", "spy", "average_company", "worst")}))
-    print("STRATEGY_RESULT " + json.dumps(replay(spec, panel, tb, spec["n"]), default=float))
+    res = replay(spec, panel, tb, spec["n"])
+    book = res.pop("book")
+    print("STRATEGY_RESULT " + json.dumps(res, default=float))
+    share = 1 - spec["index_share"] - spec["safe_share"]
+    trades.show(trades.build(spec["n"], book, [y["total"] for y in res["years"]], comp, trades.june_prices(conn), share))
 
 
 if __name__ == "__main__":

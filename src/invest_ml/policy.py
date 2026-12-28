@@ -82,6 +82,13 @@ def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress):
     return float(min(ret, CAP)), b["filed_on"], "float"
 
 
+def start_value(points: pd.DataFrame, t: pd.Timestamp) -> float:
+    """Public value per share at the float date outcome() measures from. For showing trades only, never a feature:
+    it is filed after t."""
+    near = points[(points["float_date"] - t).abs() <= pd.Timedelta(days=31)]
+    return float("nan") if near.empty else float(near.iloc[0]["value_per_share"])
+
+
 def eligible(points: pd.DataFrame, t: pd.Timestamp, delisted_on):
     """Latest cover known at t if the company qualifies, else None."""
     known = points[points["filed_on"] <= t]
@@ -113,7 +120,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress) -> list[d
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, "ret": ret, "known_on": known_on,
-                     "kind": kind, "div_ret": min(paid / fl, 0.08)})
+                     "kind": kind, "div_ret": min(paid / fl, 0.08), "start_value": start_value(points, t)})
     return rows
 
 
