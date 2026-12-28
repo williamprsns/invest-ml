@@ -15,14 +15,14 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import sec_industry
+from .sources import form4, sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
 FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
-FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital"}
+FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -56,6 +56,14 @@ def check_spec(s: dict) -> dict:
     if min(out["index_share"], out["safe_share"]) < 0 or out["index_share"] + out["safe_share"] >= 1:
         raise ValueError("shares of the pot must leave something for companies")
     return out
+
+
+def uses(spec: dict, fields) -> bool:
+    """True if the formula or any filter names one of these fields."""
+    named = set(spec.get("formula") or {})
+    for sl in spec["sleeves"]:
+        named |= {x for f, _, v in sl.get("filters", []) for x in (f, v) if isinstance(x, str)}
+    return bool(named & set(fields))
 
 
 def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
