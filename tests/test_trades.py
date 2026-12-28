@@ -53,3 +53,15 @@ def test_the_log_round_trips(capsys):
     assert trades.read_log("x\tstep\t2026 " + log) == [t]
     with pytest.raises(ValueError):
         trades.read_log(log.replace("1/1", "1/2"))
+
+
+def test_a_share_count_in_thousands_is_not_shown_as_a_price():
+    b = [{"year": 2013, "held": held([[1, 1.0, 0.1, 0.0, "float", None, 38_374.0]])}]
+    x = trades.build(9, b, [0.1], COMP, {})["trades"][0]
+    assert (x["bought"], x["sold"], x["price"]) == (None, None, None) and x["ret"] == pytest.approx(0.1)
+
+
+def test_names_read_well():
+    assert trades.tidy("IDEXX LABORATORIES INC /DE") == "Idexx Laboratories Inc"
+    assert trades.tidy("UNIVERSAL DISPLAY CORP \\PA\\") == "Universal Display Corp"
+    assert trades.tidy("Gentherm Inc") == "Gentherm Inc"

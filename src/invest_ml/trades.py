@@ -21,6 +21,8 @@ import pandas as pd
 OUT = pathlib.Path("strategies/trades")
 EARLY = pathlib.Path("strategies/early-holdings.json")
 START, CHUNK = 10_000.0, 8_000
+# A value per share outside this is nearly always a share count filed in thousands, so it isn't shown as a price.
+PRICE_LOW, PRICE_HIGH = 0.5, 2_000.0
 GONE = {"acquired", "distress", "unclear"}  # left the market during the year
 
 
@@ -32,6 +34,16 @@ def june_prices(conn) -> dict:
         from {config.SCHEMA}.prices_monthly where extract(month from month_end) = 6 and month_end >= '2013-01-01'
         order by cik, month_end, source""")
     return {(int(r.cik), int(r.year)): float(r.close_adj) for r in p.itertuples()}
+
+
+def tidy(name: str) -> str:
+    """'IDEXX LABORATORIES INC /DE' reads better as 'Idexx Laboratories Inc'."""
+    name = re.sub(r"\s*[/\\][A-Za-z ]{2,8}[/\\]?\s*$", "", name).strip()
+    if name != name.upper():
+        return name
+    small = {"Of": "of", "And": "and", "The": "the", "Llc": "LLC", "Plc": "PLC", "Usa": "USA", "Us": "US"}
+    words = [w[:1].upper() + w[1:].lower() if len(w.strip(".,")) > 1 else w for w in name.split()]
+    return " ".join(small.get(w, w) if i else w for i, w in enumerate(words))
 
 
 def _num(v, digits=4):
@@ -56,7 +68,7 @@ def build(n: int, book: list[dict], totals: list[float], comp: pd.DataFrame, pri
             p = held.get(c)
             if p is None:
                 known = comp.loc[c] if c in comp.index else {}
-                p = held[c] = {"cik": c, "name": r.get("name") or known.get("name") or f"Company {c}",
+                p = held[c] = {"cik": c, "name": tidy(r.get("name") or known.get("name") or f"Company {c}"),
                                "ticker": known.get("ticker") if isinstance(known.get("ticker"), str) else None,
                                "from": y, "value": r.get("start_value"), "years": []}
             ret = None if pd.isna(r["ret"]) else float(r["ret"])
@@ -91,7 +103,7 @@ def _close(p: dict, prices: dict, last: int, still_open: bool) -> dict:
         bought, sold = a, b
     else:
         v = p["value"]
-        ok = v is not None and not pd.isna(v) and v > 0
+        ok = v is not None and not pd.isna(v) and PRICE_LOW <= v <= PRICE_HIGH
         bought, sold = (v, v * price if priced else None) if ok else (None, None)
     return {"name": p["name"], "ticker": p["ticker"], "from": p["from"], "to": to, "end": end, "left": p.get("left"),
             "bought": _num(bought, 2), "sold": _num(sold, 2), "price": "market" if real else "filing" if bought else None,
