@@ -14,13 +14,14 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import policy
+from .sources import form4
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
 FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
-FIELDS = {*policy.FEATS, "fcf", "div"}
+FIELDS = {*policy.FEATS, "fcf", "div", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -49,6 +50,14 @@ def check_spec(s: dict) -> dict:
     if min(out["index_share"], out["safe_share"]) < 0 or out["index_share"] + out["safe_share"] >= 1:
         raise ValueError("shares of the pot must leave something for companies")
     return out
+
+
+def uses(spec: dict, fields) -> bool:
+    """True if the formula or any filter names one of these fields."""
+    named = set(spec.get("formula") or {})
+    for sl in spec["sleeves"]:
+        named |= {x for f, _, v in sl.get("filters", []) for x in (f, v) if isinstance(x, str)}
+    return bool(named & set(fields))
 
 
 def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
@@ -147,12 +156,20 @@ def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
 
 
 def main() -> None:
-    from . import db, trades
+    from . import config, dataset, db, trades
 
-    spec = check_spec(json.load(open(sys.argv[1])))
+    checking = sys.argv[1].endswith("/insider-check.json")  # branch strategy/insider-check: counts only, no strategy
+    spec = None if checking else check_spec(json.load(open(sys.argv[1])))
     conn = db.connect()
     conn.read_only = True
     panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+    if checking or uses(spec, form4.FIELDS):
+        panel = form4.add_fields(panel, *form4.fetch())
+    if checking:
+        gone = dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"]
+        rows = form4.coverage(panel[panel["as_of"] >= FIRST_DECISION], set(gone.astype(int)))
+        print("INSIDER_CHECK " + json.dumps(rows))
+        return
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
