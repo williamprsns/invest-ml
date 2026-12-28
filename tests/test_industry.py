@@ -48,7 +48,10 @@ def test_industry_cap_holds_and_the_default_changes_nothing():
     c, tr = p[p["as_of"] == pd.Timestamp("2015-06-30")], p[p["known_on"] <= pd.Timestamp("2015-06-30")]
     capped = lab.pick(lab.check_spec({**SPEC, "industry_cap": 4}), c, tr)
     assert capped["industry"].value_counts().max() <= 4 and len(capped) == 10
-    assert lab.replay(SPEC, p, TB, 6) == lab.replay(SPEC, p.drop(columns="industry"), TB, 6)
+    a, b = lab.replay(SPEC, p, TB, 6), lab.replay(SPEC, p.drop(columns="industry"), TB, 6)
+    for x, y in zip(a.pop("book"), b.pop("book"), strict=True):  # tables can't be compared with ==
+        pd.testing.assert_frame_equal(x["held"].drop(columns="industry"), y["held"])
+    assert a == b
     for bad in ({"industry_cap": 0}, {"industry_cap": True}, {"within_industry": 1}, {"within_industry": True, "target": "rank"}):
         with pytest.raises(ValueError):
             lab.check_spec({**SPEC, **bad})
