@@ -184,6 +184,41 @@ def fund_frame(rows: list[dict]) -> pd.DataFrame:
     return f
 
 
+def compare_rows(old: list[dict], new: list[dict]) -> list[dict]:
+    """For the audit of the parser change: each figure of each year both versions hold, whether it is blank and moved."""
+    was = {r["fiscal_year"]: r for r in old}
+    skip = {"cik", "fiscal_year", "period_end", "filed_on", "source"}
+    return [{"fiscal_year": r["fiscal_year"], "field": k, "blank_old": was[r["fiscal_year"]][k] is None, "blank_new": v is None,
+             "changed": None not in (v, was[r["fiscal_year"]][k]) and abs(v - was[r["fiscal_year"]][k]) > 0.01 * abs(v)}
+            for r in new if r["fiscal_year"] in was for k, v in r.items() if k not in skip]
+
+
+def compare_accounts(conn) -> pd.DataFrame:
+    """Old and new parser on the SEC file, 2012 to 2019 accounts (all public by June 2020) of companies in the test."""
+    import requests
+
+    ciks = dataset._read(conn, f"select distinct cik from {config.SCHEMA}.public_float where value_usd >= {MIN_FLOAT:.0f}")
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    rows = []
+    with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec.BULK_FACTS_URL, headers={"User-Agent": ua}, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        zf = zipfile.ZipFile(tmp.name)
+        names = set(zf.namelist())
+        for cik in ciks["cik"]:
+            nm = f"CIK{int(cik):010d}.json"
+            if nm in names:
+                facts = json.loads(zf.read(nm))
+                if "cik" in facts:
+                    rows += compare_rows(sec.parse_annual_fundamentals(facts, window=None), sec.parse_annual_fundamentals(facts))
+    d = pd.DataFrame(rows)
+    d = d[d["fiscal_year"].between(2012, 2019)]
+    return d.groupby("field")[["blank_old", "blank_new", "changed"]].mean().assign(n=d.groupby("field").size()).reset_index()
+
+
 def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False):
     """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
 

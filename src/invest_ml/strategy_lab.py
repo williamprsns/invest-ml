@@ -173,6 +173,9 @@ def main() -> None:
 
     conn = db.connect()
     conn.read_only = True
+    if pathlib.Path(sys.argv[1]).stem == "accounts-check":  # branch strategy/accounts-check: figures only, no strategy
+        print("ACCOUNTS_CHECK " + policy.compare_accounts(conn).round(4).to_json(orient="records"))
+        return
     if pathlib.Path(sys.argv[1]).stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
         files = sorted(f for f in pathlib.Path("strategies").glob("[0-9]*.json") if not f.name.endswith(".result.json"))
         specs = [check_spec(json.loads(f.read_text())) for f in files]

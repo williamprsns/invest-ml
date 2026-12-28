@@ -3,7 +3,7 @@ from datetime import UTC, date
 import numpy as np
 import pandas as pd
 
-from invest_ml import labels, model
+from invest_ml import labels, model, policy
 from invest_ml.features import attention, fundamentals, text
 from invest_ml.sources import gdelt, sec
 
@@ -59,6 +59,13 @@ def test_a_later_report_neither_delays_nor_rewrites_a_years_accounts():
     assert r["filed_on"] == date(2017, 4, 15)  # never before every figure kept was public
     old = sec.parse_annual_fundamentals(_late_facts(), window=None)[0]
     assert (old["revenue"], old["total_debt"], old["filed_on"]) == (77.0, 30.0, date(2019, 2, 20))
+
+
+def test_audit_counts_figures_that_went_blank_or_changed():
+    old, new = sec.parse_annual_fundamentals(_late_facts(), window=None), sec.parse_annual_fundamentals(_late_facts())
+    got = {r["field"]: (r["blank_old"], r["blank_new"], r["changed"]) for r in policy.compare_rows(old, new)}
+    assert got["total_debt"] == (False, True, False) and got["revenue"] == (False, False, True)
+    assert got["net_income"] == (False, False, False)
 
 
 def test_no_figure_is_used_before_it_was_filed():

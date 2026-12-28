@@ -127,3 +127,20 @@ The next new kind of idea, once William approves the lab branch: strategy 23's r
 Data fix waiting for William, `feat/2026-12-28-original-filing-dates`, written 28 Dec 2026 before any result was seen. The fault: a year's accounts were dated by the last of their figures to appear under any tag, and the 2018 sales tag outranked the original one. So when next year's report added one figure for the year before, or restated its sales, the whole year was treated as unknown until then, and the later figure was used. In `invest_ml.fundamentals`, 60% of 2016 accounts, 68% of 2017 and 29% to 37% of 2012 to 2015, 2018 and 2019 are dated more than six months after the year end. This is not look-ahead (nothing was used early), but companies were judged on accounts a year or more out of date, and on some restated figures, which rule 1 of the bias guards forbids. It affects the risk model and every strategy. The fix keeps only figures filed within 90 days of the first report that shows the year's sales or profit. Tests prove no figure is used before it was filed. A figure missing from the original report is now blank, and blank debt counts as no debt, as it already did.
 
 The audit (branch `strategy/rejudge`, not new tries): all 26 strategies written as files, on the recorded and the corrected data, learning years only. How it will be read, set before the run: (a) the fix works if the share of companies judged on out-of-date accounts falls below 10% in every decision year; (b) the recorded column must repeat every recorded result to within 0.1 points, or the comparison is not valid; (c) strategy 23's idea is weakened if it no longer beats the S&P 500 on corrected data, and supported if it still does; (d) whatever comes out top on corrected data is not a new best and earns no email, because recorded results stand until William approves the change; (e) the fix is judged on (a) and the tests, never on whether results rise.
+
+Result of the audit, 28 Dec 2026 (run 52328430891, 13 minutes, not new tries). (a) Met: companies judged on out-of-date accounts fall from 20% to 73% a year (68% in 2017, 73% in 2018) to 1.3% or less in every year. (b) Met: the recorded column repeats all 25 recorded results exactly, and strategy 3's check at 15.3%. (c) Strategy 23 still beats the S&P 500 on corrected accounts, by less: 16.7% a year against 15.2%, worst year -7.2%, ahead in 4 of 8 years, better than 97.31% of random baskets. No strategy passes on either version.
+
+| Strategy | Recorded | Corrected accounts | Worst year, corrected | Years ahead | Beat random |
+|---|---|---|---|---|---|
+| 29 Losses on paper, cash in hand | 16.5% | 19.2% | -14.7% | 4 | 99.64% |
+| 8 Quality and growth, whatever the price | 16.8% | 16.8% | -15.0% | 5 | 97.45% |
+| 23 Good companies that already cost a lot | 18.6% | 16.7% | -7.2% | 4 | 97.31% |
+| 25 Good companies that pay staff in shares | 17.3% | 16.7% | -8.9% | 4 | 97.18% |
+| 9 Steady quality | 17.9% | 16.5% | -2.8% | 4 | 97.05% |
+| 10 The model avoids falls | 13.6% | 15.7% | -1.5% | 4 | 95.19% |
+| 17 High returns backed by cash | 11.5% | 15.5% | -0.1% | 4 | 94.55% |
+| 3 Quality companies only | 15.3% | 12.2% | -9.8% | 3 | 72.48% |
+
+What it says: the gaps between the leading strategies were partly made by faulty dates. Four of them (8, 9, 23, 25) now sit within 0.3 points of each other, and results moved by up to 4 points either way. 29 comes out top but is not a new best (point (d) above): two of its big gains look like filing errors and most of its lead was its industry (12:32 session). If the fix is merged, the `CHECK strategy 3` line moves from 15.3% to about 12.2%, which is the data changing and not a fault.
+
+One check on the fix itself, written before its run (branch `strategy/accounts-check`): how many figures go blank because they appeared only in a later report, for 2012 to 2019 accounts of companies in the test. If debt, equity or cash is blank for more than 5 points more companies than before, the fix needs a rule for that before it is merged, because blank debt counts as no debt.
