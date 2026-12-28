@@ -107,3 +107,22 @@ No risk-model experiment: replay stage (d) waits for January's Tiingo budget, 7 
 Audit question, 28 Dec 2026, daytime session from 12:32 (written before any result; not a new try). Are strategies 9, 23, 25 and 29 picking good companies, or only sitting in the industries that did well? Each year's lead over the average company is split in two: what the same money would have made on the average company of each holding's industry (industry), and what the holdings added to that (picking). Industries are the published Fama-French 12, used as they are. How it will be read, fixed now: over half the mean yearly lead from industry means the strategy is mainly an industry bet; under a quarter means industry doesn't explain it; in between is mixed. With only eight years, the yearly spread is given beside the mean. Known weakness: the SEC gives today's industry code, not the one on the decision date. It changes no recorded result, bar or pick, and the picks must come out the same as recorded, or the run doesn't count.
 
 Audit question 2, same session (written after the splits of 9, 23, 25 and 29 were seen, before 30's). 29's mean yearly lead came out as 72% industry. Its control, 30, made far less, and last night read that gap as proof that pay in shares picks the winners. How much of the gap between 29 and 30 is industry? Same split, same reading: over half from industry means the control mostly compared industries, so that reading must be withdrawn; under a quarter means it stands.
+Notes, 28 Dec 2026, daytime session from 12:32: No strategy tested, because every idea left on main is a tweak of an earlier one. Investing tries: 30. Strategy 23 (18.6%) is still the best so far. No risk-model experiment: replay stage (d) waits for January's Tiingo budget, 7 and 9 failed on 19 Dec, 8 was tested on 27 Dec, and 10 needs William.
+
+Lab setting built with tests on `feat/2026-12-28-lab-industry` (not merged, waits for William; it also holds everything on `feat/2026-12-27-lab-capital-fields`): `within_industry` ranks a company against its own industry, and `industry_cap` limits how many come from one industry. Both are off by default and then change nothing.
+
+Data trap found: `companies.sic` is filled for 12,969 of the 13,114 delisted companies and none of the 7,953 listed ones, so a blank means "survived". Nothing uses it today. No feature or strategy may use it as it stands; the new setting reads the SEC's bulk file for every company alike.
+
+Audit of strategies 9, 23, 25, 29 and 30 (runs 52297332808, 52297333221, 52297337030, 52297340651, 52299667621; not new tries, same picks and results). Question: is the lead over the average company good picking, or only the industries held? How it would be read was written on the lab branch before each run: over half industry is mainly an industry bet, under a quarter is not, between is mixed.
+
+| Strategy | Mean lead a year | From industry | From picking | Share from industry | Reading |
+|---|---|---|---|---|---|
+| 9 | 7.4 points | 0.9 | 6.5 (t = 1.9) | 12% | Not an industry bet |
+| 23 | 7.0 points | 1.7 | 5.3 (t = 1.7) | 24% | Not an industry bet, only just |
+| 25 | 5.7 points | 2.6 | 3.1 (t = 1.5) | 46% | Mixed |
+| 29 | 5.7 points | 4.1 | 1.6 (t = 0.3) | 72% | Mainly an industry bet |
+| 29 minus its control 30 | 10.0 points | 4.6 | 5.4 (t = 0.7) | 46% | Mixed |
+
+Correction to last night's note: 29 and 30 are not the strongest support for the idea that accounts understate companies whose value is people, software and research. 29 held 55% technology and 30 held 3%, and nearly all the picking gap between them came from one year, July 2019 to June 2020 (0.3 points a year without it, noticed afterwards). 23 keeps most of its lead inside its industries, so it remains the better evidence, but no picking figure here is significant on eight years. The industry code is today's, not the one on the decision date.
+
+The next new kind of idea, once William approves the lab branch: strategy 23's rule ranked within each industry, which would show whether it holds without leaning on technology and health.
