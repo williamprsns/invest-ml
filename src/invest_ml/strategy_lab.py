@@ -67,6 +67,12 @@ def uses(spec: dict, fields) -> bool:
     return bool(named & set(fields))
 
 
+def add_lab_fields(panel: pd.DataFrame, specs: list[dict]) -> pd.DataFrame:
+    """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them."""
+    panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
+    return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
+
+
 def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
     if spec["target"] == "formula":  # average percentile rank, a missing value ranks last
         g = cohort.groupby("industry") if spec["within_industry"] else cohort  # against its own industry, or everyone
@@ -319,6 +325,30 @@ def speed_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return out
 
 
+def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
+    """For the audit of the cover-date fix: what it fills, and whether the outcomes it fills agree with the real June
+    prices we hold as well as the outcomes we already had do. No strategy's picks or returns are looked at."""
+    k = ["cik", "as_of"]
+    m = old[[*k, "kind"]].merge(new[[*k, "kind", "ret", "div_ret"]], on=k, how="outer", suffixes=("_old", "_new"))
+    m = m[m["as_of"] >= FIRST_DECISION]
+    m = m.assign(year=m["as_of"].dt.year, listed=~m["cik"].isin(delisted)).merge(px_ret, on=["cik", "year"], how="left")
+    gap = (m["ret"] + m["div_ret"] - m["px_ret"]).abs()
+    was, now = m["kind_old"], m["kind_new"]
+    groups = {"had_before": (was == "float") & (now == "float"), "filled": (was == "missing") & (now == "float"),
+              "joined_the_test": was.isna() & (now == "float")}
+    out = {"years": [{"year": int(y), "missing_before": int((g["kind_old"] == "missing").sum()),
+                      "missing_after": int((g["kind_new"] == "missing").sum()),
+                      "listed_before": int((g["listed"] & (g["kind_old"] == "missing")).sum()),
+                      "listed_after": int((g["listed"] & (g["kind_new"] == "missing")).sum()),
+                      "joined": int(g["kind_old"].isna().sum()), "left": int(g["kind_new"].isna().sum())}
+                     for y, g in m.groupby("year")]}
+    for name, w in groups.items():
+        g = gap[w].dropna()
+        out[name] = {"rows": int(w.sum()), "with_price": len(g), "median_gap": round(float(g.median()), 4) if len(g) else None,
+                     "off_by_over_25pts": round(float((g > 0.25).mean()), 4) if len(g) else None}
+    return out
+
+
 def cover_dates(cik: int) -> list[list]:
     """For the audit: every public-value date a company's yearly reports state, to June 2021's report, and whether the
     same report gives a share count (without one the lab can't use it). Dates and forms only."""
@@ -374,6 +404,16 @@ def main() -> None:
         print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
                                            r["first"], r["last"]] for r in rows]))
         return
+    if stem == "cover-dates":  # branch strategy/cover-dates: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        old, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_dates=False)
+        new, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        print("DATES_CHECK " + json.dumps(dates_check(old, new, price_returns(june_prices(conn)), gone)), flush=True)
+        old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
+        for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
     if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested
         panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
@@ -391,9 +431,7 @@ def main() -> None:
         return
     spec = check_spec(json.load(open(sys.argv[1])))
     panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
-    panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
-    if uses(spec, form4.FIELDS):
-        panel = form4.add_fields(panel, *form4.fetch())
+    panel = add_lab_fields(panel, [spec])
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)

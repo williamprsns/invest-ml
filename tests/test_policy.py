@@ -153,9 +153,60 @@ def test_filing_speed_uses_only_reports_already_filed():
 
 def test_why_missing_agrees_with_outcome_and_reads_dates_only():
     p = pts([("2015-08-01", "2016-03-20", 9e8, 1e7), ("2016-07-30", "2017-03-20", 9e8, 1e7)])
-    assert policy.outcome(p, T, None, None)[2] == "missing" and policy.why_missing(p, T) == ("start", 32)
+    assert policy.outcome(p, T, None, None, 31)[2] == "missing" and policy.why_missing(p, T, 31) == ("start", 32)
     q = pts([("2015-06-30", "2016-02-20", 9e8, 1e7), ("2016-08-02", "2017-03-20", 9e8, 1e7)])
-    assert policy.outcome(q, T, None, None)[2] == "missing" and policy.why_missing(q, T) == ("end", 33)
-    assert policy.why_missing(q.assign(value_per_share=np.nan, float_usd=np.nan), T) == ("end", 33)
+    assert policy.outcome(q, T, None, None, 31)[2] == "missing" and policy.why_missing(q, T, 31) == ("end", 33)
+    assert policy.why_missing(q.assign(value_per_share=np.nan, float_usd=np.nan), T, 31) == ("end", 33)
     far = pts([("2020-06-30", "2021-02-20", 9e8, 1e7), ("2022-06-30", "2023-02-20", 9e8, 1e7)])
     assert policy.why_missing(far, pd.Timestamp("2020-06-30")) == ("end", -365)  # a later cover is never looked at
+
+
+def covers(rows):
+    """rows: accession, date the cover states, filed, public value, the year end the report covers."""
+    usd, sh, assets = [], [], []
+    for a, end, filed, val, ye in rows:
+        usd.append({"accn": a, "end": end, "filed": filed, "val": val, "form": "10-K"})
+        sh.append({"accn": a, "end": filed, "val": 100.0})
+        assets += [{"accn": a, "end": e, "filed": filed, "val": 1.0, "form": "10-K"} for e in (f"{int(ye[:4]) - 1}{ye[4:]}", ye)]
+    return {"cik": 1, "facts": {"dei": {"EntityPublicFloat": {"units": {"USD": usd}},
+                                        "EntityCommonStockSharesOutstanding": {"units": {"shares": sh}}},
+                                "us-gaap": {"Assets": {"units": {"USD": assets}}}}}
+
+
+GOOD = [("a", "2012-06-30", "2013-02-10", 900.0, "2012-12-31"), ("b", "2013-06-30", "2014-02-10", 1000.0, "2013-12-31")]
+
+
+def when(rows):
+    return [(str(r["float_date"]), r["float_usd"], r["moved"]) for r in policy.parse_covers(covers(rows))]
+
+
+def test_covers_with_the_year_end_or_last_years_date_go_back_to_june():
+    right = [("2012-06-30", 900.0, False), ("2013-06-30", 1000.0, False)]
+    assert when(GOOD) == right  # nothing to put right
+    year_end = [*GOOD, ("c", "2014-12-31", "2015-02-12", 1100.0, "2014-12-31")]  # like Boeing
+    left_in = [*GOOD, ("c", "2013-06-30", "2015-02-25", 1100.0, "2014-12-31")]  # like Truist
+    assert when(year_end) == when(left_in) == [*right, ("2014-06-30", 1100.0, True)]
+    same = [*GOOD, ("c", "2013-06-30", "2015-02-25", 1000.0, "2014-12-31")]  # last year's value too: nothing new to use
+    assert when(same) == right
+    first = [("a", "2012-12-31", "2013-02-10", 900.0, "2012-12-31")]  # just listed: the year end may be right
+    assert when(first) == [("2012-12-31", 900.0, False)]
+    odd = [*GOOD, ("c", "2014-09-30", "2015-02-12", 1100.0, "2014-12-31")]  # neither slip: left as stated
+    assert when(odd)[-1] == ("2014-09-30", 1100.0, False)
+
+
+def test_put_right_covers_use_only_what_their_own_report_says():
+    slip = [*GOOD, ("c", "2014-12-31", "2015-02-12", 1100.0, "2014-12-31")]
+    later = [*slip, ("d", "2014-06-30", "2015-09-01", 5000.0, "2014-12-31"), ("e", "2015-06-30", "2016-02-12", 1.0, "2015-12-31")]
+    known = pd.Timestamp("2015-06-30").date()
+    a, b = ([r for r in policy.parse_covers(covers(x)) if r["filed_on"] <= known] for x in (slip, later))
+    assert a == b and a[-1]["float_usd"] == 1100.0
+
+
+def test_a_shop_whose_quarter_ends_in_august_keeps_its_outcome():
+    p = pts([("2013-08-03", "2014-03-14", 4e8, 1e7), ("2014-08-02", "2015-03-13", 5e8, 1e7)])
+    t = pd.Timestamp("2013-06-30")
+    assert policy.outcome(p, t, None, None)[::2] == (pytest.approx(0.25), "float")
+    assert policy.outcome(p, t, None, None, policy.OLD_WINDOW)[2] == "missing"
+    two = pts([("2013-05-20", "2013-09-01", 1e8, 1e7),
+               ("2013-07-05", "2014-03-14", 4e8, 1e7), ("2014-07-01", "2015-03-13", 5e8, 1e7)])
+    assert policy.outcome(two, t, None, None)[0] == pytest.approx(0.25)  # the closest one, not the first

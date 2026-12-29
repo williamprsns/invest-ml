@@ -20,6 +20,7 @@ from .sources import sec
 N_GROWTH, N_DIVIDEND, COST = 24, 16, 0.003
 SAFE_ETF_FEE = 0.001
 MIN_FLOAT, CAP = 300e6, 3.0
+WINDOW, OLD_WINDOW = 45, 31  # days from the end of June a cover value may be; 31 up to strategy 38
 SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50]
 FEATS = ["rev_growth", "rev_growth_change", "op_margin", "op_margin_change", "op_margin_ex_sbc",
          "fcf_to_net_income", "roic", "net_debt_to_op", "share_growth", "sbc_to_rev", "years_of_history",
@@ -40,6 +41,58 @@ def parse_dividends(facts: dict) -> list[dict]:
             if end not in best or (tag == best[end]["tag"] and filed < best[end]["filed_on"]):
                 best[end] = {"period_end": end, "filed_on": filed, "div": abs(float(p["val"])), "tag": tag}
     return list(best.values())
+
+
+def parse_covers(facts: dict) -> list[dict]:
+    """sec.parse_float_per_share with misdated covers put right. For the lab only: the risk model's labels keep theirs.
+
+    The SEC asks for the public value on the last business day of the company's second quarter, so it belongs six months
+    before the year end the same report covers. Two filing slips are undone: the year end typed instead (Boeing's report
+    of February 2015 says 31 December 2014), and last year's date left in. Nothing else moves. Left alone: a first report,
+    because a company that had just listed may rightly use its year end; a repeated date that also repeats last year's
+    value; and any year for which an earlier report gives the right date. Uses only what each report itself says."""
+    gaap, dei = facts.get("facts", {}).get("us-gaap", {}), facts.get("facts", {}).get("dei", {})
+    year_end: dict[str, pd.Timestamp] = {}
+    for tag in ("Assets", "StockholdersEquity", "LiabilitiesAndStockholdersEquity"):
+        for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and p.get("end", "") <= p.get("filed", ""):
+                year_end[p["accn"]] = max(pd.Timestamp(p["end"]), year_end.get(p["accn"], pd.Timestamp.min))
+    counts: dict[str, dict[str, float]] = {}
+    for p in dei.get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", []):
+        if float(p.get("val") or 0) > 0:
+            by = counts.setdefault(str(p["accn"]), {})
+            by[p["end"]] = by.get(p["end"], 0.0) + float(p["val"])
+    out = {r["float_date"]: {**r, "moved": False} for r in sec.parse_float_per_share(facts)}
+    first = min((r["filed_on"] for r in out.values()), default=None)
+    near = pd.Timedelta(days=45)
+    raw = [p for p in dei.get("EntityPublicFloat", {}).get("units", {}).get("USD", [])
+           if str(p.get("form", "")).startswith("10-K") and p.get("accn") in counts and p.get("accn") in year_end]
+    for p in sorted(raw, key=lambda p: (p["filed"], p["accn"])):
+        end, filed, val = pd.Timestamp(p["end"]), pd.Timestamp(p["filed"]), float(p["val"])
+        due = year_end[p["accn"]] - pd.DateOffset(months=6)
+        if val <= 0 or filed.date() <= first or abs(end - due) <= near:
+            continue
+        typed_year_end, left_in = abs(end - year_end[p["accn"]]) <= near, abs(end - (due - pd.DateOffset(years=1))) <= near
+        was = out.get(end.date())
+        if not (typed_year_end or left_in) or (left_in and was is not None and was["float_usd"] == val):
+            continue
+        if was is not None and was["filed_on"] == filed.date():
+            del out[end.date()]  # this report's own row, under the wrong date
+        same = [d for d in out if abs(pd.Timestamp(d) - due) <= near]
+        if any(out[d]["filed_on"] <= filed.date() for d in same):
+            continue
+        for d in same:  # filed later, so on this day nobody could know it: the first report wins, as everywhere else
+            del out[d]
+        shares = counts[p["accn"]][max(counts[p["accn"]])]
+        out[due.date()] = {"cik": int(facts["cik"]), "float_date": due.date(), "float_usd": val, "shares": shares,
+                           "value_per_share": val / shares, "filed_on": filed.date(), "moved": True}
+    return [out[k] for k in sorted(out)]
+
+
+def nearest(points: pd.DataFrame, d: pd.Timestamp, days: int) -> pd.DataFrame:
+    """The cover value closest to d, if one is within so many days. Empty if not."""
+    off = (points["float_date"] - d).abs()
+    return points.loc[off[off <= pd.Timedelta(days=days)].sort_values(kind="stable").index[:1]]
 
 
 def unit_factor(a, b) -> float | None:
@@ -64,15 +117,17 @@ def per_share_return(a, b) -> float | None:
     return k * b["value_per_share"] / a["value_per_share"] - 1
 
 
-def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress):
-    """(return, known_on, kind) for the year starting at the float date nearest decision date t."""
+def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress, days: int = WINDOW):
+    """(return, known_on, kind) for the year starting at the float date nearest decision date t.
+
+    days: how far from June a cover value may be. Shops with a January year end state theirs up to 4 August, so 31 days
+    lost them in the years their quarter ended in August."""
     end = t + pd.DateOffset(months=12)
     if delisted_on is not None and t < delisted_on <= end:
         known = delisted_on + pd.Timedelta(days=30)
         kind = "distress" if distress is True else "acquired" if distress is False else "unclear"
         return {"distress": -1.0, "acquired": 0.0, "unclear": -0.3}[kind], known, kind
-    near = points[(points["float_date"] - t).abs() <= pd.Timedelta(days=31)]
-    nxt = points[(points["float_date"] - end).abs() <= pd.Timedelta(days=31)]
+    near, nxt = nearest(points, t, days), nearest(points, end, days)
     if near.empty or nxt.empty:
         return -0.3, end + pd.Timedelta(days=365), "missing"
     a, b = near.iloc[0], nxt.iloc[0]
@@ -82,10 +137,10 @@ def outcome(points: pd.DataFrame, t: pd.Timestamp, delisted_on, distress):
     return float(min(ret, CAP)), b["filed_on"], "float"
 
 
-def start_value(points: pd.DataFrame, t: pd.Timestamp) -> float:
+def start_value(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> float:
     """Public value per share at the float date outcome() measures from. For showing trades only, never a feature:
     it is filed after t."""
-    near = points[(points["float_date"] - t).abs() <= pd.Timedelta(days=31)]
+    near = nearest(points, t, days)
     return float("nan") if near.empty else float(near.iloc[0]["value_per_share"])
 
 
@@ -163,19 +218,20 @@ def filing_speed(known: pd.DataFrame, t: pd.Timestamp) -> dict:
     return out
 
 
-def why_missing(points: pd.DataFrame, t: pd.Timestamp) -> tuple[str, int]:
+def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
     Dates only, never a value or a return, and no cover dated after August 2021 is looked at."""
     dated = points.loc[points["float_date"] <= pd.Timestamp("2021-08-31"), "float_date"]
     for label, d in (("start", t), ("end", t + pd.DateOffset(months=12))):
         off = (dated - d).dt.days
-        if off.empty or off.abs().min() > 31:
+        if off.empty or off.abs().min() > days:
             return label, int(off.loc[off.abs().idxmin()]) if len(off) else 9999
     return "units", 0
 
 
-def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True) -> list[dict]:
+def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
+                days: int = WINDOW) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -192,15 +248,15 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
         fcf = float(r["cfo"]) - (0.0 if pd.isna(r["capex"]) else float(r["capex"]))
         dk = divs[(divs["filed_on"] <= t) & (divs["period_end"] > t - pd.DateOffset(months=20))]
         div = float(dk.sort_values("period_end").iloc[-1]["div"]) if not dk.empty else 0.0
-        ret, known_on, kind = outcome(points, t, delisted_on, distress)
+        ret, known_on, kind = outcome(points, t, delisted_on, distress, days)
         fut = divs[(divs["period_end"] > t) & (divs["period_end"] <= t + pd.DateOffset(months=12))]
         paid = float(fut.iloc[0]["div"]) if not fut.empty else 0.0
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
-                     **filing_speed(public, t), "why_missing": why_missing(points, t) if kind == "missing" else None,
+                     **filing_speed(public, t), "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
-                     "start_value": start_value(points, t)})
+                     "start_value": start_value(points, t, days)})
     return rows
 
 
@@ -310,11 +366,13 @@ def compare_accounts(conn) -> pd.DataFrame:
     return d.groupby("field")[["blank_old", "blank_new", "changed"]].mean().assign(n=d.groupby("field").size()).reset_index()
 
 
-def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False, fix_units: bool = True):
+def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False, fix_units: bool = True,
+         fix_dates: bool = True):
     """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
 
     reparse reads each company's accounts from the SEC file with today's parser instead of the database, for the audit
-    of a parser change. fix_units=False keeps company sizes as misfiled, as every result up to strategy 30 had them."""
+    of a parser change. fix_units=False keeps company sizes as misfiled, as every result up to strategy 30 had them.
+    fix_dates=False keeps cover dates as misfiled and the 31-day window, as every result up to strategy 38 had them."""
     import requests
 
     fund = dataset._read(conn, f"select * from {config.SCHEMA}.fundamentals")
@@ -342,7 +400,7 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
                 continue
             facts = json.loads(zf.read(nm))
             try:
-                pts = pd.DataFrame(sec.parse_float_per_share(facts))
+                pts = pd.DataFrame(parse_covers(facts) if fix_dates else sec.parse_float_per_share(facts))
             except (KeyError, ValueError):
                 continue
             if pts.empty:
@@ -354,13 +412,17 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
                 f = fund_frame(parsed)
             for c in ("float_date", "filed_on"):
                 pts[c] = pd.to_datetime(pts[c])
+            if last_decision is not None:  # the wider window must not reach further into the locked years than before
+                pts = pts[pts["float_date"] <= last_decision + pd.offsets.MonthEnd(13)]
+                if pts.empty:
+                    continue
             divs = pd.DataFrame(parse_dividends(facts), columns=["period_end", "filed_on", "div", "tag"])
             for c in ("period_end", "filed_on"):
                 divs[c] = pd.to_datetime(divs[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units)
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, WINDOW if fix_dates else OLD_WINDOW)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

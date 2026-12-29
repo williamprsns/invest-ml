@@ -159,3 +159,16 @@ def test_missing_outcomes_counts_reasons_for_listed_companies_only():
     assert y["years"] == [{"year": 2013, "companies": 4, "missing": 3, "still_listed": 2,
                            "listed_reasons": {"end no_cover": 1, "start just_outside": 1}}]
     assert y["largest_listed"][0] == [2013, 1, "Big", "start", 33]
+
+
+def test_dates_check_compares_filled_outcomes_with_prices_and_never_counts_strategies():
+    def f(kinds, rets):
+        return pd.DataFrame({"cik": range(len(kinds)), "as_of": lab.FIRST_DECISION, "kind": kinds, "ret": rets, "div_ret": 0.0})
+    old = f(["float", "missing", "missing"], [0.1, -0.3, -0.3])
+    new = f(["float", "float", "missing", "float"], [0.1, 0.5, -0.3, 0.0])
+    px = pd.DataFrame({"cik": [0, 1], "year": 2013, "px_ret": [0.1, 0.1]})
+    d = lab.dates_check(old, new, px, {2})
+    assert d["years"] == [{"year": 2013, "missing_before": 2, "missing_after": 1, "listed_before": 1, "listed_after": 0,
+                           "joined": 1, "left": 0}]
+    assert d["filled"] == {"rows": 1, "with_price": 1, "median_gap": 0.4, "off_by_over_25pts": 1.0}
+    assert d["had_before"]["median_gap"] == 0 and d["joined_the_test"]["with_price"] == 0
