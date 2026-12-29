@@ -22,12 +22,12 @@ William approved the data fix on 28 Dec 2026: accounts dated by their own report
 
 ## Next ideas (29 Dec 2026)
 
-Tried on the night of 29 Dec: 31 to 36 (29's rule within industries, directors buying, holding longer, gross profit on capital, slow capital growth, gross profit within industries). Take these first, one at a time:
+Tried on 29 Dec: 31 to 36 at night (29's rule within industries, directors buying, holding longer, gross profit on capital, slow capital growth, gross profit within industries), 37 and 38 by day (shares that never had a bad year, good companies whose shares had fallen). Take these first, one at a time:
 
-1. Before more ideas that lean on retailers: answer why outcomes are missing for listed companies such as Boeing and Nordstrom (see `docs/EXPERIMENTS.md`, 29 Dec). A fix needs William's say-so.
-2. Companies that report fastest after their year ends. It needs a new lab setting (days from year end to filing, public on the filing day) with a test, on a branch; `months_since_filing` mixes year-end month with speed.
-3. If William agrees, a forward paper portfolio of strategy 31, the first full pass, with its doubts stated.
-4. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas.
+1. If William agrees, merge `feat/2026-12-29-lab-cover-dates` (fix for missing outcomes, plus figures on how promptly a company files), then replay every strategy with a `trades/<date>` branch and check it matches the "Fixed" column of the table in that branch's `docs/EXPERIMENTS.md`. Not new tries.
+2. Only after that merge: good companies that filed their yearly accounts earlier than their own habit (`days_to_file_change` lowest, above-average return on capital, spare cash). Companies tend to publish good news early and bad news late. Yardstick strategy 15. A file that uses the figure would break main's tests before the merge, so don't write it down on main until then.
+3. If William agrees, a forward paper portfolio of strategy 31, the only full pass, with its doubts stated.
+4. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
 
 ## What a strategy may use
 
