@@ -23,7 +23,7 @@ FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-0
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
-          "days_to_file_change", *form4.FIELDS}
+          "days_to_file_change", "research_to_value", "research_to_rev", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -325,6 +325,34 @@ def speed_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return out
 
 
+def research_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is what companies say they spend on research fit for a strategy? Counts only, no returns.
+
+    gap_same_industry compares, inside each industry, how often companies that later left the market and those still
+    listed state a figure, weighted by the industry's size: a wide gap would give survivors away. kept is how many of
+    last June's companies with a figure still have one. like_share_pay is the rank correlation with pay in shares."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["research_to_value"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        by = g.groupby(["industry", "left"])["has"].agg(["mean", "size"]).unstack()
+        both = by.dropna()
+        w = both["size"].sum(axis=1)
+        gap = float(((both[("mean", False)] - both[("mean", True)]) * w).sum() / w.sum()) if len(both) else np.nan
+        some, still = g[g["research_to_value"] > 0], g[g["cik"].isin(prev)]
+        rows.append({"year": int(y), "companies": len(g), "stated": round(float(g["has"].mean()), 3),
+                     "stated_listed": round(float(g.loc[~g["left"], "has"].mean()), 3),
+                     "stated_left": round(float(g.loc[g["left"], "has"].mean()), 3), "gap_same_industry": round(gap, 3),
+                     "spends_and_spare_cash": int((some["fcf"] > 0).sum()),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "over_whole_value": int((g["research_to_value"] > 1).sum()),
+                     **{k: round(float(some["research_to_value"].corr(some[f], method="spearman")), 2) for k, f in
+                        (("like_share_pay", "sbc_to_rev"), ("like_size", "log_float"), ("like_profit", "earnings_yield"))},
+                     "industries": some["industry"].value_counts(normalize=True).round(2).head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
     """For the audit of the cover-date fix: what it fills, and whether the outcomes it fills agree with the real June
     prices we hold as well as the outcomes we already had do. No strategy's picks or returns are looked at."""
@@ -422,6 +450,12 @@ def main() -> None:
         print("SPEED_CHECK " + json.dumps(speed_check(panel, gone)))
         for cik in dict.fromkeys(r[1] for r in found["largest_listed"][:40]):
             print("COVER_DATES " + json.dumps([cik, cover_dates(cik)]))
+        return
+    if stem == "research-check":  # branch strategy/research-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        for row in research_check(add_lab_fields(panel, []), gone):
+            print("RESEARCH_CHECK " + json.dumps(row))
         return
     if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)

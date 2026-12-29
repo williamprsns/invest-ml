@@ -98,6 +98,26 @@ def nearest(points: pd.DataFrame, d: pd.Timestamp, days: int) -> pd.DataFrame:
     return points.loc[(ok if days == OLD_WINDOW else ok.sort_values(kind="stable")).index[:1]]
 
 
+RESEARCH_TAGS = ("ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
+                 "ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost")
+
+
+def parse_research(facts: dict) -> list[dict]:
+    """What a company spent on research each year, as first filed in a 10-K. For the lab only, never the risk model.
+
+    Tags in order of preference among those filed within 90 days of the first, so a tag a later report introduces
+    never replaces the figure the year's own report gave."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    best: dict = {}
+    points = [sec._annual_points(gaap.get(tag, {}).get("units", {}), False) for tag in RESEARCH_TAGS]
+    first = {end: min(p[end][1] for p in points if end in p) for p in points for end in p}
+    for p in points:
+        for end, (val, filed) in p.items():
+            if end not in best and filed <= first[end] + sec.REPORT_WINDOW and val >= 0:
+                best[end] = {"period_end": end, "filed_on": filed, "research": val}
+    return [best[k] for k in sorted(best)]
+
+
 def unit_factor(a, b) -> float | None:
     """1 normally. A yearly change of over 50 times means one cover was in thousands or millions:
     the power of 1,000 that undoes it, or None if no such power explains it."""
@@ -221,6 +241,25 @@ def filing_speed(known: pd.DataFrame, t: pd.Timestamp) -> dict:
     return out
 
 
+def research_fields(research: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp, value: float) -> dict:
+    """Two lab-only figures on research spending: over the company's public value, and over its sales.
+
+    last: the newest yearly accounts public at t. Only the figure for that same year counts, and only if it was filed
+    by t. A company that states none is blank, not zero, because many that do research never say how much. No model
+    sees either."""
+    out = {"research_to_value": np.nan, "research_to_rev": np.nan}
+    if research is None or research.empty:
+        return out
+    d = research[(research["filed_on"] <= t) & (research["period_end"] == pd.Timestamp(last["period_end"]))]
+    if d.empty:
+        return out
+    spent = float(d.iloc[0]["research"])
+    out["research_to_value"] = spent / value
+    if pd.notna(last["revenue"]) and last["revenue"] > 0:
+        out["research_to_rev"] = spent / float(last["revenue"])
+    return out
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -234,7 +273,7 @@ def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tu
 
 
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
-                days: int = WINDOW) -> list[dict]:
+                days: int = WINDOW, research: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -257,7 +296,8 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
-                     **filing_speed(public, t), "why_missing": why_missing(points, t, days) if kind == "missing" else None,
+                     **filing_speed(public, t), **research_fields(research, r, t, fl),
+                     "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
     return rows
@@ -422,10 +462,13 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             divs = pd.DataFrame(parse_dividends(facts), columns=["period_end", "filed_on", "div", "tag"])
             for c in ("period_end", "filed_on"):
                 divs[c] = pd.to_datetime(divs[c])
+            spent = pd.DataFrame(parse_research(facts), columns=["period_end", "filed_on", "research"])
+            for c in ("period_end", "filed_on"):
+                spent[c] = pd.to_datetime(spent[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, WINDOW if fix_dates else OLD_WINDOW)
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, WINDOW if fix_dates else OLD_WINDOW, spent)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

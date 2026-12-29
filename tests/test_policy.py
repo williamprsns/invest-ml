@@ -214,3 +214,40 @@ def test_a_shop_whose_quarter_ends_in_august_keeps_its_outcome():
                                                           for r in two.iloc[1:].itertuples()]])
     assert policy.outcome(early, t, None, None, policy.OLD_WINDOW)[0] == pytest.approx(3.0)  # the first, as it was recorded
     assert policy.outcome(early, t, None, None)[0] == pytest.approx(0.25)
+
+
+def spending(rows):
+    """rows: tag, year end, filed, dollars."""
+    out = {}
+    for tag, end, filed, val in rows:
+        start = (pd.Timestamp(end) - pd.Timedelta(days=364)).date().isoformat()
+        point = {"start": start, "end": end, "filed": filed, "val": val, "form": "10-K"}
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(point)
+    d = pd.DataFrame(policy.parse_research({"facts": {"us-gaap": out}}), columns=["period_end", "filed_on", "research"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_research_keeps_the_figure_its_own_report_gave():
+    main, other, _ = policy.RESEARCH_TAGS
+    d = spending([(other, "2014-12-31", "2015-02-20", 30.0), (other, "2014-12-31", "2016-02-20", 99.0),
+                  (main, "2014-12-31", "2016-02-20", 40.0)])  # restated and re-tagged a year later
+    assert d["research"].tolist() == [30.0] and str(d["filed_on"].iloc[0].date()) == "2015-02-20"
+    same_day = spending([(other, "2014-12-31", "2015-02-20", 30.0), (main, "2014-12-31", "2015-02-20", 40.0)])
+    assert same_day["research"].tolist() == [40.0]
+
+
+def test_research_figures_use_only_what_was_filed_by_the_decision_date():
+    main = policy.RESEARCH_TAGS[0]
+    p = pts([("2014-06-30", "2015-02-20", 1e9, 1e7), ("2015-06-30", "2016-02-20", 1.1e9, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past, own = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)], (main, "2014-12-31", "2015-02-20", 25.0)
+
+    def row(accounts, spent):
+        return policy.cohort_rows(1, p, none, yearly(accounts), [T], None, None, research=spending(spent))[0]
+
+    for r in (row(past, [own]), row(past + [(2015, 1.0, 1.0, 1.0)], [own, (main, "2015-12-31", "2016-02-20", 999.0)])):
+        assert r["research_to_value"] == pytest.approx(25.0 / 1e9) and r["research_to_rev"] == pytest.approx(0.25)
+    for spent in ([(main, "2014-12-31", "2016-02-20", 25.0)], [(main, "2013-12-31", "2014-02-20", 25.0)], []):
+        assert np.isnan(row(past, spent)["research_to_value"])  # filed too late, an older year, or never stated
+    assert not {"research_to_value", "research_to_rev"} & set(policy.FEATS)

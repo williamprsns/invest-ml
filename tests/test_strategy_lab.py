@@ -172,3 +172,13 @@ def test_dates_check_compares_filled_outcomes_with_prices_and_never_counts_strat
                            "joined": 1, "left": 0}]
     assert d["filled"] == {"rows": 1, "with_price": 1, "median_gap": 0.4, "off_by_over_25pts": 1.0}
     assert d["had_before"]["median_gap"] == 0 and d["joined_the_test"]["with_price"] == 0
+
+
+def test_research_check_counts_who_states_a_figure_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech" if c < 20 else "Shops",
+             "research_to_value": c / 100 if c < 20 and not (c == 0 and y == 2014) else np.nan, "fcf": 1.0 if c % 2 else -1.0,
+             "sbc_to_rev": float(c), "log_float": 9.0 + c, "earnings_yield": -float(c)} for y in (2013, 2014) for c in range(40)]
+    a, b = lab.research_check(pd.DataFrame(rows), {1, 2, 30})  # no ret column at all
+    assert a["stated"] == 0.5 and a["gap_same_industry"] == 0 and a["kept"] is None and b["kept"] == 0.95
+    assert a["spends_and_spare_cash"] == 10 and a["like_share_pay"] == 1 and a["like_profit"] == -1
+    assert b["gap_same_industry"] < 0  # the only one that stopped stating it is still listed
