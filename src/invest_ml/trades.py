@@ -177,6 +177,7 @@ def replay() -> None:
     conn.read_only = True
     panel, tb, comp, _, _ = policy.load(conn, strategy_lab.LAST_DECISION)
     prices = june_prices(conn)
+    print("ACCOUNTS_AGE " + json.dumps(strategy_lab.accounts_age(panel)))
     for t in early(panel, comp, prices):
         show(t)
     for f in sorted(glob.glob("strategies/0*.json")):
