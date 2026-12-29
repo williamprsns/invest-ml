@@ -191,3 +191,23 @@ def test_paid_ahead_check_counts_who_states_a_figure_and_never_reads_a_return():
     a, b = lab.paid_ahead_check(pd.DataFrame(rows), {1, 2, 30})  # no ret column at all
     assert a["stated"] == 0.5 and a["gap_same_industry"] == 0 and a["kept"] is None and b["kept"] == 0.95
     assert a["rising_and_spare_cash"] == 5 and a["up"] == 0.5 and a["like_share_pay"] == 1 and a["like_sales_growth"] == -1
+
+
+def test_stated_gap_is_taken_inside_each_group():
+    g = pd.DataFrame({"kind": ["a"] * 4 + ["b"] * 4, "left": [False, False, True, True] * 2,
+                      "has": [True, True, True, True, True, False, False, False]})
+    assert lab.stated_gap(g, "kind")[0] == 0.25  # none in a, a half in b, equal sizes
+
+
+def test_why_lost_names_the_reason_from_reports_already_filed():
+    def facts(*rows):
+        out = {}
+        for tag, end, filed in rows:
+            point = {"end": end, "filed": filed, "val": 1, "form": "10-K"}
+            out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(point)
+        return {"facts": {"us-gaap": out}}
+    end, by, read = pd.Timestamp("2018-12-31"), pd.Timestamp("2019-06-30"), "ContractWithCustomerLiabilityCurrent"
+    assert lab.why_lost(facts((read, "2018-12-31", "2019-02-20")), end, by)[0] == "no_year_before"
+    assert lab.why_lost(facts(("DeferredRevenue", "2018-12-31", "2019-02-20")), end, by) == ("other_tag", ["DeferredRevenue"])
+    late = facts((read, "2018-12-31", "2020-02-20"), (read, "2017-12-31", "2018-02-20"))
+    assert lab.why_lost(late, end, by) == ("nothing", [])

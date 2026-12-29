@@ -8,14 +8,16 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
+from collections import Counter
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import form4, sec_industry
+from .sources import form4, sec, sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
@@ -380,6 +382,36 @@ def paid_ahead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def stated_gap(g: pd.DataFrame, by: str) -> list[float]:
+    """For the audit, counts only: how much more often still-listed companies state a figure than those that left, inside
+    each group of column by, weighted by the group's size, with its standard error in points of a share."""
+    c = g.groupby([by, "left"])["has"].agg(["mean", "size"]).unstack().dropna()
+    w = c["size"].sum(axis=1) / c["size"].to_numpy().sum()
+    gap = ((c[("mean", False)] - c[("mean", True)]) * w).sum()
+    var = sum(c[("mean", k)] * (1 - c[("mean", k)]) / c[("size", k)] for k in (False, True))
+    return [round(float(gap), 3), round(float((var * w**2).sum() ** 0.5), 3)]
+
+
+def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str, list[str]]:
+    """For the audit, tags only: what became of a figure on money paid in advance in the report on year_end, filed by by.
+
+    no_year_before: a tag the lab reads holds this year end, but not the one before. other_tag: only a tag the lab does
+    not read holds it. nothing: no such tag at all."""
+    found: dict[str, set[bool]] = {}
+    for tag, node in facts.get("facts", {}).get("us-gaap", {}).items():
+        if not re.match(r"ContractWithCustomerLiab|Deferred(Revenue|Income)|Customer(Advances|Deposits)", tag):
+            continue
+        for p in node.get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and "start" not in p and pd.Timestamp(p["filed"]) <= by:
+                off = (year_end - pd.Timestamp(p["end"])).days
+                if off == 0 or 350 <= off <= 380 and pd.Timestamp(p["filed"]) > year_end:
+                    found.setdefault(tag, set()).add(off == 0)
+    now = sorted(t for t, ends in found.items() if True in ends)
+    if any(t in policy.PAID_AHEAD_TAGS for t in now):
+        return "no_year_before", now
+    return ("other_tag" if now else "nothing"), now
+
+
 def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
     """For the audit of the cover-date fix: what it fills, and whether the outcomes it fills agree with the real June
     prices we hold as well as the outcomes we already had do. No strategy's picks or returns are looked at."""
@@ -489,6 +521,25 @@ def main() -> None:
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
         for row in paid_ahead_check(add_lab_fields(panel, []), gone):
             print("PAID_AHEAD_CHECK " + json.dumps(row))
+        return
+    if stem == "paid-ahead-why":  # branch strategy/paid-ahead-why: counts and tag names only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        d = panel[panel["as_of"] >= FIRST_DECISION]
+        code = d["cik"].map(sec_industry.load(d["cik"].unique(), codes=True))
+        d = d.assign(year=d["as_of"].dt.year, left=d["cik"].isin(gone), has=d["paid_ahead_rise"].notna(),
+                     broad=code.map(sec_industry.group), sic2=code.str.zfill(4).str[:2], sic3=code.str.zfill(4).str[:3])
+        for y, g in d.groupby("year"):
+            print("STATED_GAP " + json.dumps({"year": int(y), **{k: stated_gap(g, k) for k in ("broad", "sic2", "sic3")}}))
+        for y in (2018, 2019, 2020):
+            was = set(d.loc[(d["year"] == y - 1) & d["has"], "cik"])
+            lost = d[(d["year"] == y) & d["cik"].isin(was) & ~d["has"]]
+            fund = dataset._read(conn, f"select cik, period_end, filed_on from {config.SCHEMA}.fundamentals "
+                                       f"where filed_on <= '{y}-06-30'").sort_values("period_end").groupby("cik").last()
+            why = [why_lost(sec.fetch_company_facts(int(c)), pd.Timestamp(fund.loc[c, "period_end"]), pd.Timestamp(y, 6, 30))
+                   for c in lost["cik"]]
+            print("WHY_LOST " + json.dumps({"year": y, "lost": len(why), "why": dict(Counter(w for w, _ in why)),
+                                            "tags": Counter(t for w, ts in why if w == "other_tag" for t in ts).most_common(12)}))
         return
     if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
