@@ -1,0 +1,337 @@
+{
+ "n": 37,
+ "name": "Shares that never had a bad year",
+ "verdict": "fail",
+ "rate": 13.6,
+ "spy": 15.2,
+ "average_company": 11.3,
+ "companies_only": 13.6,
+ "worst": -13.3,
+ "best": 58.8,
+ "years_ahead": 3,
+ "beat_random": 0.8417,
+ "luck_bar": 0.9986,
+ "tries": 37,
+ "bar": {
+  "beats the S&P 500": false,
+  "beats the average company": true,
+  "ahead of the S&P 500 in 5 of 8 years": false,
+  "no year worse than -10%": false,
+  "too good to be luck, given every try so far": false
+ },
+ "years": [
+  {
+   "year": 2013,
+   "total": 0.14488647333874874,
+   "companies": 0.14488647333874874,
+   "spy": 0.244,
+   "average_company": 0.21961557212223648,
+   "names": 30,
+   "traded": 1.0,
+   "universe": 1558,
+   "trained_on": 1286,
+   "missing": 6,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2014,
+   "total": 0.0030235126063228625,
+   "companies": 0.0030235126063228625,
+   "spy": 0.072,
+   "average_company": 0.03726964612616048,
+   "names": 30,
+   "traded": 2.0,
+   "universe": 1615,
+   "trained_on": 2853,
+   "missing": 4,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2015,
+   "total": -0.13326496413593486,
+   "companies": -0.13326496413593486,
+   "spy": 0.04,
+   "average_company": -0.06550748396706503,
+   "names": 30,
+   "traded": 1.547473861453138,
+   "universe": 1777,
+   "trained_on": 4408,
+   "missing": 2,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2016,
+   "total": 0.3331532387684713,
+   "companies": 0.3331532387684713,
+   "spy": 0.178,
+   "average_company": 0.19774421114706336,
+   "names": 30,
+   "traded": 1.4821884474508311,
+   "universe": 1787,
+   "trained_on": 6049,
+   "missing": 1,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2017,
+   "total": 0.2598355549581889,
+   "companies": 0.2598355549581889,
+   "spy": 0.143,
+   "average_company": 0.14115803017223952,
+   "names": 30,
+   "traded": 1.6162763924013828,
+   "universe": 1694,
+   "trained_on": 7841,
+   "missing": 2,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2018,
+   "total": 0.036213757663839226,
+   "companies": 0.036213757663839226,
+   "spy": 0.101,
+   "average_company": -0.019062476620517178,
+   "names": 30,
+   "traded": 1.4356379191411701,
+   "universe": 1792,
+   "trained_on": 9593,
+   "missing": 3,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2019,
+   "total": 0.0065639756176989195,
+   "companies": 0.0065639756176989195,
+   "spy": 0.073,
+   "average_company": -0.068463281594651,
+   "names": 30,
+   "traded": 1.1405128880734234,
+   "universe": 1817,
+   "trained_on": 11317,
+   "missing": 2,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2020,
+   "total": 0.5877055008110919,
+   "companies": 0.5877055008110919,
+   "spy": 0.409,
+   "average_company": 0.5957855517837192,
+   "names": 30,
+   "traded": 1.4093928054059512,
+   "universe": 1759,
+   "trained_on": 13089,
+   "missing": 2,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  }
+ ],
+ "concentration": {
+  "rate_without_best_3_each_year": 5.4,
+  "best_3_each_year": [
+   {
+    "year": 2013,
+    "cik": 899866,
+    "w": 0.0333,
+    "full": 0.6851,
+    "kind": "float",
+    "name": "ALEXION PHARMACEUTICALS, INC."
+   },
+   {
+    "year": 2013,
+    "cik": 1097149,
+    "w": 0.0333,
+    "full": 0.5472,
+    "kind": "float",
+    "name": "ALIGN TECHNOLOGY INC"
+   },
+   {
+    "year": 2013,
+    "cik": 816159,
+    "w": 0.0333,
+    "full": 0.5415,
+    "kind": "float",
+    "name": "AIR METHODS CORP"
+   },
+   {
+    "year": 2014,
+    "cik": 1122388,
+    "w": 0.0333,
+    "full": 1.0084,
+    "kind": "float",
+    "name": "ELLIE MAE INC"
+   },
+   {
+    "year": 2014,
+    "cik": 880631,
+    "w": 0.0333,
+    "full": 0.8571,
+    "kind": "float",
+    "name": "WisdomTree, Inc."
+   },
+   {
+    "year": 2014,
+    "cik": 1212545,
+    "w": 0.0333,
+    "full": 0.5345,
+    "kind": "float",
+    "name": "WESTERN ALLIANCE BANCORPORATION"
+   },
+   {
+    "year": 2015,
+    "cik": 76605,
+    "w": 0.0333,
+    "full": 0.6304,
+    "kind": "float",
+    "name": "PATRICK INDUSTRIES INC"
+   },
+   {
+    "year": 2015,
+    "cik": 1158863,
+    "w": 0.0333,
+    "full": 0.4191,
+    "kind": "float",
+    "name": "WAGEWORKS, INC."
+   },
+   {
+    "year": 2015,
+    "cik": 1537667,
+    "w": 0.0333,
+    "full": 0.31,
+    "kind": "float",
+    "name": "SELECT INCOME REIT"
+   },
+   {
+    "year": 2016,
+    "cik": 1478242,
+    "w": 0.0333,
+    "full": 1.3911,
+    "kind": "float",
+    "name": "IQVIA HOLDINGS INC."
+   },
+   {
+    "year": 2016,
+    "cik": 1356576,
+    "w": 0.0333,
+    "full": 1.1263,
+    "kind": "float",
+    "name": "SUPERNUS PHARMACEUTICALS, INC."
+   },
+   {
+    "year": 2016,
+    "cik": 1212545,
+    "w": 0.0333,
+    "full": 0.952,
+    "kind": "float",
+    "name": "WESTERN ALLIANCE BANCORPORATION"
+   },
+   {
+    "year": 2017,
+    "cik": 1463172,
+    "w": 0.0333,
+    "full": 0.9611,
+    "kind": "float",
+    "name": "Zendesk, Inc."
+   },
+   {
+    "year": 2017,
+    "cik": 1590895,
+    "w": 0.0333,
+    "full": 0.9183,
+    "kind": "float",
+    "name": "Caesars Entertainment, Inc."
+   },
+   {
+    "year": 2017,
+    "cik": 1082923,
+    "w": 0.0333,
+    "full": 0.8198,
+    "kind": "float",
+    "name": "STAMPS.COM INC"
+   },
+   {
+    "year": 2018,
+    "cik": 1590955,
+    "w": 0.0333,
+    "full": 1.2558,
+    "kind": "float",
+    "name": "Paycom Software, Inc."
+   },
+   {
+    "year": 2018,
+    "cik": 1620393,
+    "w": 0.0333,
+    "full": 0.6228,
+    "kind": "float",
+    "name": "NexPoint Residential Trust, Inc."
+   },
+   {
+    "year": 2018,
+    "cik": 1437578,
+    "w": 0.0333,
+    "full": 0.4682,
+    "kind": "float",
+    "name": "BRIGHT HORIZONS FAMILY SOLUTIONS INC."
+   },
+   {
+    "year": 2019,
+    "cik": 896262,
+    "w": 0.0333,
+    "full": 0.9323,
+    "kind": "float",
+    "name": "AMEDISYS INC"
+   },
+   {
+    "year": 2019,
+    "cik": 1280452,
+    "w": 0.0333,
+    "full": 0.8566,
+    "kind": "float",
+    "name": "MONOLITHIC POWER SYSTEMS, INC."
+   },
+   {
+    "year": 2019,
+    "cik": 1633917,
+    "w": 0.0333,
+    "full": 0.5205,
+    "kind": "float",
+    "name": "PayPal Holdings, Inc."
+   },
+   {
+    "year": 2020,
+    "cik": 1590895,
+    "w": 0.0333,
+    "full": 3.0,
+    "kind": "float",
+    "name": "Caesars Entertainment, Inc."
+   },
+   {
+    "year": 2020,
+    "cik": 1645113,
+    "w": 0.0333,
+    "full": 2.354,
+    "kind": "float",
+    "name": "NovoCure Ltd"
+   },
+   {
+    "year": 2020,
+    "cik": 1351636,
+    "w": 0.0333,
+    "full": 1.6713,
+    "kind": "float",
+    "name": "SOUNDTHINKING, INC."
+   }
+  ]
+ },
+ "run": 52522884402,
+ "audit": "OK. Rule written and pushed before the run (7a1edc6); no model; CHECK strategy 3 reads 13.5%. Look-ahead: the shares' past values are used only once filed, proved by a test. Survivorship: companies that left the market stay in (10 takeovers held, none failed). Real June prices where held give 13.4%, so the outcomes are sound. Not one lucky year: it trails the S&P 500 in 5 of 8 years, and makes 8.3% against 12.0% without the 2020 rebound. Its big gains don't change the verdict (Caesars 2020 at +300% is the known merger error); with unconfirmed gains above +150% at the average it makes 11.6%, and without each year's best three 5.4%. Main doubt: 22 holdings had no outcome and count as -30%, six of them in 2013 listed retailers (Dollar Tree, Ross, Foot Locker and others), the same gap found in 34. For information only, 17.2% with those at the average. Locked years not loaded.",
+ "lesson_title": "A calm past did not mean a calm future",
+ "lesson": "Companies whose shares had never had a bad year made 13.6% a year: ahead of the average company (11.3%), but behind the S&P 500 (15.2%) and behind strategy 15 (14.4%). It lost 13.3% in 2015-16, worse than strategy 15's worst year, so by the rule set before the run past calm said nothing about future falls. The list was mostly recent winners rather than quiet shares, and most of it changed every year. Steady accounts (strategy 9) kept losses small; a steady share price did not."
+}
