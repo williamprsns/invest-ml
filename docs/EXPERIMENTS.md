@@ -274,3 +274,46 @@ Fix built on `feat/2026-12-29-lab-cover-dates`, which holds the filing-speed bra
 How the audit of it is read, written before its run (branch `strategy/cover-dates`; every recorded strategy again on the data as it is and as fixed; not new tries): the fix is sound only if (a) every strategy repeats its recorded result on the data as it is; (b) missing outcomes of still-listed companies fall by at least half; and (c) the outcomes it fills agree with the real June prices we hold about as well as the ones we had before: median gap no more than 5 points wider, with at least 20 to compare. It is judged on those three alone, never on whether strategies do better. If it is sound, William decides whether it goes live. Until then recorded results stand, nothing here is a new best, and no email goes.
 
 First run of that audit (run 52526006238): (b) and (c) are met, (a) is not, so by the rule above it settles nothing. The side meant to show the data as it is made strategy 3 14.1% instead of 13.5% and 31 23.3% instead of 23.1%, because the new code took the cover value closest to June where the old code took the first by date, on both sides of the comparison. That was a fault in the comparison. The old side now takes the first again, with a test, and the same audit is run once more on the same three conditions. For the fixed side it changes nothing: it takes the closest value, and that is now stated as the fix's third part. (b): missing outcomes of still-listed companies fall from 401 to 122, all missing ones from 1,090 to 702. (c): median gap to real prices 5.5 points for the outcomes it fills (73 to compare) against 2.8 for the ones held before; 8.2% against 7.8% are off by more than 25 points.
+
+Second run of the audit (run 52530396271): all three conditions are met, so the fix is sound by the rule set beforehand. (a) Strategy 3's check reads 13.5% and all 33 strategies with a result file repeat it exactly, every year included. (b) Missing outcomes of still-listed companies fall from 403 to 122 (70%), all missing ones from 1,092 to 702. (c) The outcomes it fills are a median 5.5 points from real June prices (73 to compare) against 2.8 for those held before (2,640), and 8.2% against 7.8% are off by more than 25 points. The fixed side is the same in both runs. 245 company-years join the test because their size is no longer misdated (a median 1.8 points from real prices, 65 to compare) and 17 leave.
+
+The same strategies on fixed dates, for information (not new tries, and not results until William says yes). The S&P 500 made 15.2%; the average company goes from 11.3% to 12.5%, because fewer listed companies are counted as a 30% loss.
+
+| Strategy | Recorded | Fixed | Worst year, fixed | Years ahead | Beat random |
+|---|---|---|---|---|---|
+| 31 Losses on paper, cash in hand, judged within each industry | 23.1% | 25.0% | -7.4% | 6 | 100.00% |
+| 29 Losses on paper, cash in hand | 24.7% | 24.9% | -13.9% | 7 | 100.00% |
+| 34 Most gross profit for the capital used | 17.5% | 20.7% | -4.9% | 4 | 99.80% |
+| 32 Good companies whose own directors are buying | 17.7% | 19.2% | -7.6% | 3 | 99.26% |
+| 36 Most gross profit for the capital used, judged within each industry | 15.7% | 18.4% | -3.0% | 3 | 98.19% |
+| 17 High returns backed by cash | 16.5% | 18.0% | -0.1% | 5 | 97.81% |
+| 28 Good companies that keep their profit | 15.4% | 17.6% | -10.3% | 4 | 96.86% |
+| 9 Steady quality instead of growth | 16.7% | 17.5% | -3.1% | 4 | 96.70% |
+| 11 Steady quality among the bigger companies | 15.6% | 17.5% | -0.1% | 5 | 96.73% |
+| 8 Quality and growth, whatever the price | 15.7% | 17.1% | -12.1% | 5 | 95.58% |
+| 33 Steady quality, held for two years | 16.0% | 17.0% | -3.1% | 4 | 94.34% |
+| 25 Good companies that pay staff in shares | 16.0% | 16.8% | -9.4% | 5 | 94.09% |
+| 23 Good companies that already cost a lot | 14.9% | 16.2% | -13.7% | 4 | 92.59% |
+| 26 The model's likeliest doublers | 10.4% | 16.1% | -18.8% | 3 | 92.57% |
+| 15 Highest return on capital, nothing else | 14.4% | 15.9% | -11.8% | 3 | 90.71% |
+| 20 Small, solid companies | 14.2% | 15.6% | -4.9% | 4 | 88.88% |
+| 16 Steady first, then highest return on capital | 12.9% | 15.0% | -8.2% | 4 | 84.80% |
+| 27 Dear good companies the model thinks won't fall | 12.2% | 15.0% | 3.0% | 4 | 85.63% |
+| 37 Shares that never had a bad year | 13.6% | 14.9% | -14.6% | 3 | 84.94% |
+| 13 Steady companies that are getting better | 13.7% | 14.7% | -1.4% | 2 | 84.41% |
+| 21 Companies back from losses | 11.9% | 14.5% | -4.0% | 3 | 82.32% |
+| 24 Fastest growers that pay their own way | 13.9% | 14.5% | -10.1% | 5 | 81.81% |
+| 6 Quality companies, held for two years | 14.9% | 14.3% | -5.7% | 2 | 80.59% |
+| 35 Good companies that grow their capital least | 12.5% | 14.3% | -6.0% | 4 | 80.84% |
+| 18 A broad blend of quality | 11.9% | 14.1% | -9.3% | 3 | 77.10% |
+| 10 Quality companies the model thinks won't fall | 14.1% | 12.3% | -5.7% | 3 | 56.85% |
+| 3 Quality companies only | 13.5% | 12.2% | -5.7% | 3 | 56.40% |
+| 12 Companies that don't dilute their owners | 7.4% | 11.6% | -12.3% | 2 | 46.38% |
+| 38 Good companies whose shares had fallen | 10.9% | 11.4% | -12.1% | 3 | 47.20% |
+| 7 Good businesses at cheap prices | 8.9% | 10.8% | -19.6% | 2 | 36.99% |
+| 19 Own the giants | 8.0% | 10.0% | 0.5% | 1 | 23.83% |
+| 22 Dividends paid from spare cash | 6.5% | 8.1% | -14.1% | 3 | 9.56% |
+| 14 Businesses with the fattest margins | 6.0% | 5.8% | -14.5% | 1 | 1.63% |
+| 30 Losses on paper, little share pay | 3.0% | 3.9% | -19.2% | 2 | 0.31% |
+
+31 is still the only one that passes. On fixed dates it makes 25.0% and 29 makes 24.9%, so if the fix goes live 31 would be the best by the email rule, by a hair. That would be a data change and not a new find, and the doubts in 31's own audit (a few big gains no price confirms) are untouched by it. Almost every strategy rises, because the fault hit good, listed companies most, shops above all: 34 rises by 3.2 points and 36 by 2.7.
