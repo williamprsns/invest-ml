@@ -28,7 +28,8 @@ Tried on 29 Dec: 31 to 36 at night (29's rule within industries, directors buyin
 2. Only after that merge: good companies that filed their yearly accounts earlier than their own habit (`days_to_file_change` lowest, above-average return on capital, spare cash). Companies tend to publish good news early and bad news late. Yardstick strategy 15. A file that uses the figure would break main's tests before the merge, so don't write it down on main until then.
 3. Also only after that merge: companies with spare cash, the 30 that spend the most on research for the value of their shares (`research_to_value`). It tests directly the reason given for 23, 25, 29, 31 and 34, and was published on data from before 1996. Yardsticks: strategy 34 and the average company. Read the industry split first, because the list will lean to health and technology.
 4. If William agrees, a forward paper portfolio of strategy 31, the only full pass, with its doubts stated.
-5. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
+5. Money customers pay in advance (`feat/2026-12-29-lab-paid-ahead`) failed its data check and is not fit to use. Its fix and one last check, as written in that branch's `docs/EXPERIMENTS.md`, need no answer from William; using the figure in a strategy does.
+6. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
 
 ## What a strategy may use
 
