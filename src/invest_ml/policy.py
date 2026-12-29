@@ -90,9 +90,12 @@ def parse_covers(facts: dict) -> list[dict]:
 
 
 def nearest(points: pd.DataFrame, d: pd.Timestamp, days: int) -> pd.DataFrame:
-    """The cover value closest to d, if one is within so many days. Empty if not."""
+    """The cover value closest to d, if one is within so many days. Empty if not.
+
+    OLD_WINDOW takes the first by date instead, as every result up to strategy 38 did, so those can be repeated exactly."""
     off = (points["float_date"] - d).abs()
-    return points.loc[off[off <= pd.Timedelta(days=days)].sort_values(kind="stable").index[:1]]
+    ok = off[off <= pd.Timedelta(days=days)]
+    return points.loc[(ok if days == OLD_WINDOW else ok.sort_values(kind="stable")).index[:1]]
 
 
 def unit_factor(a, b) -> float | None:

@@ -210,3 +210,7 @@ def test_a_shop_whose_quarter_ends_in_august_keeps_its_outcome():
     two = pts([("2013-05-20", "2013-09-01", 1e8, 1e7),
                ("2013-07-05", "2014-03-14", 4e8, 1e7), ("2014-07-01", "2015-03-13", 5e8, 1e7)])
     assert policy.outcome(two, t, None, None)[0] == pytest.approx(0.25)  # the closest one, not the first
+    early = pts([("2013-06-10", "2013-09-01", 1e8, 1e7), *[(str(r.float_date.date()), "2014-03-14", r.float_usd, r.shares)
+                                                          for r in two.iloc[1:].itertuples()]])
+    assert policy.outcome(early, t, None, None, policy.OLD_WINDOW)[0] == pytest.approx(3.0)  # the first, as it was recorded
+    assert policy.outcome(early, t, None, None)[0] == pytest.approx(0.25)
