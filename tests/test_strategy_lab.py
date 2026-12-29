@@ -211,3 +211,5 @@ def test_why_lost_names_the_reason_from_reports_already_filed():
     assert lab.why_lost(facts(("DeferredRevenue", "2018-12-31", "2019-02-20")), end, by) == ("other_tag", ["DeferredRevenue"])
     late = facts((read, "2018-12-31", "2020-02-20"), (read, "2017-12-31", "2018-02-20"))
     assert lab.why_lost(late, end, by) == ("nothing", [])
+    tax = facts(("DeferredIncomeTaxLiabilities", "2018-12-31", "2019-02-20"))
+    assert lab.why_lost(tax, end, by) == ("nothing", [])  # deferred tax is not money from customers

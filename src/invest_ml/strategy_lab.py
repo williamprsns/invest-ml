@@ -399,7 +399,7 @@ def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str
     not read holds it. nothing: no such tag at all."""
     found: dict[str, set[bool]] = {}
     for tag, node in facts.get("facts", {}).get("us-gaap", {}).items():
-        if not re.match(r"ContractWithCustomerLiab|Deferred(Revenue|Income)|Customer(Advances|Deposits)", tag):
+        if not re.match(r"ContractWithCustomerLiab|Deferred(Revenue|Income(?!Tax))|Customer(Advances|Deposits)", tag):
             continue
         for p in node.get("units", {}).get("USD", []):
             if str(p.get("form", "")).startswith("10-K") and "start" not in p and pd.Timestamp(p["filed"]) <= by:
@@ -539,7 +539,7 @@ def main() -> None:
             why = [why_lost(sec.fetch_company_facts(int(c)), pd.Timestamp(fund.loc[c, "period_end"]), pd.Timestamp(y, 6, 30))
                    for c in lost["cik"]]
             print("WHY_LOST " + json.dumps({"year": y, "lost": len(why), "why": dict(Counter(w for w, _ in why)),
-                                            "tags": Counter(t for w, ts in why if w == "other_tag" for t in ts).most_common(12)}))
+                                            "tags": Counter(" + ".join(ts) for w, ts in why if w == "other_tag").most_common(9)}))
         return
     if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
