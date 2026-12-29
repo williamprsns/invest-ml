@@ -278,3 +278,9 @@ Built, not merged, waiting for William, all on `feat/2026-12-29-lab-cover-dates`
 If the fix goes live almost every strategy rises by a point or two. 31 stays the only pass and would make 25.0% against 24.9% for 29. Until William says yes, recorded results stand.
 
 Investing tries: 38. Best so far by the email rule is still strategy 29 (24.7%, audit Warn); the only full pass is 31 (23.1%, audit Warn). No new best, no email.
+
+Notes, 29 Dec 2026, daytime session from 15:32. No strategy tested: every idea main can test now is a tweak of an earlier one. No risk-model experiment: replay stage (d) waits for January's Tiingo allowance; 7 and 9 failed on 19 Dec; 8 was tested on 27 Dec; 10 needs William. The page has no gaps (runs to 66, strategies to 38).
+
+Built, not merged, waiting for William: `feat/2026-12-29-lab-research`. It holds everything on `feat/2026-12-29-lab-cover-dates` plus two lab figures on what a company says it spends on research, from its own yearly report. That spending is the reason given for strategies 23, 25, 29, 31 and 34 doing well, and no test has measured it directly. A counts-only check, with its conditions written before the run, says the figure is fit to use (run 52554473188): at least 431 companies a year to choose from, no sign that it gives survivors away, steady from year to year, and not just pay in shares again. A second check says the branch changes no result: all 34 replayed strategies repeat exactly, recorded and fixed (run 52556398924, not new tries). Details are in this file on that branch. If William says yes, merge this one branch; `feat/2026-12-29-lab-cover-dates` is then not needed.
+
+Investing tries: 38. Best so far by the email rule is still strategy 29 (24.7%, audit Warn); the only full pass is 31 (23.1%, audit Warn). No new best, no email.

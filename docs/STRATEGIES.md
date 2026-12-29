@@ -24,10 +24,11 @@ William approved the data fix on 28 Dec 2026: accounts dated by their own report
 
 Tried on 29 Dec: 31 to 36 at night (29's rule within industries, directors buying, holding longer, gross profit on capital, slow capital growth, gross profit within industries), 37 and 38 by day (shares that never had a bad year, good companies whose shares had fallen). Take these first, one at a time:
 
-1. If William agrees, merge `feat/2026-12-29-lab-cover-dates` (fix for missing outcomes, plus figures on how promptly a company files), then replay every strategy with a `trades/<date>` branch and check it matches the "Fixed" column of the table in that branch's `docs/EXPERIMENTS.md`. Not new tries.
+1. If William agrees, merge `feat/2026-12-29-lab-research` alone (it holds `feat/2026-12-29-lab-cover-dates`: the fix for missing outcomes and figures on how promptly a company files; and adds figures on research spending), then replay every strategy with a `trades/<date>` branch and check it matches the "Fixed" column of the table in that branch's `docs/EXPERIMENTS.md`. Not new tries.
 2. Only after that merge: good companies that filed their yearly accounts earlier than their own habit (`days_to_file_change` lowest, above-average return on capital, spare cash). Companies tend to publish good news early and bad news late. Yardstick strategy 15. A file that uses the figure would break main's tests before the merge, so don't write it down on main until then.
-3. If William agrees, a forward paper portfolio of strategy 31, the only full pass, with its doubts stated.
-4. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
+3. Also only after that merge: companies with spare cash, the 30 that spend the most on research for the value of their shares (`research_to_value`). It tests directly the reason given for 23, 25, 29, 31 and 34, and was published on data from before 1996. Yardsticks: strategy 34 and the average company. Read the industry split first, because the list will lean to health and technology.
+4. If William agrees, a forward paper portfolio of strategy 31, the only full pass, with its doubts stated.
+5. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
 
 ## What a strategy may use
 
