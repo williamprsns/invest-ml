@@ -22,7 +22,8 @@ from .sources import form4, sec_industry
 FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
-FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", *form4.FIELDS}
+FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
+          "days_to_file_change", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -284,6 +285,57 @@ def holdings_audit(book: list[dict], comp: pd.DataFrame, prices: dict) -> list[d
     return out
 
 
+def missing_outcomes(panel: pd.DataFrame, delisted: set[int], names: dict) -> dict:
+    """For the audit, counts only: why the lab found no outcome for a company, and whether it is still listed.
+
+    just_outside is a cover value 32 to 45 days from the June it is needed for (the lab looks within 31);
+    other_date is one up to 200 days away; no_cover means nothing nearer. Never looks at a return."""
+    d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["kind"] == "missing")]
+    end, days = d["why_missing"].str[0], d["why_missing"].str[1].abs()
+    size = np.select([end == "units", days <= 45, days <= 200], ["units", "just_outside", "other_date"], "no_cover")
+    d = d.assign(year=d["as_of"].dt.year, end=end, size=size, listed=~d["cik"].isin(delisted))
+    of = panel.groupby(panel["as_of"].dt.year).size()
+    years = [{"year": int(y), "companies": int(of[y]), "missing": len(g), "still_listed": int(g["listed"].sum()),
+              "listed_reasons": {f"{a} {b}": int(n) for (a, b), n in g[g["listed"]].groupby(["end", "size"]).size().items()}}
+             for y, g in d.groupby("year")]
+    big = d[d["listed"]].sort_values("log_float", ascending=False).groupby("year").head(12)
+    return {"years": years, "largest_listed": [[r.year, int(r.cik), str(names.get(r.cik, "")), *r.why_missing]
+                                               for r in big.sort_values("year").itertuples()]}
+
+
+def speed_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit, counts only: how many companies filing_speed covers, split by whether they have left the market."""
+    out, gone = [], panel["cik"].isin(delisted)
+    for t, c in panel[panel["as_of"] >= FIRST_DECISION].groupby("as_of"):
+        row = {"year": int(t.year), "companies": len(c)}
+        for f in ("days_to_file", "days_to_file_change"):
+            has, g = c[f].notna(), gone.loc[c.index]
+            row[f] = {"covered": round(float(has.mean()), 3), "left_market": round(float(has[g].mean()), 3),
+                      "still_listed": round(float(has[~g].mean()), 3), "below_zero": int((c[f] < 0).sum()),
+                      "p10_p50_p90": [round(float(v), 1) for v in c[f].quantile([0.1, 0.5, 0.9])]}
+        row["size_rank_corr"] = round(float(c["days_to_file"].corr(c["log_float"], method="spearman")), 3)
+        row["change_size_rank_corr"] = round(float(c["days_to_file_change"].corr(c["log_float"], method="spearman")), 3)
+        out.append(row)
+    return out
+
+
+def cover_dates(cik: int) -> list[list]:
+    """For the audit: every public-value date a company's yearly reports state, to June 2021's report, and whether the
+    same report gives a share count (without one the lab can't use it). Dates and forms only."""
+    import requests
+
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    got = {}
+    for tag in ("EntityPublicFloat", "EntityCommonStockSharesOutstanding"):
+        r = requests.get(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/dei/{tag}.json",
+                         headers={"User-Agent": ua}, timeout=60)
+        r.raise_for_status()
+        got[tag] = [p for ps in r.json()["units"].values() for p in ps]
+    counted = {p["accn"] for p in got["EntityCommonStockSharesOutstanding"]}
+    return [[p["end"], p["filed"], p["form"], p["accn"] in counted]
+            for p in got["EntityPublicFloat"] if p["filed"] < "2022-07-01"]
+
+
 def main() -> None:
     from . import db, trades
 
@@ -321,6 +373,15 @@ def main() -> None:
         rows = price_list(held, price_returns(june_prices(conn)))
         print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
                                            r["first"], r["last"]] for r in rows]))
+        return
+    if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested
+        panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        found = missing_outcomes(panel, gone, comp["name"].to_dict())
+        print("MISSING_CHECK " + json.dumps(found))
+        print("SPEED_CHECK " + json.dumps(speed_check(panel, gone)))
+        for cik in dict.fromkeys(r[1] for r in found["largest_listed"][:40]):
+            print("COVER_DATES " + json.dumps([cik, cover_dates(cik)]))
         return
     if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)

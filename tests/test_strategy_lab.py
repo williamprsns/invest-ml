@@ -149,3 +149,13 @@ def test_price_list_asks_for_unchecked_holdings_only_and_ignores_how_they_did():
 def test_all_specs_leaves_out_results():
     ns = [s["n"] for s in lab.all_specs()]
     assert ns == sorted(set(ns)) and 9 in ns
+
+
+def test_missing_outcomes_counts_reasons_for_listed_companies_only():
+    p = pd.DataFrame({"cik": [1, 2, 3, 4], "as_of": lab.FIRST_DECISION, "log_float": [11.0, 10.0, 9.0, 9.0],
+                      "kind": ["missing", "missing", "missing", "float"],
+                      "why_missing": [("start", 33), ("end", -365), ("start", 40), None]})
+    y = lab.missing_outcomes(p, {3}, {1: "Big"})
+    assert y["years"] == [{"year": 2013, "companies": 4, "missing": 3, "still_listed": 2,
+                           "listed_reasons": {"end no_cover": 1, "start just_outside": 1}}]
+    assert y["largest_listed"][0] == [2013, 1, "Big", "start", 33]

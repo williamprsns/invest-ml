@@ -123,3 +123,39 @@ def test_past_returns_are_missing_when_history_is_short_old_or_has_gaps():
 
 def test_no_model_sees_past_returns():
     assert not {"past_return", "past_worst"} & set(policy.FEATS)
+
+
+def reports(rows):
+    return pd.DataFrame([{"period_end": pd.Timestamp(e), "filed_on": pd.Timestamp(f)} for e, f in rows])
+
+
+def test_filing_speed_counts_days_and_compares_with_the_companys_own_year_before():
+    now = policy.filing_speed(reports([("2013-12-31", "2014-02-19"), ("2014-12-31", "2015-03-01")]), T)
+    assert now == {"days_to_file": 60.0, "days_to_file_change": 10.0}
+    one = policy.filing_speed(reports([("2014-12-31", "2015-03-01")]), T)
+    assert one["days_to_file"] == 60.0 and np.isnan(one["days_to_file_change"])
+    gap = policy.filing_speed(reports([("2012-12-31", "2013-02-19"), ("2014-12-31", "2015-03-01")]), T)
+    assert np.isnan(gap["days_to_file_change"])  # two years apart
+    late = policy.filing_speed(reports([("2012-12-31", "2013-02-19"), ("2013-12-31", "2014-02-19")]), T)
+    assert all(np.isnan(v) for v in late.values())  # last year's accounts are not out yet
+
+
+def test_filing_speed_uses_only_reports_already_filed():
+    p = pts([("2014-06-30", "2015-02-20", 9e8, 1e7), ("2015-06-30", "2016-02-20", 9e8, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]
+    a, b = (policy.cohort_rows(1, p, none, yearly(past + later), [T], None, None)[0]
+            for later in ([], [(2015, 999.0, 1.0, 1.0)]))  # the 2015 report was filed after T
+    assert a["days_to_file"] == b["days_to_file"] > 0 and a["days_to_file_change"] == b["days_to_file_change"]
+    assert not {"days_to_file", "days_to_file_change", "why_missing"} & set(policy.FEATS)
+
+
+def test_why_missing_agrees_with_outcome_and_reads_dates_only():
+    p = pts([("2015-08-01", "2016-03-20", 9e8, 1e7), ("2016-07-30", "2017-03-20", 9e8, 1e7)])
+    assert policy.outcome(p, T, None, None)[2] == "missing" and policy.why_missing(p, T) == ("start", 32)
+    q = pts([("2015-06-30", "2016-02-20", 9e8, 1e7), ("2016-08-02", "2017-03-20", 9e8, 1e7)])
+    assert policy.outcome(q, T, None, None)[2] == "missing" and policy.why_missing(q, T) == ("end", 33)
+    assert policy.why_missing(q.assign(value_per_share=np.nan, float_usd=np.nan), T) == ("end", 33)
+    far = pts([("2020-06-30", "2021-02-20", 9e8, 1e7), ("2022-06-30", "2023-02-20", 9e8, 1e7)])
+    assert policy.why_missing(far, pd.Timestamp("2020-06-30")) == ("end", -365)  # a later cover is never looked at

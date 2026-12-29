@@ -146,6 +146,35 @@ def past_returns(points: pd.DataFrame, t: pd.Timestamp) -> dict:
             "past_worst": float(last5.min()) if fresh and last5.notna().sum() >= 2 else np.nan}
 
 
+def filing_speed(known: pd.DataFrame, t: pd.Timestamp) -> dict:
+    """Two lab-only figures on how promptly a company published its yearly accounts, public the day they were filed.
+
+    days_to_file runs from the year's end to the filing. It mostly follows size, because the SEC gives small companies
+    longer, so days_to_file_change compares it with the company's own year before: above zero means later than usual.
+    known: yearly reports already filed at t, sorted by fiscal year. A company whose newest accounts are over a year
+    old has not reported its last year yet, so it gets NaN, never a fast time from an older year. No model sees them."""
+    end = pd.to_datetime(known["period_end"])
+    days = (pd.to_datetime(known["filed_on"]) - end).dt.days.astype(float)
+    out = {"days_to_file": np.nan, "days_to_file_change": np.nan}
+    if (t - end.iloc[-1]).days <= 366:
+        out["days_to_file"] = float(days.iloc[-1])
+        if len(known) > 1 and 350 <= (end.iloc[-1] - end.iloc[-2]).days <= 380:
+            out["days_to_file_change"] = float(days.iloc[-1] - days.iloc[-2])
+    return out
+
+
+def why_missing(points: pd.DataFrame, t: pd.Timestamp) -> tuple[str, int]:
+    """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
+
+    Dates only, never a value or a return, and no cover dated after August 2021 is looked at."""
+    dated = points.loc[points["float_date"] <= pd.Timestamp("2021-08-31"), "float_date"]
+    for label, d in (("start", t), ("end", t + pd.DateOffset(months=12))):
+        off = (dated - d).dt.days
+        if off.empty or off.abs().min() > 31:
+            return label, int(off.loc[off.abs().idxmin()]) if len(off) else 9999
+    return "units", 0
+
+
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
@@ -169,6 +198,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
+                     **filing_speed(public, t), "why_missing": why_missing(points, t) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t)})
     return rows
