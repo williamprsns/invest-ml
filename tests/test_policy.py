@@ -251,3 +251,44 @@ def test_research_figures_use_only_what_was_filed_by_the_decision_date():
     for spent in ([(main, "2014-12-31", "2016-02-20", 25.0)], [(main, "2013-12-31", "2014-02-20", 25.0)], []):
         assert np.isnan(row(past, spent)["research_to_value"])  # filed too late, an older year, or never stated
     assert not {"research_to_value", "research_to_rev"} & set(policy.FEATS)
+
+
+def advances(rows):
+    """rows: tag, report, year end, filed, dollars."""
+    out = {}
+    for tag, accn, end, filed, val in rows:
+        point = {"accn": accn, "end": end, "filed": filed, "val": val, "form": "10-K"}
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(point)
+    found = policy.parse_paid_ahead({"facts": {"us-gaap": out}})
+    d = pd.DataFrame(found, columns=["period_end", "filed_on", "paid_ahead", "before"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_paid_ahead_compares_years_inside_one_report_so_a_new_tag_is_not_growth():
+    new, old, *_ = policy.PAID_AHEAD_TAGS
+    d = advances([(old, "a", "2017-12-31", "2018-02-20", 10.0), (old, "a", "2016-12-31", "2018-02-20", 8.0),
+                  (new, "b", "2018-12-31", "2019-02-20", 30.0), (new, "b", "2017-12-31", "2019-02-20", 28.0)])
+    d = d.set_index("period_end")
+    assert d.loc["2017-12-31", ["paid_ahead", "before"]].tolist() == [10.0, 8.0]  # not the 28 a later report gives
+    assert d.loc["2018-12-31", ["paid_ahead", "before"]].tolist() == [30.0, 28.0]  # not 30 against 10
+    alone = advances([(old, "a", "2014-12-31", "2015-02-20", 10.0)])
+    assert np.isnan(alone["before"].iloc[0])
+
+
+def test_paid_ahead_figures_use_only_what_was_filed_by_the_decision_date():
+    tag = policy.PAID_AHEAD_TAGS[1]
+    p = pts([("2014-06-30", "2015-02-20", 1e9, 1e7), ("2015-06-30", "2016-02-20", 1.1e9, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]
+    own = [(tag, "a", "2014-12-31", "2015-02-20", 25.0), (tag, "a", "2013-12-31", "2015-02-20", 20.0)]
+    later = [(tag, "b", "2015-12-31", "2016-02-20", 999.0), (tag, "b", "2014-12-31", "2016-02-20", 500.0)]
+
+    def row(accounts, paid):
+        return policy.cohort_rows(1, p, none, yearly(accounts), [T], None, None, advance=advances(paid))[0]
+
+    for r in (row(past, own), row(past + [(2015, 1.0, 1.0, 1.0)], own + later)):
+        assert r["paid_ahead_to_rev"] == pytest.approx(0.25) and r["paid_ahead_rise"] == pytest.approx(0.05)
+    for paid in (later, own[1:], []):  # filed too late, an older year, or never stated
+        assert np.isnan(row(past, paid)["paid_ahead_to_rev"]) and np.isnan(row(past, paid)["paid_ahead_rise"])
+    assert not {"paid_ahead_to_rev", "paid_ahead_rise"} & set(policy.FEATS)

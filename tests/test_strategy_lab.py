@@ -182,3 +182,12 @@ def test_research_check_counts_who_states_a_figure_and_never_reads_a_return():
     assert a["stated"] == 0.5 and a["gap_same_industry"] == 0 and a["kept"] is None and b["kept"] == 0.95
     assert a["spends_and_spare_cash"] == 10 and a["like_share_pay"] == 1 and a["like_profit"] == -1
     assert b["gap_same_industry"] < 0  # the only one that stopped stating it is still listed
+
+
+def test_paid_ahead_check_counts_who_states_a_figure_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech" if c < 20 else "Shops", "fcf": 1.0 if c % 2 else -1.0,
+             "paid_ahead_rise": c - 9.5 if c < 20 and not (c == 0 and y == 2014) else np.nan, "paid_ahead_to_rev": 0.1,
+             "sbc_to_rev": float(c), "rev_growth": -float(c), "log_float": 9.0 + c} for y in (2013, 2014) for c in range(40)]
+    a, b = lab.paid_ahead_check(pd.DataFrame(rows), {1, 2, 30})  # no ret column at all
+    assert a["stated"] == 0.5 and a["gap_same_industry"] == 0 and a["kept"] is None and b["kept"] == 0.95
+    assert a["rising_and_spare_cash"] == 5 and a["up"] == 0.5 and a["like_share_pay"] == 1 and a["like_sales_growth"] == -1

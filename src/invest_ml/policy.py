@@ -118,6 +118,33 @@ def parse_research(facts: dict) -> list[dict]:
     return [best[k] for k in sorted(best)]
 
 
+PAID_AHEAD_TAGS = ("ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent", "CustomerAdvancesCurrent",
+                   "CustomerDepositsCurrent")
+
+
+def parse_paid_ahead(facts: dict) -> list[dict]:
+    """Money customers had paid before the company earned it, due to be earned within a year, at each year end.
+
+    For the lab only, never the risk model. One row a year end, from the first 10-K that shows it. before is the year
+    end before under the same tag in the same report, so the 2018 change of sales rules, which renamed the figure, is
+    never read as growth. Tags in order of preference within that one report. before is NaN if the report has none."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    reports: dict = {}
+    for tag in PAID_AHEAD_TAGS:
+        for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and "start" not in p and float(p["val"]) >= 0:
+                by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
+                by[pd.Timestamp(p["end"])] = float(p["val"])
+    best: dict = {}
+    for (filed, _), tags in sorted(reports.items()):
+        for tag in (t for t in PAID_AHEAD_TAGS if t in tags):
+            for end, val in tags[tag].items():
+                if end not in best:
+                    was = [v for e, v in tags[tag].items() if 350 <= (end - e).days <= 380]
+                    best[end] = {"period_end": end, "filed_on": filed, "paid_ahead": val, "before": was[0] if was else np.nan}
+    return [best[k] for k in sorted(best)]
+
+
 def unit_factor(a, b) -> float | None:
     """1 normally. A yearly change of over 50 times means one cover was in thousands or millions:
     the power of 1,000 that undoes it, or None if no such power explains it."""
@@ -260,6 +287,22 @@ def research_fields(research: pd.DataFrame | None, last: pd.Series, t: pd.Timest
     return out
 
 
+def paid_ahead_fields(paid: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp) -> dict:
+    """Two lab-only figures on money customers paid in advance: the amount over a year's sales, and its rise in the year
+    over the same sales. That rise is cash taken in that the sales figure does not count yet.
+
+    last: the newest yearly accounts public at t. Only the figure for that same year end counts, and only if filed by t.
+    A company that states none is blank, not zero. No model sees either."""
+    out = {"paid_ahead_to_rev": np.nan, "paid_ahead_rise": np.nan}
+    if paid is None or paid.empty or pd.isna(last["revenue"]) or last["revenue"] <= 0:
+        return out
+    d = paid[(paid["filed_on"] <= t) & (paid["period_end"] == pd.Timestamp(last["period_end"]))]
+    if d.empty:
+        return out
+    now, before = float(d.iloc[0]["paid_ahead"]), float(d.iloc[0]["before"])
+    return {"paid_ahead_to_rev": now / float(last["revenue"]), "paid_ahead_rise": (now - before) / float(last["revenue"])}
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -273,7 +316,8 @@ def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tu
 
 
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
-                days: int = WINDOW, research: pd.DataFrame | None = None) -> list[dict]:
+                days: int = WINDOW, research: pd.DataFrame | None = None,
+                advance: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -297,6 +341,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
                      **filing_speed(public, t), **research_fields(research, r, t, fl),
+                     **paid_ahead_fields(advance, r, t),
                      "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
@@ -465,10 +510,14 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             spent = pd.DataFrame(parse_research(facts), columns=["period_end", "filed_on", "research"])
             for c in ("period_end", "filed_on"):
                 spent[c] = pd.to_datetime(spent[c])
+            advance = pd.DataFrame(parse_paid_ahead(facts), columns=["period_end", "filed_on", "paid_ahead", "before"])
+            for c in ("period_end", "filed_on"):
+                advance[c] = pd.to_datetime(advance[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, WINDOW if fix_dates else OLD_WINDOW, spent)
+            window = WINDOW if fix_dates else OLD_WINDOW
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

@@ -23,7 +23,7 @@ FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-0
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
-          "days_to_file_change", "research_to_value", "research_to_rev", *form4.FIELDS}
+          "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -353,6 +353,33 @@ def research_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def paid_ahead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is money customers paid in advance fit for a strategy? Counts only, no returns.
+
+    Read as research_check, for the rise in the year. up is the share of stated rises above zero: a jump for June 2019
+    alone would mean the 2018 change of sales rules is being read as growth."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["paid_ahead_rise"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        by = g.groupby(["industry", "left"])["has"].agg(["mean", "size"]).unstack().dropna()
+        w = by["size"].sum(axis=1)
+        gap = float(((by[("mean", False)] - by[("mean", True)]) * w).sum() / w.sum()) if len(by) else np.nan
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        rows.append({"year": int(y), "companies": len(g), "stated": round(float(g["has"].mean()), 3),
+                     "level_stated": round(float(g["paid_ahead_to_rev"].notna().mean()), 3), "gap_same_industry": round(gap, 3),
+                     "rising_and_spare_cash": int(((some["paid_ahead_rise"] > 0) & (some["fcf"] > 0)).sum()),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "up": round(float((some["paid_ahead_rise"] > 0).mean()), 3),
+                     "over_a_years_sales": int((some["paid_ahead_to_rev"] > 1).sum()),
+                     "p10_p50_p90": [round(float(v), 4) for v in some["paid_ahead_rise"].quantile([0.1, 0.5, 0.9])],
+                     **{k: round(float(some["paid_ahead_rise"].corr(some[f], method="spearman")), 2) for k, f in
+                        (("like_share_pay", "sbc_to_rev"), ("like_sales_growth", "rev_growth"), ("like_size", "log_float"))},
+                     "industries": some["industry"].value_counts(normalize=True).round(2).head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
     """For the audit of the cover-date fix: what it fills, and whether the outcomes it fills agree with the real June
     prices we hold as well as the outcomes we already had do. No strategy's picks or returns are looked at."""
@@ -456,6 +483,12 @@ def main() -> None:
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
         for row in research_check(add_lab_fields(panel, []), gone):
             print("RESEARCH_CHECK " + json.dumps(row))
+        return
+    if stem == "paid-ahead-check":  # branch strategy/paid-ahead-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        for row in paid_ahead_check(add_lab_fields(panel, []), gone):
+            print("PAID_AHEAD_CHECK " + json.dumps(row))
         return
     if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
