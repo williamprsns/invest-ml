@@ -258,3 +258,23 @@ Idea 1 of "Next ideas" (earliest publishers) was not run: `months_since_filing` 
 Gap in the outcomes, found in 34's audit (counts only, no rule changed): 12 of the 13 holdings with no outcome in 2013 are well-known companies that stayed listed (Boeing, Nordstrom, Macy's, PetSmart, Five Below, Buckle and others), counted as -30% by the lab's fixed rule. Many are retailers whose year ends in late January, and the likely cause, from reading `policy.outcome`, is that their public value is measured around 1 to 3 August, just outside the 31 days around each June that the outcome looks in, though eligibility accepts July. Boeing's cause is not yet known. For information only: with missing outcomes at the average company's return, 34 would make 24.5%. A fix would change many results, so like the data fix of 28 Dec it needs a written reading and William's say-so before it is made. Strategy 36's first run crashed downloading the SEC industry file and the same job was re-run unchanged.
 
 No risk-model experiment: replay stage (d) waits for January's Tiingo allowance; 7 and 9 failed on 19 Dec; 8 was tested on 27 Dec; 10 needs William. Investing tries: 36. Best so far by the email rule is still strategy 29 (24.7%, audit Warn); the first full pass is 31 (23.1%, audit Warn).
+
+Notes, 29 Dec 2026, daytime session from 12:32. Two strategies tested, one after the other (tries 37 and 38), both the first to read how a company's own shares had behaved. `CHECK strategy 3` read 13.5% in both. The S&P 500 made 15.2% and the average company 11.3%.
+
+| Strategy | Rate | Worst year | Years ahead | Beat random | Bar | Audit |
+|---|---|---|---|---|---|---|
+| 37 Shares that never had a bad year | 13.6% | -13.3% | 3 | 84.17% | fail | OK |
+| 38 Good companies whose shares had fallen | 10.9% | -12.8% | 2 | 57.07% | fail | OK |
+
+What was learnt. A calm past did not mean a calm future (37), and good companies whose shares had fallen only recovered in the year after the 2020 crash (38: 2.1% a year in the other seven years against 12.0% for the S&P 500). So share values a year or more old give no useful guide here, in either direction. 38 also backs the reading of 32: directors' buying looked good because it bought fallen shares just before one big rebound. No third strategy was tested: every idea main can test now is a tweak.
+
+Run 66, this morning's live retrain, was missing from the page and has been added. Same model and data as run 65 (development gain +0.078, holdout +0.063, accepted), so it is not a new best, and run 65's audit (Warn) covers it. No risk-model experiment: replay stage (d) waits for January's Tiingo allowance; 7 and 9 failed on 19 Dec; 8 was tested on 27 Dec; 10 needs William.
+
+Built, not merged, waiting for William, all on `feat/2026-12-29-lab-cover-dates` (details, checks and the full table are in this file on that branch):
+
+1. Why listed companies such as Boeing had no outcome, and a fix. Some yearly reports state the wrong date for the company's public value (the year end, or last year's date), and shops whose second quarter ends in early August fell just outside the 31 days the lab looks in. The guess recorded last night, that it was only the 31 days, was wrong: that is 94 of 403 cases. The fix puts misdated values back to June using what the same report says and looks 45 days either side. It passed the three conditions written before its run: every recorded result repeats on the data as it is, missing outcomes of still-listed companies fall from 403 to 122, and the ones it fills agree with real prices. Its first run did not meet the first condition because of a fault in the comparison, which was corrected and run once more. Lab only: the risk model's labels, the bar and the -30% rule are unchanged.
+2. How promptly a company files its accounts, compared with its own year before (`days_to_file_change`). Fit to use by the conditions written before its check. It allows a new kind of idea.
+
+If the fix goes live almost every strategy rises by a point or two. 31 stays the only pass and would make 25.0% against 24.9% for 29. Until William says yes, recorded results stand.
+
+Investing tries: 38. Best so far by the email rule is still strategy 29 (24.7%, audit Warn); the only full pass is 31 (23.1%, audit Warn). No new best, no email.
