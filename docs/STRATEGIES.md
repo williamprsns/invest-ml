@@ -20,15 +20,14 @@ After every training run, also call `select public.record_investing_runs('[...]'
 
 William approved the data fix on 28 Dec 2026: accounts dated by their own report, operating cash read from its second tag, and company sizes filed in thousands put right. Each result file from strategy 3 on now holds the result on corrected data, with the first recorded one under `before_data_fix`. Compare strategies on the corrected figures only. Re-judging them was not a new try. Audits and lessons written before the fix describe the old data, so check them against the corrected figures before building on them. Strategies 1, 2, 4 and 5 were not re-run.
 
-## Next ideas (28 Dec 2026)
+## Next ideas (29 Dec 2026)
 
-Take these first, one at a time, as steps 1 to 7 say. Every one can be written with today's lab settings; none is a tweak of a failed idea.
+Tried on the night of 29 Dec: 31 to 36 (29's rule within industries, directors buying, holding longer, gross profit on capital, slow capital growth, gross profit within industries). Take these first, one at a time:
 
-1. Good companies that publish their accounts earliest (`months_since_filing`), held back on 28 Dec because the dates were wrong.
-2. Strategy 23's rule inside each industry (`within_industry`), to see whether anything is left once industry is taken out.
-3. Good companies whose own directors are buying (`insider_buyers` at least 2, ranked by `insider_bought`). The reading is already written in `docs/EXPERIMENTS.md`.
-4. William's steer, 28 Dec: study what the best strategies bought and sold (`strategies/trades/`) and improve from there, and prefer simple rules. In the trades of strategy 23, 105 of 154 holdings lasted a year or less, so holding for longer is worth a test on a rule that hasn't been tried that way.
-5. After those, a new idea learnt from these results.
+1. Before more ideas that lean on retailers: answer why outcomes are missing for listed companies such as Boeing and Nordstrom (see `docs/EXPERIMENTS.md`, 29 Dec). A fix needs William's say-so.
+2. Companies that report fastest after their year ends. It needs a new lab setting (days from year end to filing, public on the filing day) with a test, on a branch; `months_since_filing` mixes year-end month with speed.
+3. If William agrees, a forward paper portfolio of strategy 31, the first full pass, with its doubts stated.
+4. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas.
 
 ## What a strategy may use
 
