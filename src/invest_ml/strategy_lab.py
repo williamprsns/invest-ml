@@ -25,7 +25,8 @@ FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-0
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
-          "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise", *form4.FIELDS}
+          "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
+          "tax_paid_to_profit", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -401,6 +402,30 @@ def paid_ahead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def tax_paid_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is tax paid over reported profit fit for a strategy? Counts only, no returns.
+
+    The column sic3 is the three-digit industry code. of_profitable is the share of companies with a profit that state
+    a figure. kept is how many of last June's profitable companies with a figure, and still with a profit, have one."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d[d["earnings_yield"] > 0]  # the figure needs a profit, so everyone else is blank by design
+    d = d.assign(left=d["cik"].isin(delisted), has=d["tax_paid_to_profit"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        rows.append({"year": int(y), "profitable": len(g), "of_profitable": round(float(g["has"].mean()), 3),
+                     "gap_sic3": stated_gap(g, "sic3"), "with_spare_cash": int((some["fcf"] > 0).sum()),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "over_1": int((some["tax_paid_to_profit"] > 1).sum()),
+                     "refunds": int((some["tax_paid_to_profit"] < 0).sum()),
+                     "p10_p50_p90": [round(float(v), 3) for v in some["tax_paid_to_profit"].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["tax_paid_to_profit"].corr(some[k], method="spearman")), 2) for k in
+                              ("roic", "earnings_yield", "fcf_to_net_income", "sbc_to_rev", "log_float")},
+                     "industries": some["industry"].value_counts(normalize=True).round(2).head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def stated_gap(g: pd.DataFrame, by: str) -> list[float]:
     """For the audit, counts only: how much more often still-listed companies state a figure than those that left, inside
     each group of column by, weighted by the group's size, with its standard error in points of a share."""
@@ -555,6 +580,14 @@ def main() -> None:
                      sic3=code.str.zfill(4).str[:3])
         for y, g in d.groupby("year"):  # condition (b) is read here, inside three-digit industry codes
             print("STATED_GAP " + json.dumps({"year": int(y), "sic3": stated_gap(g, "sic3")}))
+        return
+    if stem == "tax-paid-check":  # branch strategy/tax-paid-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        panel = add_lab_fields(panel, [])
+        code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
+        for row in tax_paid_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
+            print("TAX_PAID_CHECK " + json.dumps(row))
         return
     if stem == "paid-ahead-why":  # branch strategy/paid-ahead-why: counts and tag names only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)

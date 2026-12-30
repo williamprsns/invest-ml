@@ -127,20 +127,39 @@ RESEARCH_TAGS = ("ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpense
                  "ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost")
 
 
-def parse_research(facts: dict) -> list[dict]:
-    """What a company spent on research each year, as first filed in a 10-K. For the lab only, never the risk model.
+def first_filed(facts: dict, tags: tuple[str, ...]) -> dict:
+    """A yearly figure as first filed in a 10-K: {year end: (value, filed on)}.
 
     Tags in order of preference among those filed within 90 days of the first, so a tag a later report introduces
     never replaces the figure the year's own report gave."""
     gaap = facts.get("facts", {}).get("us-gaap", {})
     best: dict = {}
-    points = [sec._annual_points(gaap.get(tag, {}).get("units", {}), False) for tag in RESEARCH_TAGS]
+    points = [sec._annual_points(gaap.get(tag, {}).get("units", {}), False) for tag in tags]
     first = {end: min(p[end][1] for p in points if end in p) for p in points for end in p}
     for p in points:
         for end, (val, filed) in p.items():
-            if end not in best and filed <= first[end] + sec.REPORT_WINDOW and val >= 0:
-                best[end] = {"period_end": end, "filed_on": filed, "research": val}
-    return [best[k] for k in sorted(best)]
+            if end not in best and filed <= first[end] + sec.REPORT_WINDOW:
+                best[end] = (val, filed)
+    return best
+
+
+def parse_research(facts: dict) -> list[dict]:
+    """What a company spent on research each year, as first filed in a 10-K. For the lab only, never the risk model."""
+    best = first_filed(facts, RESEARCH_TAGS)
+    return [{"period_end": k, "filed_on": best[k][1], "research": best[k][0]} for k in sorted(best) if best[k][0] >= 0]
+
+
+TAX_PAID_TAGS = ("IncomeTaxesPaidNet", "IncomeTaxesPaid")
+PRETAX_TAGS = ("IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+               "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments")
+
+
+def parse_tax_paid(facts: dict) -> list[dict]:
+    """Income tax paid in cash each year beside the profit before tax told to shareholders, both as first filed in a
+    10-K. For the lab only, never the risk model. A year needs both, and counts as public once both were."""
+    paid, pretax = first_filed(facts, TAX_PAID_TAGS), first_filed(facts, PRETAX_TAGS)
+    return [{"period_end": k, "filed_on": max(paid[k][1], pretax[k][1]), "tax_paid": paid[k][0], "pretax": pretax[k][0]}
+            for k in sorted(set(paid) & set(pretax))]
 
 
 PAID_AHEAD_TAGS = ("ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent", "CustomerAdvancesCurrent",
@@ -336,6 +355,18 @@ def paid_ahead_fields(paid: pd.DataFrame | None, last: pd.Series, t: pd.Timestam
     return {"paid_ahead_to_rev": now / float(last["revenue"]), "paid_ahead_rise": (now - before) / float(last["revenue"])}
 
 
+def tax_paid_field(tax: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp) -> dict:
+    """A lab-only figure: income tax paid in cash over the profit before tax reported for the same year.
+
+    A company tells the tax office about its profit too, under stricter rules, so a high figure backs up the profit in
+    the accounts. last: the newest yearly accounts public at t. Only that same year counts, and only if filed by t. Blank
+    if either side was not stated or there was no profit before tax. A net refund stays below zero. No model sees it."""
+    if tax is None or tax.empty:
+        return {"tax_paid_to_profit": np.nan}
+    d = tax[(tax["filed_on"] <= t) & (tax["period_end"] == pd.Timestamp(last["period_end"])) & (tax["pretax"] > 0)]
+    return {"tax_paid_to_profit": np.nan if d.empty else float(d.iloc[0]["tax_paid"]) / float(d.iloc[0]["pretax"])}
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -350,7 +381,7 @@ def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tu
 
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
                 days: int = WINDOW, research: pd.DataFrame | None = None,
-                advance: pd.DataFrame | None = None) -> list[dict]:
+                advance: pd.DataFrame | None = None, tax: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -374,7 +405,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
                      **filing_speed(public, t), **research_fields(research, r, t, fl),
-                     **paid_ahead_fields(advance, r, t),
+                     **paid_ahead_fields(advance, r, t), **tax_paid_field(tax, r, t),
                      "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
@@ -548,11 +579,14 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             advance = pd.DataFrame(parse_paid_ahead(facts), columns=["period_end", "filed_on", "paid_ahead", "before"])
             for c in ("period_end", "filed_on"):
                 advance[c] = pd.to_datetime(advance[c])
+            tax = pd.DataFrame(parse_tax_paid(facts), columns=["period_end", "filed_on", "tax_paid", "pretax"])
+            for c in ("period_end", "filed_on"):
+                tax[c] = pd.to_datetime(tax[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
             window = WINDOW if fix_dates else OLD_WINDOW
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance)
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

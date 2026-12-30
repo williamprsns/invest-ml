@@ -253,6 +253,35 @@ def test_research_figures_use_only_what_was_filed_by_the_decision_date():
     assert not {"research_to_value", "research_to_rev"} & set(policy.FEATS)
 
 
+def taxes(rows):
+    """rows: (tag, year end, filed, value) -> what load() hands to cohort_rows"""
+    out: dict = {}
+    for tag, end, filed, val in rows:
+        start = str(pd.Timestamp(end) - pd.DateOffset(years=1) + pd.Timedelta(days=1))[:10]
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(
+            {"start": start, "end": end, "filed": filed, "val": val, "form": "10-K", "accn": filed})
+    d = pd.DataFrame(policy.parse_tax_paid({"facts": {"us-gaap": out}}), columns=["period_end", "filed_on", "tax_paid", "pretax"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_tax_paid_uses_only_what_was_filed_by_the_decision_date():
+    paid, pretax = policy.TAX_PAID_TAGS[0], policy.PRETAX_TAGS[0]
+    last, t = pd.Series({"period_end": "2014-12-31"}), pd.Timestamp("2015-06-30")
+    own = [(paid, "2014-12-31", "2015-02-20", 30.0), (pretax, "2014-12-31", "2015-02-20", 100.0)]
+    def figure(rows, last=last):
+        return policy.tax_paid_field(taxes(rows), last, t)["tax_paid_to_profit"]
+    assert figure(own) == pytest.approx(0.3)
+    later = [(paid, "2014-12-31", "2016-02-20", 99.0), (paid, "2015-12-31", "2016-02-20", 50.0),
+             (pretax, "2015-12-31", "2016-02-20", 60.0), (policy.TAX_PAID_TAGS[1], "2014-12-31", "2016-02-20", 77.0)]
+    assert figure(own + later) == pytest.approx(0.3)  # next year's report changes nothing
+    assert np.isnan(figure([own[0], (pretax, "2014-12-31", "2015-08-01", 100.0)]))  # one side filed after the decision
+    assert np.isnan(figure([own[0]])) and np.isnan(figure([]))  # never a guess
+    assert np.isnan(figure([own[0], (pretax, "2014-12-31", "2015-02-20", -5.0)]))  # no profit to compare with
+    assert np.isnan(figure(own, pd.Series({"period_end": "2013-12-31"})))
+    assert figure([(paid, "2014-12-31", "2015-02-20", -10.0), own[1]]) == pytest.approx(-0.1)  # a refund
+    assert "tax_paid_to_profit" not in policy.FEATS
+
+
 def advances(rows):
     """rows: tag, report, year end, filed, dollars."""
     out = {}

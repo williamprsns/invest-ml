@@ -174,6 +174,17 @@ def test_dates_check_compares_filled_outcomes_with_prices_and_never_counts_strat
     assert d["had_before"]["median_gap"] == 0 and d["joined_the_test"]["with_price"] == 0
 
 
+def test_tax_paid_check_counts_profitable_companies_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech", "sic3": "737", "fcf": 1.0 if c % 2 else -1.0,
+             "tax_paid_to_profit": np.nan if c >= 20 or (c == 0 and y == 2014) else c / 10,
+             "earnings_yield": 1.0 + c if c < 30 else -1.0,
+             "roic": float(c), "fcf_to_net_income": -float(c), "sbc_to_rev": 1.0 + c, "log_float": 9.0 + c}
+            for y in (2013, 2014) for c in range(40)]
+    a, b = lab.tax_paid_check(pd.DataFrame(rows), {1, 25})  # no ret column at all
+    assert a["profitable"] == 30 and a["of_profitable"] == 0.667 and a["with_spare_cash"] == 10 and a["over_1"] == 9
+    assert a["kept"] is None and b["kept"] == 0.95 and a["like"]["roic"] == 1 and a["like"]["fcf_to_net_income"] == -1
+
+
 def test_research_check_counts_who_states_a_figure_and_never_reads_a_return():
     rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech" if c < 20 else "Shops",
              "research_to_value": c / 100 if c < 20 and not (c == 0 and y == 2014) else np.nan, "fcf": 1.0 if c % 2 else -1.0,
