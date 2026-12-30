@@ -176,6 +176,7 @@ def replay() -> None:
     conn = db.connect()
     conn.read_only = True
     panel, tb, comp, _, _ = policy.load(conn, strategy_lab.LAST_DECISION)
+    panel = strategy_lab.add_lab_fields(panel, strategy_lab.all_specs())  # strategies 31, 32 and 36 need them
     prices = june_prices(conn)
     print("ACCOUNTS_AGE " + json.dumps(strategy_lab.accounts_age(panel)))
     for t in early(panel, comp, prices):

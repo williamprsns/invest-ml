@@ -66,6 +66,12 @@ def uses(spec: dict, fields) -> bool:
     return bool(named & set(fields))
 
 
+def add_lab_fields(panel: pd.DataFrame, specs: list[dict]) -> pd.DataFrame:
+    """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them."""
+    panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
+    return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
+
+
 def scores(spec: dict, cohort: pd.DataFrame, train: pd.DataFrame) -> np.ndarray:
     if spec["target"] == "formula":  # average percentile rank, a missing value ranks last
         g = cohort.groupby("industry") if spec["within_industry"] else cohort  # against its own industry, or everyone
@@ -330,9 +336,7 @@ def main() -> None:
         return
     spec = check_spec(json.load(open(sys.argv[1])))
     panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
-    panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
-    if uses(spec, form4.FIELDS):
-        panel = form4.add_fields(panel, *form4.fetch())
+    panel = add_lab_fields(panel, [spec])
     # Strategy 3 again, every time: if this number moves, the data or the code changed, not the idea. It made
     # 15.3% a year in the learning years on 24 Dec 2026 (its cost was counted by name, not by weight).
     ref = replay(json.load(open("strategies/0003-quality-companies.json")), panel, tb, 1)
