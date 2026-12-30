@@ -32,7 +32,8 @@ Tried on 30 Dec at night: 39 to 43 (cheapest for their spare cash, buybacks, the
 4. If William agrees, a forward paper portfolio of strategy 31, the only full pass, with its doubts stated. He asked for the data gap to be fixed first; it is, and 31 still passes.
 5. Also only after that merge: companies with spare cash, the 30 whose advance payments from customers rose most in the year for the size of their sales (`paid_ahead_rise`). Yardsticks: strategy 24 and the average company. Watch June 2019, when many more companies began to state the figure.
 6. Also only after that merge: companies with a profit and spare cash, the 30 that paid the most tax for their reported profit (`tax_paid_to_profit`, leaving out figures above 1). Published on data from before 2002. Yardsticks: strategy 42 and the average company. Read the industry split, because about a third of the companies with the figure are banks and other finance. The takeover fix (`exp/2026-12-30-takeover-reasons`) was dropped on 30 Dec by its own rule: don't run it again without William.
-7. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
+7. Only once `feat/2026-12-30-lab-report-wording` is fit to use (read the run on `strategy/report-wording-check` first, on the five conditions in `docs/EXPERIMENTS.md` there) and merged with William's yes: companies with spare cash, the 30 whose yearly report changed its wording least compared with their own industry (`wording_same`, `within_industry`). Yardsticks: strategy 9 and the average company. Read the industry split.
+8. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
 
 ## What a strategy may use
 
