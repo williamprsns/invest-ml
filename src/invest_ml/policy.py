@@ -21,6 +21,7 @@ N_GROWTH, N_DIVIDEND, COST = 24, 16, 0.003
 SAFE_ETF_FEE = 0.001
 MIN_FLOAT, CAP = 300e6, 3.0
 WINDOW, OLD_WINDOW = 45, 31  # days from the end of June a cover value may be; 31 up to strategy 38
+REVERSE_SPLIT = 1 / 3  # nobody buys back two thirds of their shares in a year, so a fall this big is a reverse split
 SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50]
 FEATS = ["rev_growth", "rev_growth_change", "op_margin", "op_margin_change", "op_margin_ex_sbc",
          "fcf_to_net_income", "roic", "net_debt_to_op", "share_growth", "sbc_to_rev", "years_of_history",
@@ -89,6 +90,30 @@ def parse_covers(facts: dict) -> list[dict]:
     return [out[k] for k in sorted(out)]
 
 
+def june_shares(facts: dict, covers: list[dict]) -> list[dict]:
+    """covers with each value divided by the shares that existed when it was measured, not months later.
+
+    A yearly report states June's value beside a share count from the day it was filed, often February. A merger or a
+    reverse split in between then reads as a gain (Devon 2020, Civeo 2019). The quarterly report of that summer states
+    the count within weeks of June. Taken from the report whose count is nearest the value's date, within 75 days, and
+    only if it was public when the yearly report was. Otherwise the yearly report's own count stays."""
+    by: dict[str, dict] = {}
+    dei = facts.get("facts", {}).get("dei", {})
+    for p in dei.get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", []):
+        if str(p.get("form", "")).startswith(("10-K", "10-Q")) and float(p.get("val") or 0) > 0:
+            d = by.setdefault(str(p["accn"]), {"filed": pd.Timestamp(p["filed"]), "at": {}})["at"]
+            d[pd.Timestamp(p["end"])] = d.get(pd.Timestamp(p["end"]), 0.0) + float(p["val"])
+    counts = [(max(r["at"]), r["filed"], r["at"][max(r["at"])]) for r in by.values()]
+    out = []
+    for c in covers:
+        d, filed = pd.Timestamp(c["float_date"]), pd.Timestamp(c["filed_on"])
+        near = sorted((abs(at - d), known, n) for at, known, n in counts
+                      if abs(at - d) <= pd.Timedelta(days=75) and known <= filed)
+        n = near[0][2] if near else c["shares"]
+        out.append({**c, "shares": n, "value_per_share": c["float_usd"] / n, "june": True})
+    return out
+
+
 def nearest(points: pd.DataFrame, d: pd.Timestamp, days: int) -> pd.DataFrame:
     """The cover value closest to d, if one is within so many days. Empty if not.
 
@@ -96,6 +121,59 @@ def nearest(points: pd.DataFrame, d: pd.Timestamp, days: int) -> pd.DataFrame:
     off = (points["float_date"] - d).abs()
     ok = off[off <= pd.Timedelta(days=days)]
     return points.loc[(ok if days == OLD_WINDOW else ok.sort_values(kind="stable")).index[:1]]
+
+
+RESEARCH_TAGS = ("ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost",
+                 "ResearchAndDevelopmentExpenseSoftwareExcludingAcquiredInProcessCost")
+
+
+def parse_research(facts: dict) -> list[dict]:
+    """What a company spent on research each year, as first filed in a 10-K. For the lab only, never the risk model.
+
+    Tags in order of preference among those filed within 90 days of the first, so a tag a later report introduces
+    never replaces the figure the year's own report gave."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    best: dict = {}
+    points = [sec._annual_points(gaap.get(tag, {}).get("units", {}), False) for tag in RESEARCH_TAGS]
+    first = {end: min(p[end][1] for p in points if end in p) for p in points for end in p}
+    for p in points:
+        for end, (val, filed) in p.items():
+            if end not in best and filed <= first[end] + sec.REPORT_WINDOW and val >= 0:
+                best[end] = {"period_end": end, "filed_on": filed, "research": val}
+    return [best[k] for k in sorted(best)]
+
+
+PAID_AHEAD_TAGS = ("ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent", "CustomerAdvancesCurrent",
+                   "CustomerDepositsCurrent")
+PAID_AHEAD_TOTALS = ("ContractWithCustomerLiability", "DeferredRevenue")  # some reports give only the whole amount
+
+
+def parse_paid_ahead(facts: dict) -> list[dict]:
+    """Money customers had paid before the company earned it, due to be earned within a year, at each year end.
+
+    For the lab only, never the risk model. One row a year end, from the first 10-K that shows it. before is the year
+    end before under the same tag in the same report, so the 2018 change of sales rules, which renamed the figure, is
+    never read as growth. Within that one report a tag with the year before beside it comes first, then the tags in
+    order, the whole amount last. before is NaN if the report has none."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    reports: dict = {}
+    order = (*PAID_AHEAD_TAGS, *PAID_AHEAD_TOTALS)
+    for tag in order:
+        for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and "start" not in p and float(p["val"]) >= 0:
+                by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
+                by[pd.Timestamp(p["end"])] = float(p["val"])
+    best: dict = {}
+    for (filed, _), tags in sorted(reports.items()):
+        here: dict = {}
+        for tag in (t for t in order if t in tags):
+            for end, val in tags[tag].items():
+                was = [v for e, v in tags[tag].items() if 350 <= (end - e).days <= 380]
+                if end not in here or (was and np.isnan(here[end]["before"])):
+                    here[end] = {"period_end": end, "filed_on": filed, "paid_ahead": val, "before": was[0] if was else np.nan}
+        for end, row in here.items():
+            best.setdefault(end, row)
+    return [best[k] for k in sorted(best)]
 
 
 def unit_factor(a, b) -> float | None:
@@ -114,6 +192,8 @@ def per_share_return(a, b) -> float | None:
     if k is None:
         return None
     ratio = b["shares"] / a["shares"]
+    if ratio < REVERSE_SPLIT and b.get("june", False):  # only with the June share count, so old results still repeat
+        return k * b["float_usd"] / a["float_usd"] - 1
     r = max(ratio, 1 / ratio)
     if r > 50 or (r >= 1.4 and any(abs(r / s - 1) < 0.12 for s in SPLITS)):
         return k * b["float_usd"] / a["float_usd"] - 1
@@ -204,8 +284,73 @@ def past_returns(points: pd.DataFrame, t: pd.Timestamp) -> dict:
             "past_worst": float(last5.min()) if fresh and last5.notna().sum() >= 2 else np.nan}
 
 
+def filing_speed(known: pd.DataFrame, t: pd.Timestamp) -> dict:
+    """Two lab-only figures on how promptly a company published its yearly accounts, public the day they were filed.
+
+    days_to_file runs from the year's end to the filing. It mostly follows size, because the SEC gives small companies
+    longer, so days_to_file_change compares it with the company's own year before: above zero means later than usual.
+    known: yearly reports already filed at t, sorted by fiscal year. A company whose newest accounts are over a year
+    old has not reported its last year yet, so it gets NaN, never a fast time from an older year. No model sees them."""
+    end = pd.to_datetime(known["period_end"])
+    days = (pd.to_datetime(known["filed_on"]) - end).dt.days.astype(float)
+    out = {"days_to_file": np.nan, "days_to_file_change": np.nan}
+    if (t - end.iloc[-1]).days <= 366:
+        out["days_to_file"] = float(days.iloc[-1])
+        if len(known) > 1 and 350 <= (end.iloc[-1] - end.iloc[-2]).days <= 380:
+            out["days_to_file_change"] = float(days.iloc[-1] - days.iloc[-2])
+    return out
+
+
+def research_fields(research: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp, value: float) -> dict:
+    """Two lab-only figures on research spending: over the company's public value, and over its sales.
+
+    last: the newest yearly accounts public at t. Only the figure for that same year counts, and only if it was filed
+    by t. A company that states none is blank, not zero, because many that do research never say how much. No model
+    sees either."""
+    out = {"research_to_value": np.nan, "research_to_rev": np.nan}
+    if research is None or research.empty:
+        return out
+    d = research[(research["filed_on"] <= t) & (research["period_end"] == pd.Timestamp(last["period_end"]))]
+    if d.empty:
+        return out
+    spent = float(d.iloc[0]["research"])
+    out["research_to_value"] = spent / value
+    if pd.notna(last["revenue"]) and last["revenue"] > 0:
+        out["research_to_rev"] = spent / float(last["revenue"])
+    return out
+
+
+def paid_ahead_fields(paid: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp) -> dict:
+    """Two lab-only figures on money customers paid in advance: the amount over a year's sales, and its rise in the year
+    over the same sales. That rise is cash taken in that the sales figure does not count yet.
+
+    last: the newest yearly accounts public at t. Only the figure for that same year end counts, and only if filed by t.
+    A company that states none is blank, not zero. No model sees either."""
+    out = {"paid_ahead_to_rev": np.nan, "paid_ahead_rise": np.nan}
+    if paid is None or paid.empty or pd.isna(last["revenue"]) or last["revenue"] <= 0:
+        return out
+    d = paid[(paid["filed_on"] <= t) & (paid["period_end"] == pd.Timestamp(last["period_end"]))]
+    if d.empty:
+        return out
+    now, before = float(d.iloc[0]["paid_ahead"]), float(d.iloc[0]["before"])
+    return {"paid_ahead_to_rev": now / float(last["revenue"]), "paid_ahead_rise": (now - before) / float(last["revenue"])}
+
+
+def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
+    """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
+
+    Dates only, never a value or a return, and no cover dated after August 2021 is looked at."""
+    dated = points.loc[points["float_date"] <= pd.Timestamp("2021-08-31"), "float_date"]
+    for label, d in (("start", t), ("end", t + pd.DateOffset(months=12))):
+        off = (dated - d).dt.days
+        if off.empty or off.abs().min() > days:
+            return label, int(off.loc[off.abs().idxmin()]) if len(off) else 9999
+    return "units", 0
+
+
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
-                days: int = WINDOW) -> list[dict]:
+                days: int = WINDOW, research: pd.DataFrame | None = None,
+                advance: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -228,6 +373,9 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
         rows.append({"cik": cik, "as_of": t, **f.to_dict(), "log_float": np.log10(fl),
                      "earnings_yield": float(r["net_income"]) / fl, "fcf_yield": fcf / fl,
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
+                     **filing_speed(public, t), **research_fields(research, r, t, fl),
+                     **paid_ahead_fields(advance, r, t),
+                     "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
     return rows
@@ -340,11 +488,12 @@ def compare_accounts(conn) -> pd.DataFrame:
 
 
 def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False, fix_units: bool = True,
-         fix_dates: bool = True):
+         fix_dates: bool = True, fix_shares: bool = True):
     """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
 
     reparse reads each company's accounts from the SEC file with today's parser instead of the database, for the audit
     of a parser change. fix_units=False keeps company sizes as misfiled, as every result up to strategy 30 had them.
+    fix_shares=False divides by the yearly report's own share count, as every result up to strategy 43 did.
     fix_dates=False keeps cover dates as misfiled and the 31-day window, as every result up to strategy 38 had them."""
     import requests
 
@@ -373,7 +522,8 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
                 continue
             facts = json.loads(zf.read(nm))
             try:
-                pts = pd.DataFrame(parse_covers(facts) if fix_dates else sec.parse_float_per_share(facts))
+                covers = parse_covers(facts) if fix_dates else sec.parse_float_per_share(facts)
+                pts = pd.DataFrame(june_shares(facts, covers) if fix_shares else covers)
             except (KeyError, ValueError):
                 continue
             if pts.empty:
@@ -392,10 +542,17 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             divs = pd.DataFrame(parse_dividends(facts), columns=["period_end", "filed_on", "div", "tag"])
             for c in ("period_end", "filed_on"):
                 divs[c] = pd.to_datetime(divs[c])
+            spent = pd.DataFrame(parse_research(facts), columns=["period_end", "filed_on", "research"])
+            for c in ("period_end", "filed_on"):
+                spent[c] = pd.to_datetime(spent[c])
+            advance = pd.DataFrame(parse_paid_ahead(facts), columns=["period_end", "filed_on", "paid_ahead", "before"])
+            for c in ("period_end", "filed_on"):
+                advance[c] = pd.to_datetime(advance[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, WINDOW if fix_dates else OLD_WINDOW)
+            window = WINDOW if fix_dates else OLD_WINDOW
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

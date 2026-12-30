@@ -43,17 +43,19 @@ def group(sic) -> str:
     return next((k for k, rs in RANGES.items() if any(a <= int(sic) <= b for a, b in rs)), "Other")
 
 
-def read_bulk(path, ciks: Iterable[int]) -> dict[int, str]:
+def read_bulk(path, ciks: Iterable[int], codes: bool = False) -> dict[int, str]:
+    """Each company's industry, or its bare SIC code with codes=True (for audits only, never a strategy)."""
     out = {}
     with zipfile.ZipFile(path) as zf:
         names = set(zf.namelist())
         for cik in {int(c) for c in ciks}:
             nm = f"CIK{cik:010d}.json"
-            out[cik] = group(json.loads(zf.read(nm)).get("sic")) if nm in names else UNKNOWN
+            sic = json.loads(zf.read(nm)).get("sic") if nm in names else None
+            out[cik] = str(sic or "") if codes else group(sic)
     return out
 
 
-def load(ciks: Iterable[int]) -> dict[int, str]:
+def load(ciks: Iterable[int], codes: bool = False) -> dict[int, str]:
     import requests
 
     ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
@@ -63,4 +65,4 @@ def load(ciks: Iterable[int]) -> dict[int, str]:
             for chunk in r.iter_content(chunk_size=8 << 20):
                 tmp.write(chunk)
         tmp.flush()
-        return read_bulk(tmp.name, ciks)
+        return read_bulk(tmp.name, ciks, codes)
