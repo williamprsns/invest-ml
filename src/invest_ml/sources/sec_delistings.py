@@ -11,7 +11,10 @@ or deregistration notice, the reason is read from its 8-K items around that date
   Form 15 deregistration only                      -> voluntary       (unclear, excluded)
   anything else                                    -> unknown         (unclear, excluded)
 
-Bankruptcy outranks a takeover, because distressed firms are often sold in bankruptcy.
+Bankruptcy outranks a takeover, because distressed firms are often sold in bankruptcy. Two slips are undone
+(30 Dec 2026), both read from the items and forms alone:
+  1.03 typed on the day a deal closed (ClubCorp 2017, Vista Outdoor 2024): see slip_not_bankruptcy
+  3.01 filed because the shares were swapped or bought out, not thrown off (Tessera 2016): see swapped_not_removed
 """
 
 from __future__ import annotations
@@ -31,6 +34,8 @@ BULK_URL = "https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.
 LOOKBACK = timedelta(days=365)
 AFTER = timedelta(days=45)
 STILL_REPORTING = timedelta(days=120)
+TARGET_FORMS = {"DEFM14A", "DEFM14C", "SC TO-T", "SC 14D9", "SC TO-T/A", "SC 14D9/A"}  # filed by or about the company sold
+DEAL_DAYS = timedelta(days=7)
 
 
 def _d(s: str) -> date:
@@ -49,6 +54,31 @@ def _filings(sub: dict) -> list[dict]:
             "accession": r.get("accessionNumber", [""] * len(forms))[i],
         })
     return out
+
+
+def _items(f: dict) -> set[str]:
+    return {s.strip() for s in f["items"].split(",") if s.strip()}
+
+
+def slip_not_bankruptcy(fl: list[dict], ev_bk: list[dict], delisted_on: date) -> bool:
+    """The company never reported a bankruptcy until the week its shares left, and a buyer is on file.
+
+    A real one is reported when the company goes to court, weeks or more before its shares leave, and usually again.
+    Needs all three: one bankruptcy notice in the company's whole filing list, within a week of the delisting; no
+    earlier one; and either a change in control in that same notice or a merger or tender document in the year before."""
+    if len([f for f in fl if f["form"].startswith("8-K") and "1.03" in _items(f)]) != 1:
+        return False
+    f = ev_bk[0]
+    sold = any(x["form"] in TARGET_FORMS and delisted_on - LOOKBACK <= x["filed"] <= f["filed"] for x in fl)
+    return abs(f["filed"] - delisted_on) <= DEAL_DAYS and ("5.01" in _items(f) or sold)
+
+
+def swapped_not_removed(ev_rule: list[dict], delisted_on: date) -> bool:
+    """The exchange notice belongs to a finished deal: within a week of the delisting, the same notice says that
+    holders' rights changed (3.03, shares turned into cash or another company's shares), or, on or after the day the
+    shares left, that a deal was completed (2.01). A 2.01 before that day can be a failing company selling its assets."""
+    return any(abs(f["filed"] - delisted_on) <= DEAL_DAYS and
+               ("3.03" in _items(f) or ("2.01" in _items(f) and f["filed"] >= delisted_on)) for f in ev_rule)
 
 
 def classify(sub: dict, active_ciks: set[int] | None = None) -> dict | None:
@@ -76,17 +106,18 @@ def classify(sub: dict, active_ciks: set[int] | None = None) -> dict | None:
     window = [f for f in fl if lo <= f["filed"] <= hi]
     eights = [f for f in window if f["form"].startswith("8-K")]
 
-    def items_of(f):
-        return {s.strip() for s in f["items"].split(",") if s.strip()}
+    ev_bk = [f for f in eights if "1.03" in _items(f)]
+    ev_ctrl = [f for f in eights if "5.01" in _items(f)] + [f for f in window if f["form"] in MERGER_FORMS]
+    ev_rule = [f for f in eights if "3.01" in _items(f)]
 
-    ev_bk = [f for f in eights if "1.03" in items_of(f)]
-    ev_ctrl = [f for f in eights if "5.01" in items_of(f)] + [f for f in window if f["form"] in MERGER_FORMS]
-    ev_rule = [f for f in eights if "3.01" in items_of(f)]
-
-    if ev_bk:
+    if ev_bk and slip_not_bankruptcy(fl, ev_bk, delisted_on):
+        reason, distress, ev = "acquired", False, ev_bk
+    elif ev_bk:
         reason, distress, ev = "bankruptcy", True, ev_bk
     elif ev_ctrl:
         reason, distress, ev = "acquired", False, ev_ctrl
+    elif ev_rule and exch and swapped_not_removed(ev_rule, delisted_on):
+        reason, distress, ev = "acquired", False, ev_rule
     elif ev_rule and exch:
         reason, distress, ev = "exchange_removal", True, ev_rule
     elif not exch:
@@ -149,3 +180,17 @@ def company_rows(rows: Iterable[dict]) -> list[dict]:
 
 def delisting_rows(rows: Iterable[dict]) -> list[dict]:
     return [{k: v for k, v in r.items() if not k.startswith("_")} for r in rows]
+
+
+def takeovers_counted_as_failures(zip_path, recorded: dict[int, date]) -> list[dict]:
+    """Companies recorded as distress that the rules above call takeovers. recorded: cik -> recorded delisting date.
+
+    Only the reason may change: if the SEC file now gives another date, the company is left as recorded."""
+    zf, out = zipfile.ZipFile(zip_path), []
+    names = set(zf.namelist())
+    for cik in sorted(recorded):
+        name = f"CIK{cik:010d}.json"
+        if name in names and (row := classify(json.loads(zf.read(name)))):
+            if row["reason"] == "acquired" and row["delisted_on"] == recorded[cik]:
+                out.append(row)
+    return out

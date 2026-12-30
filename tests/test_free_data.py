@@ -47,6 +47,51 @@ def test_exchange_removal_and_voluntary_and_still_listed():
     assert sd.classify(removed, active_ciks={3}) is None  # listed today
 
 
+def test_a_deal_with_the_wrong_item_typed_is_a_takeover_not_a_bankruptcy():
+    base = [("10-K", "2017-03-01", "")]
+    left = ("25-NSE", "2017-09-19", "")
+    clubcorp = _sub(6, [*base, ("DEFM14A", "2017-08-10", ""), ("8-K", "2017-09-18", "1.01,1.02,1.03"), left])
+    assert sd.classify(clubcorp)["reason"] == "acquired" and sd.classify(clubcorp)["distress"] is False
+    vista = _sub(7, [*base, ("8-K", "2017-09-18", "1.03,2.01,3.01,5.01"), ("25-NSE", "2017-09-18", "")])
+    assert sd.classify(vista)["reason"] == "acquired"
+    no_buyer = _sub(8, [*base, ("8-K", "2017-09-18", "1.03,2.01"), ("25-NSE", "2017-09-18", "")])
+    # sold in bankruptcy: went to court first, however long ago, or its shares left weeks after the notice
+    end, buyer = ("8-K", "2017-09-18", "1.03,2.01,5.01"), ("DEFM14A", "2017-05-01", "")
+    prepack = _sub(9, [*base, buyer, ("8-K", "2017-08-15", "1.03,2.04"), end, left])
+    long_case = _sub(10, [("8-K", "2015-01-05", "1.03"), *base, end, left])
+    weeks = _sub(11, [*base, buyer, end, ("25-NSE", "2017-10-10", "")])
+    for sub in (no_buyer, prepack, long_case, weeks):
+        assert sd.classify(sub)["reason"] == "bankruptcy" and sd.classify(sub)["distress"] is True
+
+
+def test_shares_swapped_in_a_deal_are_not_an_exchange_removal():
+    def reason(items, filed, left="2016-12-01"):
+        return sd.classify(_sub(12, [("10-K", "2016-03-01", ""), ("8-K", filed, items), ("25-NSE", left, "")]))["reason"]
+    assert reason("1.01,2.01,3.01,3.03", "2016-12-01") == "acquired"
+    assert reason("2.01,3.01,5.02", "2016-12-02") == "acquired"          # the deal closed as the shares left
+    assert reason("2.01,2.05,3.01", "2016-11-25") == "exchange_removal"  # selling assets before being thrown off
+    assert reason("3.01,3.03", "2016-10-20") == "exchange_removal"       # weeks before: a reverse split, say
+    assert reason("3.01,9.01", "2016-12-01") == "exchange_removal"
+
+
+def test_only_the_reason_changes_and_only_for_the_same_delisting():
+    import json
+    buf = io.BytesIO()
+    deal = _sub(6, [("10-K", "2016-03-01", ""), ("8-K", "2016-12-01", "2.01,3.01,3.03"), ("25-NSE", "2016-12-01", "")])
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("CIK0000000006.json", json.dumps(deal))
+    assert [r["cik"] for r in sd.takeovers_counted_as_failures(buf, {6: date(2016, 12, 1), 7: date(2016, 1, 1)})] == [6]
+    assert sd.takeovers_counted_as_failures(buf, {6: date(2016, 11, 1)}) == []
+
+
+def test_relabel_touches_only_the_named_companies():
+    from invest_ml import dataset
+    c = ["cik", "as_of", "severe_fall", "max_drawdown_12m", "label_source"]
+    old = pd.DataFrame([[1, 1, True, None, "sec_distress"], [2, 1, True, None, "sec_distress"]], columns=c)
+    out = dataset.relabel(old, pd.DataFrame([[1, 1, False, None, "sec_acquired"]], columns=c)).sort_values("cik")
+    assert out["label_source"].tolist() == ["sec_acquired", "sec_distress"] and out["severe_fall"].tolist() == [False, True]
+
+
 def test_bulk_zip_prefilter():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:

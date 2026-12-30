@@ -22,12 +22,21 @@ def quarter_ends(start: str, end: str) -> list[pd.Timestamp]:
     return list(pd.date_range(start, end, freq="QE"))
 
 
-def build_panel(conn, start: str = "2010-01-01", end: str | None = None) -> pd.DataFrame:
+def relabel(labels: pd.DataFrame, fresh: pd.DataFrame) -> pd.DataFrame:
+    """labels with every row of the companies in fresh replaced by fresh. Nobody else's row is touched."""
+    keep = labels[~labels["cik"].isin(fresh["cik"].unique())]
+    return pd.concat([keep, fresh[labels.columns]], ignore_index=True)
+
+
+def build_panel(conn, start: str = "2010-01-01", end: str | None = None, fresh: pd.DataFrame | None = None) -> pd.DataFrame:
+    """fresh: labels to use in place of the stored ones for the companies it names (an experiment never writes them)."""
     end = end or pd.Timestamp.today().strftime("%Y-%m-%d")
     dates = quarter_ends(start, end)
 
     fund = _read(conn, f"select * from {S}.fundamentals")
     labels = _read(conn, f"select cik, as_of, severe_fall, max_drawdown_12m, label_source from {S}.labels")
+    if fresh is not None and not fresh.empty:
+        labels = relabel(labels.assign(as_of=pd.to_datetime(labels["as_of"])), fresh)
     themes = _read(conn, f"select id, slug from {S}.themes where active")
     att = _read(conn, f"select theme_id, source, week_start, article_count, share_of_news, tone "
                       f"from {S}.theme_attention")

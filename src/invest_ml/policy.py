@@ -340,11 +340,12 @@ def compare_accounts(conn) -> pd.DataFrame:
 
 
 def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False, fix_units: bool = True,
-         fix_dates: bool = True):
+         fix_dates: bool = True, takeovers: set[int] | None = None):
     """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
 
     reparse reads each company's accounts from the SEC file with today's parser instead of the database, for the audit
     of a parser change. fix_units=False keeps company sizes as misfiled, as every result up to strategy 30 had them.
+    takeovers: companies recorded as failed that were bought, for the audit of that fix (they count as acquired).
     fix_dates=False keeps cover dates as misfiled and the 31-day window, as every result up to strategy 38 had them."""
     import requests
 
@@ -394,7 +395,7 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
                 divs[c] = pd.to_datetime(divs[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
-            flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
+            flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"]) and cik not in (takeovers or ())
             rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, WINDOW if fix_dates else OLD_WINDOW)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)

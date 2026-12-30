@@ -314,6 +314,20 @@ def main() -> None:
         for row in rejudge(specs, recorded, fresh, tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
+    if stem == "takeover-reasons":  # branch strategy/takeover-reasons: audit of a data fix, no new strategy is tested
+        from .cli import takeover_fix
+
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        ids = {r["cik"] for r in takeover_fix(conn)}
+        old, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        new, _, _, _, _ = policy.load(conn, LAST_DECISION, takeovers=ids)
+        touched = old[old["cik"].isin(ids) & (old["kind"] == "distress") & (old["as_of"] >= FIRST_DECISION)]
+        print("TOUCHED " + json.dumps([[int(r.cik), str(comp["name"].get(r.cik, "")), r.as_of.year]
+                                       for r in touched.itertuples()]))
+        old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
+        for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
     if stem.startswith("holdings-"):  # branch strategy/holdings-29-23: audit, no new strategy
         fresh, tb, comp, _, _ = policy.load(conn, LAST_DECISION, reparse=True)
         for n in stem.split("-")[1:]:

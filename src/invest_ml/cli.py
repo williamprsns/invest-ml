@@ -528,8 +528,53 @@ def _float_labels_from_bulk(conn) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
+def takeover_fix(conn) -> list[dict]:
+    """The companies whose recorded failure was a takeover, read from the SEC's filing lists. Writes nothing."""
+    import tempfile
+
+    import requests
+
+    dl = dataset._read(conn, f"select cik, delisted_on, reason from {S}.delistings where distress")
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
+        with requests.get(sec_delistings.BULK_URL, headers={"User-Agent": ua}, stream=True, timeout=900) as r:
+            r.raise_for_status()
+            for chunk in r.iter_content(chunk_size=8 << 20):
+                tmp.write(chunk)
+        tmp.flush()
+        rows = sec_delistings.takeovers_counted_as_failures(tmp.name, {int(d.cik): d.delisted_on for d in dl.itertuples()})
+    was = dict(zip(dl["cik"].astype(int), dl["reason"], strict=True))
+    print("REASONS_CHECK " + json.dumps({"distress_recorded": len(dl), "changed": len(rows), "companies": [
+        [r["cik"], r["_name"], str(r["delisted_on"]), was[r["cik"]], [e["filed"] + " " + e["items"] for e in r["evidence"]]]
+        for r in rows]}), flush=True)
+    return rows
+
+
+def takeover_labels(conn, rows: list[dict]) -> pd.DataFrame:
+    """Labels for those companies only, as cmd_labels makes them, with the corrected reason."""
+    from . import labels as lab
+
+    prices = dataset._read(conn, f"select cik, month_end, close_adj from {S}.prices_monthly")
+    dates, out = dataset.quarter_ends("2009-03-31", date.today().isoformat()), []
+    for r in rows:
+        p = prices[prices["cik"] == r["cik"]]
+        p = p.assign(month_end=pd.to_datetime(p["month_end"])) if not p.empty else None
+        got = lab.combined_labels(p, dates, pd.Timestamp(r["delisted_on"]), False)
+        out.append(got.rename(columns={"source": "label_source"}).assign(cik=r["cik"]))
+    fresh = pd.concat(out, ignore_index=True)
+    old = dataset._read(conn, f"select cik, label_source, severe_fall from {S}.labels")
+    old = old[old["cik"].isin(fresh["cik"].unique())]
+    print("LABELS_CHECK " + json.dumps({k: d.groupby(["label_source", "severe_fall"]).size().rename("n").reset_index()
+                                        .astype(str).values.tolist() for k, d in (("before", old), ("after", fresh))}),
+          flush=True)
+    return fresh
+
+
 def cmd_train(conn, args) -> None:
-    panel = dataset.build_panel(conn)
+    # An experiment never writes shared data, so corrected labels are made in memory here. Once merged, the delistings
+    # and labels steps write them and this has nothing left to change.
+    rows = takeover_fix(conn) if os.environ.get("GITHUB_REF_NAME", "").startswith("exp/") else []
+    panel = dataset.build_panel(conn, fresh=takeover_labels(conn, rows) if rows else None)
     float_lab = _float_labels_from_bulk(conn)
     labels_df = dataset._read(conn, f"select cik, as_of, severe_fall, label_source from {S}.labels")
     float_check = dataset.float_label_check(labels_df, float_lab) if not float_lab.empty else {"n_overlap": 0}
