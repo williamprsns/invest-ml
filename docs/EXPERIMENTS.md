@@ -315,6 +315,40 @@ Fix for missing outcomes goes live, 30 Dec 2026, daytime session from 12:32, on 
 
 How the replay is read, set now: strategies 3 to 38 must give the "Fixed" column of the table in `feat/2026-12-29-lab-research`'s copy of this file (rate and worst year to the decimal shown, years ahead exactly), because the fix is meant to be the same one that passed its audit on 29 Dec (run 52530396271). If any differs, nothing is merged until the cause is known. 39 to 43 came later and have no figure to match. These are not new tries. The first recorded result of each strategy is kept in its result file.
 
+Result of that replay (run 52751670776). Met: strategies 6 to 38 all give the "Fixed" column exactly, so the fix is merged to main and every result file holds the new figure, with the one before it under `before_missing_results_fix`. Not new tries. The average company now makes 12.5% a year (11.3% before). `CHECK strategy 3` should read 12.2% from now on (13.5% before).
+
+| Strategy | Before | Now | Worst year | Years ahead | Beat random |
+|---|---|---|---|---|---|
+| 31 Losses on paper, cash in hand, judged within each industry | 23.1% | 25.0% | -7.4% | 6 | 100.00% |
+| 29 Losses on paper, cash in hand | 24.7% | 24.9% | -13.9% | 7 | 100.00% |
+| 34 Most gross profit for the capital used | 17.5% | 20.7% | -4.9% | 4 | 99.80% |
+| 40 Companies buying back the most shares | 10.0% | 11.4% | -15.4% | 2 | 45.75% |
+| 43 Least debt for their profit | 9.6% | 11.3% | -9.7% | 2 | 42.96% |
+| 41 The model's own ranking | 10.6% | 10.8% | -19.5% | 4 | 38.10% |
+| 39 Cheapest for their spare cash | 7.6% | 7.7% | -33.2% | 3 | 8.54% |
+| 42 Profits most backed by cash | 5.4% | 5.6% | -21.8% | 2 | 1.69% |
+
+The rest are in the table on `feat/2026-12-29-lab-research`. 31 is still the only pass.
+
+Is 31 a new best? No. On the lab's numbers it is ahead of 29 by 0.1 of a point (25.0% against 24.9%), so its big gains were checked against real June prices (Bigdata.com, public prices, none after June 2021). Three are wrong. Civeo 2019 fell 64% and is recorded at +300%; Devon 2020 rose 157% and PEDEVCO 2020 rose 96%, both recorded at +300%. Put right, 31 makes 22.6% and 29 makes 24.2% (it held PEDEVCO too). Caesars 2017 and Summit Midstream 2020 had no price to check; at the average as well, 31 makes 20.8%. By the audit's rule on impossible outcomes, 31 fails as a new best because the fixed figure changes the answer. 29 stays the best so far and no email goes. 31 still beats the S&P 500 (15.2%) in 6 of 8 years with its worst year at -7.4% after the three corrections; the luck test was not run again on them.
+
+This points at the next data fault worth fixing: a share count changed by a reverse split or a merger reads as a gain, and the lab caps it at +300%. Any yearly gain at exactly the cap should be treated as an error until a price confirms it.
+
+Notes, 30 Dec 2026, daytime session from 12:32. No new strategy tested: the ideas main can test are still tweaks of earlier ones. One risk-model experiment tested. William had answered two questions, and both were acted on.
+
+1. "Fix the data gap first": the fix for missing outcomes is live, as set out above.
+2. "Ok" to testing a fix for takeovers counted as bankruptcies: tested on `exp/2026-12-30-takeover-reasons` (run 68, accepted, development gain +0.081; audit Warn). 55 recorded failures become takeovers, Google and Exxon Mobil among them. One is wrong: Majestic Capital really went bankrupt. No test uses it, but the rule is not ready to go live. Its labels differ from earlier runs, so it is not a new best. Details and the one next step are in this file on that branch. A docs push to the branch trained it a second time (run 69): same code and data, a repeat and not a new idea, though the locked holdout was scored once more.
+
+Built, not merged, waiting for William, all on one branch, `feat/2026-12-30-lab-combined` (details are in this file there):
+
+1. June's value divided by June's share count, which cures many of the false gains found today. Sound on the three conditions set before its audit (run 52754139748): the median gap to 2,778 real prices falls from 2.8 to 1.5 points, and 78.5% of the outcomes it moves end nearer the real price. On it 29 makes 24.1% and 31 makes 23.0%, so 29 is still the best and 31 still the only pass.
+2. Money customers pay in advance. It met all five conditions on its last check (run 52754208662), so it is fit to use.
+3. The figures on filing speed and research spending he was asked about on 29 Dec.
+
+Check of the joined branch (run 52757602662): all 38 strategies from 6 to 43 give the June-share figures exactly, so the added figures change nothing. `feat/2026-12-29-lab-research`, `feat/2026-12-29-lab-paid-ahead` and `feat/2026-12-30-lab-june-shares` are then not needed.
+
+Investing tries: 43. Best so far by the email rule is still strategy 29 (24.9% on the live data, audit Warn); the only full pass is 31 (25.0% on the live data, but 22.6% with three false gains put right). No new best, no email.
+
 Experiment, 30 Dec 2026, on `exp/2026-12-30-takeover-reasons` (written before its run and before any count of what it changes in a result). William was asked "Test a fix for takeovers counted as bankruptcies?" and answered "Ok" at 09:28. He said yes to the test, not to going live.
 
 The one change: why a company left the market. Two slips are undone, from the item numbers and forms the company itself filed. (1) A bankruptcy notice (item 1.03) counts as a takeover if it is the only one the company ever filed, came within a week of its shares leaving, and either states a change in control or follows a merger or tender document in the year before (ClubCorp, Vista Outdoor). A real bankruptcy is reported when the company goes to court, weeks or more before its shares leave. (2) An exchange notice (item 3.01) counts as a takeover if the same notice, within a week of the shares leaving, says holders' rights changed (3.03: shares turned into cash or another company's shares) or, on or after that day, that a deal was completed (2.01) (Tessera, Dress Barn, Williams Partners). Nothing else moves, and only the reason may change, never the date. The lists were looked at to write the rule: names, dates and item numbers, no returns. Known to be missed, because their notices say nothing more: Home Loan Servicing and Terra Nitrogen. They stay as recorded, so no company is corrected by hand.
@@ -334,3 +368,7 @@ The model: development gain +0.081 against +0.078 for run 67 (95% interval +0.07
 The strategies, for information: four holdings change, all real takeovers (Williams Partners 2014, Tessera 2016, ClubCorp 2017, SunCoke Energy Partners 2018). Strategy 6 goes from 14.3% to 16.1% and 41 from 10.8% to 8.8%; 29 and 31 do not move, and nothing new passes.
 
 Next step, written now and not made: a takeover by merger papers (the ClubCorp case) must also show that the deal was still alive, by a notice that the company gave up its registration (Form 15) within 30 days of its shares leaving, and no notice in between that the agreement ended (item 1.02 on its own, before the bankruptcy notice). Check it on the whole list again, by name, before any training. One more run, then William decides.
+
+Second and last step of the takeover experiment, 30 Dec 2026, daytime session from 15:32 (written before the list is made again and before its run). The change is the one written down after run 68, and nothing else. A bankruptcy notice that is called a takeover because merger papers were on file (the ClubCorp case) must now also show that the deal was still alive: the company gave up its registration (Form 15) within 30 days of its shares leaving, and it filed no notice between the first merger paper and the bankruptcy notice that an agreement had ended (item 1.02) without a new one being signed in the same notice (item 1.01). The other two cases, a change in control stated in the bankruptcy notice itself and an exchange notice from a finished deal, stay as they were.
+
+Order: the new list is made first on `strategy/takeover-reasons` and read by name. The model is trained only if (c) Majestic Capital is off the list, (d) no company joins it, because the change can only take companies away, and (e) nothing left on it is known to be a real bankruptcy or a failure whose holders lost most of their money. If any of these fails, the idea is dropped rather than changed again. The model run is then read as (a) and (b) above, by the usual acceptance rule. Real takeovers that drop out for want of a Form 15 are the price of the stricter rule and are listed. It counts as one risk-model try. Its labels differ from runs 65 to 67, so it cannot be a new best, and it is not merged without William's yes.

@@ -36,6 +36,8 @@ AFTER = timedelta(days=45)
 STILL_REPORTING = timedelta(days=120)
 TARGET_FORMS = {"DEFM14A", "DEFM14C", "SC TO-T", "SC 14D9", "SC TO-T/A", "SC 14D9/A"}  # filed by or about the company sold
 DEAL_DAYS = timedelta(days=7)
+DEREG_FORMS = {"15-12B", "15-12G", "15-15D"}
+DEREG_DAYS = timedelta(days=30)
 
 
 def _d(s: str) -> date:
@@ -65,12 +67,25 @@ def slip_not_bankruptcy(fl: list[dict], ev_bk: list[dict], delisted_on: date) ->
 
     A real one is reported when the company goes to court, weeks or more before its shares leave, and usually again.
     Needs all three: one bankruptcy notice in the company's whole filing list, within a week of the delisting; no
-    earlier one; and either a change in control in that same notice or a merger or tender document in the year before."""
+    earlier one; and either a change in control in that same notice or a merger or tender document in the year before,
+    from a deal still alive (see deal_alive; Majestic Capital 2011 had merger papers, but the deal was called off)."""
     if len([f for f in fl if f["form"].startswith("8-K") and "1.03" in _items(f)]) != 1:
         return False
     f = ev_bk[0]
-    sold = any(x["form"] in TARGET_FORMS and delisted_on - LOOKBACK <= x["filed"] <= f["filed"] for x in fl)
-    return abs(f["filed"] - delisted_on) <= DEAL_DAYS and ("5.01" in _items(f) or sold)
+    return abs(f["filed"] - delisted_on) <= DEAL_DAYS and ("5.01" in _items(f) or deal_alive(fl, f, delisted_on))
+
+
+def deal_alive(fl: list[dict], notice: dict, delisted_on: date) -> bool:
+    """Merger papers are on file in the year before the notice, and the deal went through: the company gave up its
+    registration within 30 days of its shares leaving, and no 8-K filed after the first merger paper and before the
+    notice says an agreement ended (1.02) without a new one signed (1.01)."""
+    papers = [x["filed"] for x in fl if x["form"] in TARGET_FORMS and delisted_on - LOOKBACK <= x["filed"] <= notice["filed"]]
+    if not papers:
+        return False
+    closed = any(x["form"] in DEREG_FORMS and abs(x["filed"] - delisted_on) <= DEREG_DAYS for x in fl)
+    ended = any(x["form"].startswith("8-K") and min(papers) <= x["filed"] < notice["filed"]
+                and "1.02" in _items(x) and "1.01" not in _items(x) for x in fl)
+    return closed and not ended
 
 
 def swapped_not_removed(ev_rule: list[dict], delisted_on: date) -> bool:

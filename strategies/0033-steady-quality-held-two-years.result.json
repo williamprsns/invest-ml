@@ -1,337 +1,476 @@
 {
- "n": 33,
- "name": "Steady quality, held for two years",
- "verdict": "fail",
- "rate": 16.0,
- "spy": 15.2,
- "average_company": 11.3,
- "companies_only": 16.0,
- "worst": -2.8,
- "best": 52.0,
- "years_ahead": 4,
- "beat_random": 0.9518,
- "luck_bar": 0.9985,
- "tries": 33,
- "bar": {
-  "beats the S&P 500": true,
-  "beats the average company": true,
-  "ahead of the S&P 500 in 5 of 8 years": false,
-  "no year worse than -10%": true,
-  "too good to be luck, given every try so far": false
- },
- "years": [
-  {
-   "year": 2013,
-   "total": 0.14359669173812778,
-   "companies": 0.14359669173812778,
-   "spy": 0.244,
-   "average_company": 0.21961557212223648,
-   "names": 30,
-   "traded": 1.0,
-   "universe": 1558,
-   "trained_on": 1286,
-   "missing": 5,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "n": 33,
+  "name": "Steady quality, held for two years",
+  "verdict": "fail",
+  "rate": 17.0,
+  "spy": 15.2,
+  "average_company": 12.5,
+  "companies_only": 17.0,
+  "worst": -3.1,
+  "best": 59.7,
+  "years_ahead": 4,
+  "beat_random": 0.9434,
+  "luck_bar": 0.9985,
+  "tries": 33,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
   },
-  {
-   "year": 2014,
-   "total": 0.1839121184228834,
-   "companies": 0.1839121184228834,
-   "spy": 0.072,
-   "average_company": 0.03726964612616048,
-   "names": 24,
-   "traded": 0.298165830750874,
-   "universe": 1615,
-   "trained_on": 2853,
-   "missing": 1,
-   "failed": 0,
-   "top_weight": 0.09039519496743792
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.14846176556394863,
+      "companies": 0.14846176556394863,
+      "spy": 0.244,
+      "average_company": 0.24029015957517064,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.18389152809485634,
+      "companies": 0.18389152809485634,
+      "spy": 0.072,
+      "average_company": 0.04724861325308711,
+      "names": 24,
+      "traded": 0.3050292734265647,
+      "universe": 1645,
+      "trained_on": 2906,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.09039519496743789
+    },
+    {
+      "year": 2015,
+      "total": -0.031458890519221426,
+      "companies": -0.031458890519221426,
+      "spy": 0.04,
+      "average_company": -0.06120575209772435,
+      "names": 30,
+      "traded": 1.583831712876479,
+      "universe": 1808,
+      "trained_on": 4492,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.2586906453017928,
+      "companies": 0.2586906453017928,
+      "spy": 0.178,
+      "average_company": 0.20411454824630698,
+      "names": 26,
+      "traded": 0.25639067002407917,
+      "universe": 1816,
+      "trained_on": 6163,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.1044149200113909
+    },
+    {
+      "year": 2017,
+      "total": 0.2677658829949481,
+      "companies": 0.2677658829949481,
+      "spy": 0.143,
+      "average_company": 0.1677502756396565,
+      "names": 30,
+      "traded": 1.6149759442278606,
+      "universe": 1720,
+      "trained_on": 7986,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.07324586093589928,
+      "companies": 0.07324586093589928,
+      "spy": 0.101,
+      "average_company": -0.008282847270742924,
+      "names": 29,
+      "traded": 0.09321787868817097,
+      "universe": 1819,
+      "trained_on": 9768,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.05493998745837067
+    },
+    {
+      "year": 2019,
+      "total": -0.027793016150355728,
+      "companies": -0.027793016150355728,
+      "spy": 0.073,
+      "average_company": -0.0628036309073835,
+      "names": 30,
+      "traded": 1.5730214370346631,
+      "universe": 1843,
+      "trained_on": 11519,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.5969536158588946,
+      "companies": 0.5969536158588946,
+      "spy": 0.409,
+      "average_company": 0.6157372566578556,
+      "names": 26,
+      "traded": 0.257328274321398,
+      "universe": 1787,
+      "trained_on": 13316,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.06105709267548839
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 6.8,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 936402,
+        "w": 0.0333,
+        "full": 1.6374,
+        "kind": "float",
+        "name": "Shire plc"
+      },
+      {
+        "year": 2013,
+        "cik": 1056696,
+        "w": 0.0333,
+        "full": 0.7877,
+        "kind": "float",
+        "name": "MANHATTAN ASSOCIATES INC"
+      },
+      {
+        "year": 2013,
+        "cik": 899866,
+        "w": 0.0333,
+        "full": 0.6851,
+        "kind": "float",
+        "name": "ALEXION PHARMACEUTICALS, INC."
+      },
+      {
+        "year": 2014,
+        "cik": 895930,
+        "w": 0.0454,
+        "full": 1.0388,
+        "kind": "float",
+        "name": "AMSURG CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1056696,
+        "w": 0.0614,
+        "full": 0.722,
+        "kind": "float",
+        "name": "MANHATTAN ASSOCIATES INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1365555,
+        "w": 0.0396,
+        "full": 1.0633,
+        "kind": "float",
+        "name": "Amtrust Financial Services, Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1320461,
+        "w": 0.0333,
+        "full": 1.6273,
+        "kind": "float",
+        "name": "Cooper-Standard Holdings Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 823768,
+        "w": 0.0333,
+        "full": 0.4494,
+        "kind": "float",
+        "name": "WASTE MANAGEMENT INC"
+      },
+      {
+        "year": 2015,
+        "cik": 860731,
+        "w": 0.0333,
+        "full": 0.293,
+        "kind": "float",
+        "name": "TYLER TECHNOLOGIES INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1099590,
+        "w": 0.0322,
+        "full": 1.3914,
+        "kind": "float",
+        "name": "MERCADOLIBRE INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1279363,
+        "w": 0.0513,
+        "full": 0.6934,
+        "kind": "float",
+        "name": "WELLCARE HEALTH PLANS, INC."
+      },
+      {
+        "year": 2016,
+        "cik": 92380,
+        "w": 0.0469,
+        "full": 0.6146,
+        "kind": "float",
+        "name": "SOUTHWEST AIRLINES CO"
+      },
+      {
+        "year": 2017,
+        "cik": 1585689,
+        "w": 0.0333,
+        "full": 0.996,
+        "kind": "float",
+        "name": "Hilton Worldwide Holdings Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1339605,
+        "w": 0.0333,
+        "full": 0.9799,
+        "kind": "float",
+        "name": "H&E Equipment Services, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1179929,
+        "w": 0.0333,
+        "full": 0.9492,
+        "kind": "float",
+        "name": "MOLINA HEALTHCARE, INC."
+      },
+      {
+        "year": 2018,
+        "cik": 1179929,
+        "w": 0.0547,
+        "full": 0.524,
+        "kind": "float",
+        "name": "MOLINA HEALTHCARE, INC."
+      },
+      {
+        "year": 2018,
+        "cik": 1374535,
+        "w": 0.031,
+        "full": 0.8696,
+        "kind": "float",
+        "name": "Altra Industrial Motion Corp."
+      },
+      {
+        "year": 2018,
+        "cik": 813672,
+        "w": 0.0369,
+        "full": 0.6209,
+        "kind": "float",
+        "name": "CADENCE DESIGN SYSTEMS INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1069183,
+        "w": 0.0333,
+        "full": 0.5299,
+        "kind": "float",
+        "name": "AXON ENTERPRISE, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1633917,
+        "w": 0.0333,
+        "full": 0.5205,
+        "kind": "float",
+        "name": "PayPal Holdings, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 95029,
+        "w": 0.0333,
+        "full": 0.4222,
+        "kind": "float",
+        "name": "STURM RUGER & CO INC"
+      },
+      {
+        "year": 2020,
+        "cik": 1549346,
+        "w": 0.0358,
+        "full": 2.3927,
+        "kind": "float",
+        "name": "Shutterstock, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1576427,
+        "w": 0.0279,
+        "full": 2.6023,
+        "kind": "float",
+        "name": "Criteo S.A."
+      },
+      {
+        "year": 2020,
+        "cik": 933036,
+        "w": 0.0418,
+        "full": 1.2574,
+        "kind": "float",
+        "name": "UPBOUND GROUP, INC."
+      }
+    ]
   },
-  {
-   "year": 2015,
-   "total": -0.02555553003949914,
-   "companies": -0.02555553003949914,
-   "spy": 0.04,
-   "average_company": -0.06550748396706503,
-   "names": 30,
-   "traded": 1.5838317128764792,
-   "universe": 1777,
-   "trained_on": 4408,
-   "missing": 4,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "run": 52751670776,
+  "audit": "OK as a test of holding longer. Rule written and pushed before the run (0a9888f); no model; CHECK strategy 3 reads 13.5%. The first-year results are identical to strategy 9, as they must be (the same companies bought in 2013, 2015, 2017 and 2019). The second years differ: 2014 +18.4% (9: +18.1%), 2016 +25.5% (same), 2018 +6.7% (9: +0.9%) and 2020 +52.0% (9: +68.8%). So the whole gap of 0.7 points a year comes from June 2020, when strategy 9 bought fresh after the crash and this kept the 2019 list. Without each year's best three it makes 6.8%; with every unconfirmed outcome above +150% at the average it makes 13.4%. 16 holdings had no outcome and count as -30%. With four buying dates the comparison rests on very few decisions. Locked years not loaded.",
+  "lesson_title": "Holding steady quality for two years changed little",
+  "lesson": "Keeping strategy 9's companies for two years made 16.0% a year against 16.7% for buying fresh each July. Trading was cut by about four fifths, and the quiet years were the same or a little better, but missing the fresh list of June 2020 cost more. With strategy 6 the other way round, holding longer is no reliable gain on these rules; the yearly refresh roughly pays for itself.",
+  "before_data_fix": {
+    "rate": 16.0,
+    "worst": -2.8,
+    "best": 52.0,
+    "years_ahead": 4,
+    "beat_random": 0.9518,
+    "verdict": "fail",
+    "bar": {
+      "beats the S&P 500": true,
+      "beats the average company": true,
+      "ahead of the S&P 500 in 5 of 8 years": false,
+      "no year worse than -10%": true,
+      "too good to be luck, given every try so far": false
+    },
+    "years": [
+      {
+        "year": 2013,
+        "total": 0.14359669173812778,
+        "companies": 0.14359669173812778,
+        "spy": 0.244,
+        "average_company": 0.21961557212223648,
+        "names": 30,
+        "traded": 1.0,
+        "universe": 1558,
+        "trained_on": 1286,
+        "missing": 5,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2014,
+        "total": 0.1839121184228834,
+        "companies": 0.1839121184228834,
+        "spy": 0.072,
+        "average_company": 0.03726964612616048,
+        "names": 24,
+        "traded": 0.298165830750874,
+        "universe": 1615,
+        "trained_on": 2853,
+        "missing": 1,
+        "failed": 0,
+        "top_weight": 0.09039519496743792
+      },
+      {
+        "year": 2015,
+        "total": -0.02555553003949914,
+        "companies": -0.02555553003949914,
+        "spy": 0.04,
+        "average_company": -0.06550748396706503,
+        "names": 30,
+        "traded": 1.5838317128764792,
+        "universe": 1777,
+        "trained_on": 4408,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2016,
+        "total": 0.25500718510936526,
+        "companies": 0.25500718510936526,
+        "spy": 0.178,
+        "average_company": 0.19774421114706336,
+        "names": 25,
+        "traded": 0.3030375501679803,
+        "universe": 1787,
+        "trained_on": 6049,
+        "missing": 0,
+        "failed": 0,
+        "top_weight": 0.10663082973415354
+      },
+      {
+        "year": 2017,
+        "total": 0.25551358347669995,
+        "companies": 0.25551358347669995,
+        "spy": 0.143,
+        "average_company": 0.14115803017223952,
+        "names": 30,
+        "traded": 1.611343019019902,
+        "universe": 1694,
+        "trained_on": 7841,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2018,
+        "total": 0.06726174401048,
+        "companies": 0.06726174401048,
+        "spy": 0.101,
+        "average_company": -0.019062476620517178,
+        "names": 29,
+        "traded": 0.0941343006007376,
+        "universe": 1792,
+        "trained_on": 9593,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.05550677788607951
+      },
+      {
+        "year": 2019,
+        "total": -0.027788516287009124,
+        "companies": -0.027788516287009124,
+        "spy": 0.073,
+        "average_company": -0.068463281594651,
+        "names": 30,
+        "traded": 1.571521482585792,
+        "universe": 1817,
+        "trained_on": 11317,
+        "missing": 1,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2020,
+        "total": 0.5196779168639809,
+        "companies": 0.5196779168639809,
+        "spy": 0.409,
+        "average_company": 0.5957855517837192,
+        "names": 26,
+        "traded": 0.25732827432139793,
+        "universe": 1759,
+        "trained_on": 13089,
+        "missing": 2,
+        "failed": 0,
+        "top_weight": 0.06105709267548838
+      }
+    ],
+    "run": 52436529898
   },
-  {
-   "year": 2016,
-   "total": 0.25500718510936526,
-   "companies": 0.25500718510936526,
-   "spy": 0.178,
-   "average_company": 0.19774421114706336,
-   "names": 25,
-   "traded": 0.3030375501679803,
-   "universe": 1787,
-   "trained_on": 6049,
-   "missing": 0,
-   "failed": 0,
-   "top_weight": 0.10663082973415354
+  "before_missing_results_fix": {
+    "rate": 16.0,
+    "worst": -2.8,
+    "years_ahead": 4,
+    "beat_random": 0.9518,
+    "verdict": "fail",
+    "run": 52436529898
   },
-  {
-   "year": 2017,
-   "total": 0.25551358347669995,
-   "companies": 0.25551358347669995,
-   "spy": 0.143,
-   "average_company": 0.14115803017223952,
-   "names": 30,
-   "traded": 1.611343019019902,
-   "universe": 1694,
-   "trained_on": 7841,
-   "missing": 3,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2018,
-   "total": 0.06726174401048,
-   "companies": 0.06726174401048,
-   "spy": 0.101,
-   "average_company": -0.019062476620517178,
-   "names": 29,
-   "traded": 0.0941343006007376,
-   "universe": 1792,
-   "trained_on": 9593,
-   "missing": 3,
-   "failed": 0,
-   "top_weight": 0.05550677788607951
-  },
-  {
-   "year": 2019,
-   "total": -0.027788516287009124,
-   "companies": -0.027788516287009124,
-   "spy": 0.073,
-   "average_company": -0.068463281594651,
-   "names": 30,
-   "traded": 1.571521482585792,
-   "universe": 1817,
-   "trained_on": 11317,
-   "missing": 1,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2020,
-   "total": 0.5196779168639809,
-   "companies": 0.5196779168639809,
-   "spy": 0.409,
-   "average_company": 0.5957855517837192,
-   "names": 26,
-   "traded": 0.25732827432139793,
-   "universe": 1759,
-   "trained_on": 13089,
-   "missing": 2,
-   "failed": 0,
-   "top_weight": 0.06105709267548838
-  }
- ],
- "concentration": {
-  "rate_without_best_3_each_year": 6.8,
-  "best_3_each_year": [
-   {
-    "year": 2013,
-    "cik": 936402,
-    "w": 0.0333,
-    "full": 1.6374,
-    "kind": "float",
-    "name": "Shire plc"
-   },
-   {
-    "year": 2013,
-    "cik": 1056696,
-    "w": 0.0333,
-    "full": 0.7877,
-    "kind": "float",
-    "name": "MANHATTAN ASSOCIATES INC"
-   },
-   {
-    "year": 2013,
-    "cik": 899866,
-    "w": 0.0333,
-    "full": 0.6851,
-    "kind": "float",
-    "name": "ALEXION PHARMACEUTICALS, INC."
-   },
-   {
-    "year": 2014,
-    "cik": 895930,
-    "w": 0.0454,
-    "full": 1.0388,
-    "kind": "float",
-    "name": "AMSURG CORP"
-   },
-   {
-    "year": 2014,
-    "cik": 1056696,
-    "w": 0.0614,
-    "full": 0.722,
-    "kind": "float",
-    "name": "MANHATTAN ASSOCIATES INC"
-   },
-   {
-    "year": 2014,
-    "cik": 1365555,
-    "w": 0.0396,
-    "full": 1.0633,
-    "kind": "float",
-    "name": "Amtrust Financial Services, Inc."
-   },
-   {
-    "year": 2015,
-    "cik": 1320461,
-    "w": 0.0333,
-    "full": 1.6273,
-    "kind": "float",
-    "name": "Cooper-Standard Holdings Inc."
-   },
-   {
-    "year": 2015,
-    "cik": 823768,
-    "w": 0.0333,
-    "full": 0.4494,
-    "kind": "float",
-    "name": "WASTE MANAGEMENT INC"
-   },
-   {
-    "year": 2015,
-    "cik": 860731,
-    "w": 0.0333,
-    "full": 0.293,
-    "kind": "float",
-    "name": "TYLER TECHNOLOGIES INC"
-   },
-   {
-    "year": 2016,
-    "cik": 1099590,
-    "w": 0.0322,
-    "full": 1.3914,
-    "kind": "float",
-    "name": "MERCADOLIBRE INC"
-   },
-   {
-    "year": 2016,
-    "cik": 1279363,
-    "w": 0.0513,
-    "full": 0.6934,
-    "kind": "float",
-    "name": "WELLCARE HEALTH PLANS, INC."
-   },
-   {
-    "year": 2016,
-    "cik": 92380,
-    "w": 0.0469,
-    "full": 0.6146,
-    "kind": "float",
-    "name": "SOUTHWEST AIRLINES CO"
-   },
-   {
-    "year": 2017,
-    "cik": 1585689,
-    "w": 0.0333,
-    "full": 0.996,
-    "kind": "float",
-    "name": "Hilton Worldwide Holdings Inc."
-   },
-   {
-    "year": 2017,
-    "cik": 1339605,
-    "w": 0.0333,
-    "full": 0.9799,
-    "kind": "float",
-    "name": "H&E Equipment Services, Inc."
-   },
-   {
-    "year": 2017,
-    "cik": 1179929,
-    "w": 0.0333,
-    "full": 0.9492,
-    "kind": "float",
-    "name": "MOLINA HEALTHCARE, INC."
-   },
-   {
-    "year": 2018,
-    "cik": 1179929,
-    "w": 0.0547,
-    "full": 0.524,
-    "kind": "float",
-    "name": "MOLINA HEALTHCARE, INC."
-   },
-   {
-    "year": 2018,
-    "cik": 1374535,
-    "w": 0.031,
-    "full": 0.8696,
-    "kind": "float",
-    "name": "Altra Industrial Motion Corp."
-   },
-   {
-    "year": 2018,
-    "cik": 813672,
-    "w": 0.0369,
-    "full": 0.6209,
-    "kind": "float",
-    "name": "CADENCE DESIGN SYSTEMS INC"
-   },
-   {
-    "year": 2019,
-    "cik": 1069183,
-    "w": 0.0333,
-    "full": 0.5299,
-    "kind": "float",
-    "name": "AXON ENTERPRISE, INC."
-   },
-   {
-    "year": 2019,
-    "cik": 1633917,
-    "w": 0.0333,
-    "full": 0.5205,
-    "kind": "float",
-    "name": "PayPal Holdings, Inc."
-   },
-   {
-    "year": 2019,
-    "cik": 95029,
-    "w": 0.0333,
-    "full": 0.4222,
-    "kind": "float",
-    "name": "STURM RUGER & CO INC"
-   },
-   {
-    "year": 2020,
-    "cik": 1549346,
-    "w": 0.0358,
-    "full": 2.3927,
-    "kind": "float",
-    "name": "Shutterstock, Inc."
-   },
-   {
-    "year": 2020,
-    "cik": 1576427,
-    "w": 0.0279,
-    "full": 2.6023,
-    "kind": "float",
-    "name": "Criteo S.A."
-   },
-   {
-    "year": 2020,
-    "cik": 933036,
-    "w": 0.0418,
-    "full": 1.2574,
-    "kind": "float",
-    "name": "UPBOUND GROUP, INC."
-   }
-  ]
- },
- "run": 52436529898,
- "audit": "OK as a test of holding longer. Rule written and pushed before the run (0a9888f); no model; CHECK strategy 3 reads 13.5%. The first-year results are identical to strategy 9, as they must be (the same companies bought in 2013, 2015, 2017 and 2019). The second years differ: 2014 +18.4% (9: +18.1%), 2016 +25.5% (same), 2018 +6.7% (9: +0.9%) and 2020 +52.0% (9: +68.8%). So the whole gap of 0.7 points a year comes from June 2020, when strategy 9 bought fresh after the crash and this kept the 2019 list. Without each year's best three it makes 6.8%; with every unconfirmed outcome above +150% at the average it makes 13.4%. 16 holdings had no outcome and count as -30%. With four buying dates the comparison rests on very few decisions. Locked years not loaded.",
- "lesson_title": "Holding steady quality for two years changed little",
- "lesson": "Keeping strategy 9's companies for two years made 16.0% a year against 16.7% for buying fresh each July. Trading was cut by about four fifths, and the quiet years were the same or a little better, but missing the fresh list of June 2020 cost more. With strategy 6 the other way round, holding longer is no reliable gain on these rules; the yearly refresh roughly pays for itself."
+  "audit_30_dec": "Judged again when missing results were filled in, on William's answer of 29 Dec 2026. The audit and lesson above describe the data before that; this run changed outcomes only, not the rule."
 }

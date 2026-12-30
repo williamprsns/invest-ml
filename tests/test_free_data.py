@@ -50,7 +50,8 @@ def test_exchange_removal_and_voluntary_and_still_listed():
 def test_a_deal_with_the_wrong_item_typed_is_a_takeover_not_a_bankruptcy():
     base = [("10-K", "2017-03-01", "")]
     left = ("25-NSE", "2017-09-19", "")
-    clubcorp = _sub(6, [*base, ("DEFM14A", "2017-08-10", ""), ("8-K", "2017-09-18", "1.01,1.02,1.03"), left])
+    clubcorp = _sub(6, [*base, ("DEFM14A", "2017-08-10", ""), ("8-K", "2017-09-18", "1.01,1.02,1.03"), left,
+                        ("15-12B", "2017-09-29", "")])
     assert sd.classify(clubcorp)["reason"] == "acquired" and sd.classify(clubcorp)["distress"] is False
     vista = _sub(7, [*base, ("8-K", "2017-09-18", "1.03,2.01,3.01,5.01"), ("25-NSE", "2017-09-18", "")])
     assert sd.classify(vista)["reason"] == "acquired"
@@ -62,6 +63,18 @@ def test_a_deal_with_the_wrong_item_typed_is_a_takeover_not_a_bankruptcy():
     weeks = _sub(11, [*base, buyer, end, ("25-NSE", "2017-10-10", "")])
     for sub in (no_buyer, prepack, long_case, weeks):
         assert sd.classify(sub)["reason"] == "bankruptcy" and sd.classify(sub)["distress"] is True
+
+
+def test_merger_papers_count_only_if_the_deal_was_still_alive():
+    def reason(extra=(), closed="2017-09-29"):
+        dereg = [("15-12B", closed, "")] if closed else []
+        return sd.classify(_sub(13, [("10-K", "2017-03-01", ""), ("DEFM14A", "2017-06-01", ""), *extra,
+                                     ("8-K", "2017-09-18", "1.03"), ("25-NSE", "2017-09-19", ""), *dereg]))["reason"]
+    assert reason() == "acquired"
+    assert reason(closed=None) == "bankruptcy" and reason(closed="2017-11-15") == "bankruptcy"  # never closed, or too late
+    assert reason([("8-K", "2017-07-10", "1.02,9.01")]) == "bankruptcy"  # called off (Majestic Capital 2011)
+    assert reason([("8-K", "2017-07-10", "1.01,1.02,2.03")]) == "acquired"  # a loan replaced, not the deal ended
+    assert reason([("8-K", "2017-05-10", "1.02")]) == "acquired"  # before the merger papers
 
 
 def test_shares_swapped_in_a_deal_are_not_an_exchange_removal():
