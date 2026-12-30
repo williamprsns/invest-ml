@@ -1,337 +1,476 @@
 {
- "n": 42,
- "name": "Profits most backed by cash",
- "verdict": "fail",
- "rate": 5.4,
- "spy": 15.2,
- "average_company": 11.3,
- "companies_only": 5.4,
- "worst": -21.8,
- "best": 70.7,
- "years_ahead": 1,
- "beat_random": 0.0378,
- "luck_bar": 0.9988,
- "tries": 42,
- "bar": {
-  "beats the S&P 500": false,
-  "beats the average company": false,
-  "ahead of the S&P 500 in 5 of 8 years": false,
-  "no year worse than -10%": false,
-  "too good to be luck, given every try so far": false
- },
- "years": [
-  {
-   "year": 2013,
-   "total": 0.23895274179579745,
-   "companies": 0.23895274179579745,
-   "spy": 0.244,
-   "average_company": 0.21961557212223648,
-   "names": 30,
-   "traded": 1.0,
-   "universe": 1558,
-   "trained_on": 1286,
-   "missing": 4,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "n": 42,
+  "name": "Profits most backed by cash",
+  "verdict": "fail",
+  "rate": 5.6,
+  "spy": 15.2,
+  "average_company": 12.5,
+  "companies_only": 5.6,
+  "worst": -21.8,
+  "best": 75.1,
+  "years_ahead": 2,
+  "beat_random": 0.0169,
+  "luck_bar": 0.9988,
+  "tries": 42,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": false,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
   },
-  {
-   "year": 2014,
-   "total": -0.07377633057793798,
-   "companies": -0.07377633057793798,
-   "spy": 0.072,
-   "average_company": 0.03726964612616048,
-   "names": 30,
-   "traded": 1.5206780203006993,
-   "universe": 1615,
-   "trained_on": 2853,
-   "missing": 3,
-   "failed": 1,
-   "top_weight": 0.03333333333333333
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.25312347118732353,
+      "companies": 0.25312347118732353,
+      "spy": 0.244,
+      "average_company": 0.24029015957517064,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.0762732581503436,
+      "companies": -0.0762732581503436,
+      "spy": 0.072,
+      "average_company": 0.04724861325308711,
+      "names": 30,
+      "traded": 1.5238870084525975,
+      "universe": 1645,
+      "trained_on": 2906,
+      "missing": 2,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.1386939848579276,
+      "companies": -0.1386939848579276,
+      "spy": 0.04,
+      "average_company": -0.06120575209772435,
+      "names": 30,
+      "traded": 1.6851468202914657,
+      "universe": 1808,
+      "trained_on": 4492,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.1315157231799315,
+      "companies": 0.1315157231799315,
+      "spy": 0.178,
+      "average_company": 0.20411454824630698,
+      "names": 30,
+      "traded": 1.7677585964212605,
+      "universe": 1816,
+      "trained_on": 6163,
+      "missing": 6,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.07131421152615305,
+      "companies": 0.07131421152615305,
+      "spy": 0.143,
+      "average_company": 0.1677502756396565,
+      "names": 30,
+      "traded": 1.8474197540873856,
+      "universe": 1720,
+      "trained_on": 7986,
+      "missing": 2,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": -0.06234454681560718,
+      "companies": -0.06234454681560718,
+      "spy": 0.101,
+      "average_company": -0.008282847270742924,
+      "names": 30,
+      "traded": 1.738543939004316,
+      "universe": 1819,
+      "trained_on": 9768,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.2182633121049105,
+      "companies": -0.2182633121049105,
+      "spy": 0.073,
+      "average_company": -0.0628036309073835,
+      "names": 30,
+      "traded": 1.8203462077793526,
+      "universe": 1843,
+      "trained_on": 11519,
+      "missing": 5,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.7508831318006349,
+      "companies": 0.7508831318006349,
+      "spy": 0.409,
+      "average_company": 0.6157372566578556,
+      "names": 30,
+      "traded": 1.7405567413261334,
+      "universe": 1787,
+      "trained_on": 13316,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": -2.0,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1067701,
+        "w": 0.0333,
+        "full": 1.3408,
+        "kind": "float",
+        "name": "UNITED RENTALS, INC."
+      },
+      {
+        "year": 2013,
+        "cik": 1163739,
+        "w": 0.0333,
+        "full": 0.8984,
+        "kind": "float",
+        "name": "NABORS INDUSTRIES LTD"
+      },
+      {
+        "year": 2013,
+        "cik": 821189,
+        "w": 0.0333,
+        "full": 0.7812,
+        "kind": "float",
+        "name": "EOG RESOURCES INC"
+      },
+      {
+        "year": 2014,
+        "cik": 30697,
+        "w": 0.0333,
+        "full": 0.917,
+        "kind": "float",
+        "name": "Wendy's Co"
+      },
+      {
+        "year": 2014,
+        "cik": 1437578,
+        "w": 0.0333,
+        "full": 0.6478,
+        "kind": "float",
+        "name": "BRIGHT HORIZONS FAMILY SOLUTIONS INC."
+      },
+      {
+        "year": 2014,
+        "cik": 912593,
+        "w": 0.0333,
+        "full": 0.3569,
+        "kind": "float",
+        "name": "SUN COMMUNITIES INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1588216,
+        "w": 0.0333,
+        "full": 0.7493,
+        "kind": "float",
+        "name": "RSP Permian, Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1364250,
+        "w": 0.0333,
+        "full": 0.3379,
+        "kind": "float",
+        "name": "Douglas Emmett Inc"
+      },
+      {
+        "year": 2015,
+        "cik": 1222840,
+        "w": 0.0333,
+        "full": 0.2605,
+        "kind": "float",
+        "name": "RETAIL PROPERTIES OF AMERICA, INC."
+      },
+      {
+        "year": 2016,
+        "cik": 1529864,
+        "w": 0.0333,
+        "full": 1.4911,
+        "kind": "float",
+        "name": "Enova International, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1005284,
+        "w": 0.0333,
+        "full": 0.9099,
+        "kind": "float",
+        "name": "UNIVERSAL DISPLAY CORP \\PA\\"
+      },
+      {
+        "year": 2016,
+        "cik": 88941,
+        "w": 0.0333,
+        "full": 0.8032,
+        "kind": "float",
+        "name": "SEMTECH CORP"
+      },
+      {
+        "year": 2017,
+        "cik": 892553,
+        "w": 0.0333,
+        "full": 0.7766,
+        "kind": "float",
+        "name": "CHART INDUSTRIES INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1338749,
+        "w": 0.0333,
+        "full": 0.7188,
+        "kind": "float",
+        "name": "POTLATCHDELTIC CORP"
+      },
+      {
+        "year": 2017,
+        "cik": 18926,
+        "w": 0.0333,
+        "full": 0.5789,
+        "kind": "float",
+        "name": "Lumen Technologies, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 935036,
+        "w": 0.0333,
+        "full": 0.6075,
+        "kind": "float",
+        "name": "ACI WORLDWIDE, INC."
+      },
+      {
+        "year": 2018,
+        "cik": 877212,
+        "w": 0.0333,
+        "full": 0.4699,
+        "kind": "float",
+        "name": "ZEBRA TECHNOLOGIES CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1800,
+        "w": 0.0333,
+        "full": 0.4082,
+        "kind": "float",
+        "name": "ABBOTT LABORATORIES"
+      },
+      {
+        "year": 2019,
+        "cik": 1656936,
+        "w": 0.0333,
+        "full": 0.3645,
+        "kind": "float",
+        "name": "MGM Growth Properties LLC"
+      },
+      {
+        "year": 2019,
+        "cik": 1034054,
+        "w": 0.0333,
+        "full": 0.3452,
+        "kind": "float",
+        "name": "SBA COMMUNICATIONS CORP"
+      },
+      {
+        "year": 2019,
+        "cik": 1553023,
+        "w": 0.0333,
+        "full": 0.283,
+        "kind": "float",
+        "name": "CyrusOne Holdco LLC"
+      },
+      {
+        "year": 2020,
+        "cik": 1520006,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Matador Resources Co"
+      },
+      {
+        "year": 2020,
+        "cik": 1574085,
+        "w": 0.0333,
+        "full": 2.9151,
+        "kind": "float",
+        "name": "Braemar Hotels & Resorts Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1760965,
+        "w": 0.0333,
+        "full": 2.702,
+        "kind": "float",
+        "name": "Kontoor Brands, Inc."
+      }
+    ]
   },
-  {
-   "year": 2015,
-   "total": -0.1428290053261755,
-   "companies": -0.1428290053261755,
-   "spy": 0.04,
-   "average_company": -0.06550748396706503,
-   "names": 30,
-   "traded": 1.6858639436809018,
-   "universe": 1777,
-   "trained_on": 4408,
-   "missing": 2,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "run": 52751670776,
+  "audit": "Warn on the data, but the fail is plain. Rule written and pushed before the run (2ba3281); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%. Locked years not loaded. Real June prices where held give 4.7% a year, lower still. 29 of 240 holdings (12%) had no outcome and count as -30%, above the 5% the audit allows; with a typical year's gap that is worth a few points, not the ten it would need. Data fault found: ClubCorp (2017) counts as a bankruptcy (-100%) because its 8-K on the day it was bought by Apollo lists item 1.03, and Home Loan Servicing (2014, -92%) counts as distress from an exchange-removal notice when it was sold to New Residential. Both were takeovers. The same rule also marks Terra Nitrogen (held by 39 in 2017) as distress when CF Industries bought out its units. Putting them right adds roughly 4 points to 2017 and 2 to 2014 here, still a plain fail. Matador 2020 shows +300%, the known cap, where the real rise was about +250%. Beat random baskets only 3.8% of the time: the companies picked did worse than chance, not just no better. Without each year's best three at the average it makes -2.0% a year.",
+  "lesson_title": "Cash-backed profits picked worse than chance",
+  "lesson": "Profitable companies whose spare cash was largest for their reported profit made 5.4% a year, below the average company (11.3%) and below 96% of random baskets, losing in four of eight years. A high ratio of cash to profit here mostly marks companies whose profit was pulled down by write-downs and heavy wear on equipment, mostly property trusts, hotels, oil and gas, not companies whose profit is understated by spending on their future. So 29's edge is not cash backing in general: it is specific to companies that spend on people and research. The audit also found that some takeovers are counted as bankruptcies.",
+  "before_data_fix": {
+    "rate": 5.4,
+    "worst": -21.8,
+    "best": 70.7,
+    "years_ahead": 1,
+    "beat_random": 0.0378,
+    "verdict": "fail",
+    "bar": {
+      "beats the S&P 500": false,
+      "beats the average company": false,
+      "ahead of the S&P 500 in 5 of 8 years": false,
+      "no year worse than -10%": false,
+      "too good to be luck, given every try so far": false
+    },
+    "years": [
+      {
+        "year": 2013,
+        "total": 0.23895274179579745,
+        "companies": 0.23895274179579745,
+        "spy": 0.244,
+        "average_company": 0.21961557212223648,
+        "names": 30,
+        "traded": 1.0,
+        "universe": 1558,
+        "trained_on": 1286,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2014,
+        "total": -0.07377633057793798,
+        "companies": -0.07377633057793798,
+        "spy": 0.072,
+        "average_company": 0.03726964612616048,
+        "names": 30,
+        "traded": 1.5206780203006993,
+        "universe": 1615,
+        "trained_on": 2853,
+        "missing": 3,
+        "failed": 1,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2015,
+        "total": -0.1428290053261755,
+        "companies": -0.1428290053261755,
+        "spy": 0.04,
+        "average_company": -0.06550748396706503,
+        "names": 30,
+        "traded": 1.6858639436809018,
+        "universe": 1777,
+        "trained_on": 4408,
+        "missing": 2,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2016,
+        "total": 0.14417451542764387,
+        "companies": 0.14417451542764387,
+        "spy": 0.178,
+        "average_company": 0.19774421114706336,
+        "names": 30,
+        "traded": 1.7672743855604671,
+        "universe": 1787,
+        "trained_on": 6049,
+        "missing": 5,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2017,
+        "total": 0.08555358635528146,
+        "companies": 0.08555358635528146,
+        "spy": 0.143,
+        "average_company": 0.14115803017223952,
+        "names": 30,
+        "traded": 1.8484582001194052,
+        "universe": 1694,
+        "trained_on": 7841,
+        "missing": 2,
+        "failed": 1,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2018,
+        "total": -0.06829737172078544,
+        "companies": -0.06829737172078544,
+        "spy": 0.101,
+        "average_company": -0.019062476620517178,
+        "names": 30,
+        "traded": 1.7403799652967917,
+        "universe": 1792,
+        "trained_on": 9593,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2019,
+        "total": -0.21826241762604953,
+        "companies": -0.21826241762604953,
+        "spy": 0.073,
+        "average_company": -0.068463281594651,
+        "names": 30,
+        "traded": 1.8200480481590269,
+        "universe": 1817,
+        "trained_on": 11317,
+        "missing": 5,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2020,
+        "total": 0.7070630570223854,
+        "companies": 0.7070630570223854,
+        "spy": 0.409,
+        "average_company": 0.5957855517837192,
+        "names": 30,
+        "traded": 1.7405567413261334,
+        "universe": 1759,
+        "trained_on": 13089,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      }
+    ],
+    "run": 52667425736
   },
-  {
-   "year": 2016,
-   "total": 0.14417451542764387,
-   "companies": 0.14417451542764387,
-   "spy": 0.178,
-   "average_company": 0.19774421114706336,
-   "names": 30,
-   "traded": 1.7672743855604671,
-   "universe": 1787,
-   "trained_on": 6049,
-   "missing": 5,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "before_missing_results_fix": {
+    "rate": 5.4,
+    "worst": -21.8,
+    "years_ahead": 1,
+    "beat_random": 0.0378,
+    "verdict": "fail",
+    "run": 52667425736
   },
-  {
-   "year": 2017,
-   "total": 0.08555358635528146,
-   "companies": 0.08555358635528146,
-   "spy": 0.143,
-   "average_company": 0.14115803017223952,
-   "names": 30,
-   "traded": 1.8484582001194052,
-   "universe": 1694,
-   "trained_on": 7841,
-   "missing": 2,
-   "failed": 1,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2018,
-   "total": -0.06829737172078544,
-   "companies": -0.06829737172078544,
-   "spy": 0.101,
-   "average_company": -0.019062476620517178,
-   "names": 30,
-   "traded": 1.7403799652967917,
-   "universe": 1792,
-   "trained_on": 9593,
-   "missing": 4,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2019,
-   "total": -0.21826241762604953,
-   "companies": -0.21826241762604953,
-   "spy": 0.073,
-   "average_company": -0.068463281594651,
-   "names": 30,
-   "traded": 1.8200480481590269,
-   "universe": 1817,
-   "trained_on": 11317,
-   "missing": 5,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2020,
-   "total": 0.7070630570223854,
-   "companies": 0.7070630570223854,
-   "spy": 0.409,
-   "average_company": 0.5957855517837192,
-   "names": 30,
-   "traded": 1.7405567413261334,
-   "universe": 1759,
-   "trained_on": 13089,
-   "missing": 4,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  }
- ],
- "concentration": {
-  "rate_without_best_3_each_year": -2.0,
-  "best_3_each_year": [
-   {
-    "year": 2013,
-    "cik": 1067701,
-    "w": 0.0333,
-    "full": 1.3408,
-    "kind": "float",
-    "name": "UNITED RENTALS, INC."
-   },
-   {
-    "year": 2013,
-    "cik": 1163739,
-    "w": 0.0333,
-    "full": 0.8984,
-    "kind": "float",
-    "name": "NABORS INDUSTRIES LTD"
-   },
-   {
-    "year": 2013,
-    "cik": 821189,
-    "w": 0.0333,
-    "full": 0.7812,
-    "kind": "float",
-    "name": "EOG RESOURCES INC"
-   },
-   {
-    "year": 2014,
-    "cik": 30697,
-    "w": 0.0333,
-    "full": 0.917,
-    "kind": "float",
-    "name": "Wendy's Co"
-   },
-   {
-    "year": 2014,
-    "cik": 1437578,
-    "w": 0.0333,
-    "full": 0.6478,
-    "kind": "float",
-    "name": "BRIGHT HORIZONS FAMILY SOLUTIONS INC."
-   },
-   {
-    "year": 2014,
-    "cik": 912593,
-    "w": 0.0333,
-    "full": 0.3569,
-    "kind": "float",
-    "name": "SUN COMMUNITIES INC"
-   },
-   {
-    "year": 2015,
-    "cik": 1588216,
-    "w": 0.0333,
-    "full": 0.7493,
-    "kind": "float",
-    "name": "RSP Permian, Inc."
-   },
-   {
-    "year": 2015,
-    "cik": 1364250,
-    "w": 0.0333,
-    "full": 0.3379,
-    "kind": "float",
-    "name": "Douglas Emmett Inc"
-   },
-   {
-    "year": 2015,
-    "cik": 1222840,
-    "w": 0.0333,
-    "full": 0.2605,
-    "kind": "float",
-    "name": "RETAIL PROPERTIES OF AMERICA, INC."
-   },
-   {
-    "year": 2016,
-    "cik": 1529864,
-    "w": 0.0333,
-    "full": 1.4911,
-    "kind": "float",
-    "name": "Enova International, Inc."
-   },
-   {
-    "year": 2016,
-    "cik": 1005284,
-    "w": 0.0333,
-    "full": 0.9099,
-    "kind": "float",
-    "name": "UNIVERSAL DISPLAY CORP \\PA\\"
-   },
-   {
-    "year": 2016,
-    "cik": 88941,
-    "w": 0.0333,
-    "full": 0.8032,
-    "kind": "float",
-    "name": "SEMTECH CORP"
-   },
-   {
-    "year": 2017,
-    "cik": 892553,
-    "w": 0.0333,
-    "full": 0.7766,
-    "kind": "float",
-    "name": "CHART INDUSTRIES INC"
-   },
-   {
-    "year": 2017,
-    "cik": 1338749,
-    "w": 0.0333,
-    "full": 0.7188,
-    "kind": "float",
-    "name": "POTLATCHDELTIC CORP"
-   },
-   {
-    "year": 2017,
-    "cik": 18926,
-    "w": 0.0333,
-    "full": 0.5789,
-    "kind": "float",
-    "name": "Lumen Technologies, Inc."
-   },
-   {
-    "year": 2018,
-    "cik": 935036,
-    "w": 0.0333,
-    "full": 0.6075,
-    "kind": "float",
-    "name": "ACI WORLDWIDE, INC."
-   },
-   {
-    "year": 2018,
-    "cik": 877212,
-    "w": 0.0333,
-    "full": 0.4699,
-    "kind": "float",
-    "name": "ZEBRA TECHNOLOGIES CORP"
-   },
-   {
-    "year": 2018,
-    "cik": 1800,
-    "w": 0.0333,
-    "full": 0.4082,
-    "kind": "float",
-    "name": "ABBOTT LABORATORIES"
-   },
-   {
-    "year": 2019,
-    "cik": 1656936,
-    "w": 0.0333,
-    "full": 0.3645,
-    "kind": "float",
-    "name": "MGM Growth Properties LLC"
-   },
-   {
-    "year": 2019,
-    "cik": 1034054,
-    "w": 0.0333,
-    "full": 0.3452,
-    "kind": "float",
-    "name": "SBA COMMUNICATIONS CORP"
-   },
-   {
-    "year": 2019,
-    "cik": 1553023,
-    "w": 0.0333,
-    "full": 0.283,
-    "kind": "float",
-    "name": "CyrusOne Holdco LLC"
-   },
-   {
-    "year": 2020,
-    "cik": 1520006,
-    "w": 0.0333,
-    "full": 3.0,
-    "kind": "float",
-    "name": "Matador Resources Co"
-   },
-   {
-    "year": 2020,
-    "cik": 1574085,
-    "w": 0.0333,
-    "full": 2.9151,
-    "kind": "float",
-    "name": "Braemar Hotels & Resorts Inc."
-   },
-   {
-    "year": 2020,
-    "cik": 1760965,
-    "w": 0.0333,
-    "full": 2.702,
-    "kind": "float",
-    "name": "Kontoor Brands, Inc."
-   }
-  ]
- },
- "run": 52667425736,
- "audit": "Warn on the data, but the fail is plain. Rule written and pushed before the run (2ba3281); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%. Locked years not loaded. Real June prices where held give 4.7% a year, lower still. 29 of 240 holdings (12%) had no outcome and count as -30%, above the 5% the audit allows; with a typical year's gap that is worth a few points, not the ten it would need. Data fault found: ClubCorp (2017) counts as a bankruptcy (-100%) because its 8-K on the day it was bought by Apollo lists item 1.03, and Home Loan Servicing (2014, -92%) counts as distress from an exchange-removal notice when it was sold to New Residential. Both were takeovers. The same rule also marks Terra Nitrogen (held by 39 in 2017) as distress when CF Industries bought out its units. Putting them right adds roughly 4 points to 2017 and 2 to 2014 here, still a plain fail. Matador 2020 shows +300%, the known cap, where the real rise was about +250%. Beat random baskets only 3.8% of the time: the companies picked did worse than chance, not just no better. Without each year's best three at the average it makes -2.0% a year.",
- "lesson_title": "Cash-backed profits picked worse than chance",
- "lesson": "Profitable companies whose spare cash was largest for their reported profit made 5.4% a year, below the average company (11.3%) and below 96% of random baskets, losing in four of eight years. A high ratio of cash to profit here mostly marks companies whose profit was pulled down by write-downs and heavy wear on equipment, mostly property trusts, hotels, oil and gas, not companies whose profit is understated by spending on their future. So 29's edge is not cash backing in general: it is specific to companies that spend on people and research. The audit also found that some takeovers are counted as bankruptcies."
+  "audit_30_dec": "Judged again when missing results were filled in, on William's answer of 29 Dec 2026. The audit and lesson above describe the data before that; this run changed outcomes only, not the rule."
 }

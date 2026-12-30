@@ -1,337 +1,476 @@
 {
- "n": 31,
- "name": "Losses on paper, cash in hand, judged within each industry",
- "verdict": "pass",
- "rate": 23.1,
- "spy": 15.2,
- "average_company": 11.3,
- "companies_only": 23.1,
- "worst": -7.4,
- "best": 82.6,
- "years_ahead": 5,
- "beat_random": 0.9999,
- "luck_bar": 0.9984,
- "tries": 31,
- "bar": {
-  "beats the S&P 500": true,
-  "beats the average company": true,
-  "ahead of the S&P 500 in 5 of 8 years": true,
-  "no year worse than -10%": true,
-  "too good to be luck, given every try so far": true
- },
- "years": [
-  {
-   "year": 2013,
-   "total": 0.22110525110501658,
-   "companies": 0.22110525110501658,
-   "spy": 0.244,
-   "average_company": 0.21961557212223648,
-   "names": 30,
-   "traded": 1.0,
-   "universe": 1558,
-   "trained_on": 1286,
-   "missing": 3,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "n": 31,
+  "name": "Losses on paper, cash in hand, judged within each industry",
+  "verdict": "pass",
+  "rate": 25.0,
+  "spy": 15.2,
+  "average_company": 12.5,
+  "companies_only": 25.0,
+  "worst": -7.4,
+  "best": 84.1,
+  "years_ahead": 6,
+  "beat_random": 1.0,
+  "luck_bar": 0.9984,
+  "tries": 31,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": true,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": true
   },
-  {
-   "year": 2014,
-   "total": 0.0872632853410431,
-   "companies": 0.0872632853410431,
-   "spy": 0.072,
-   "average_company": 0.03726964612616048,
-   "names": 30,
-   "traded": 1.1591750727023762,
-   "universe": 1615,
-   "trained_on": 2853,
-   "missing": 3,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.24262478585952807,
+      "companies": 0.24262478585952807,
+      "spy": 0.244,
+      "average_company": 0.24029015957517064,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.09234218756364913,
+      "companies": 0.09234218756364913,
+      "spy": 0.072,
+      "average_company": 0.04724861325308711,
+      "names": 30,
+      "traded": 1.1041179734533677,
+      "universe": 1645,
+      "trained_on": 2906,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.07356282666983008,
+      "companies": -0.07356282666983008,
+      "spy": 0.04,
+      "average_company": -0.06120575209772435,
+      "names": 30,
+      "traded": 1.2366659359980046,
+      "universe": 1808,
+      "trained_on": 4492,
+      "missing": 4,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.2368312920567634,
+      "companies": 0.2368312920567634,
+      "spy": 0.178,
+      "average_company": 0.20411454824630698,
+      "names": 30,
+      "traded": 1.6525306874296208,
+      "universe": 1816,
+      "trained_on": 6163,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.37358525869385656,
+      "companies": 0.37358525869385656,
+      "spy": 0.143,
+      "average_company": 0.1677502756396565,
+      "names": 30,
+      "traded": 1.329379046174347,
+      "universe": 1720,
+      "trained_on": 7986,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.14452213843683295,
+      "companies": 0.14452213843683295,
+      "spy": 0.101,
+      "average_company": -0.008282847270742924,
+      "names": 30,
+      "traded": 1.204605494885966,
+      "universe": 1819,
+      "trained_on": 9768,
+      "missing": 5,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.3276481196624587,
+      "companies": 0.3276481196624587,
+      "spy": 0.073,
+      "average_company": -0.0628036309073835,
+      "names": 30,
+      "traded": 1.2479516522869665,
+      "universe": 1843,
+      "trained_on": 11519,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.8413248499012927,
+      "companies": 0.8413248499012927,
+      "spy": 0.409,
+      "average_company": 0.6157372566578556,
+      "names": 30,
+      "traded": 1.3223928852129994,
+      "universe": 1787,
+      "trained_on": 13316,
+      "missing": 1,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 8.5,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1292653,
+        "w": 0.0333,
+        "full": 1.5213,
+        "kind": "float",
+        "name": "Inteliquent, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1335190,
+        "w": 0.0333,
+        "full": 1.278,
+        "kind": "float",
+        "name": "MAGNUM HUNTER RESOURCES CORP"
+      },
+      {
+        "year": 2013,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 1.0056,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1364962,
+        "w": 0.0333,
+        "full": 1.5781,
+        "kind": "float",
+        "name": "IMPERVA INC"
+      },
+      {
+        "year": 2014,
+        "cik": 791915,
+        "w": 0.0333,
+        "full": 1.3374,
+        "kind": "float",
+        "name": "CYPRESS SEMICONDUCTOR CORP /DE/"
+      },
+      {
+        "year": 2014,
+        "cik": 1484504,
+        "w": 0.0333,
+        "full": 1.2237,
+        "kind": "float",
+        "name": "Gigamon Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1101239,
+        "w": 0.0333,
+        "full": 0.8828,
+        "kind": "float",
+        "name": "EQUINIX INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1018724,
+        "w": 0.0333,
+        "full": 0.6613,
+        "kind": "float",
+        "name": "AMAZON COM INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1361983,
+        "w": 0.0333,
+        "full": 0.5618,
+        "kind": "float",
+        "name": "ORBCOMM Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1068875,
+        "w": 0.0333,
+        "full": 1.1326,
+        "kind": "float",
+        "name": "AVANTAX, INC."
+      },
+      {
+        "year": 2016,
+        "cik": 1547903,
+        "w": 0.0333,
+        "full": 1.0569,
+        "kind": "float",
+        "name": "NMI Holdings, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1611647,
+        "w": 0.0333,
+        "full": 0.8622,
+        "kind": "float",
+        "name": "Freshpet, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 858339,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "CAESARS HOLDINGS, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 1370637,
+        "w": 0.0333,
+        "full": 1.9007,
+        "kind": "float",
+        "name": "ETSY INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1364954,
+        "w": 0.0333,
+        "full": 1.8405,
+        "kind": "float",
+        "name": "CHEGG, INC"
+      },
+      {
+        "year": 2018,
+        "cik": 1385867,
+        "w": 0.0333,
+        "full": 1.2869,
+        "kind": "float",
+        "name": "Coupa Software Inc"
+      },
+      {
+        "year": 2018,
+        "cik": 1611647,
+        "w": 0.0333,
+        "full": 1.1871,
+        "kind": "float",
+        "name": "Freshpet, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1463172,
+        "w": 0.0333,
+        "full": 0.8861,
+        "kind": "float",
+        "name": "Zendesk, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1261333,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "DOCUSIGN, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1590584,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Civeo Corp"
+      },
+      {
+        "year": 2019,
+        "cik": 1160958,
+        "w": 0.0333,
+        "full": 1.3832,
+        "kind": "float",
+        "name": "INPHI Corp"
+      },
+      {
+        "year": 2020,
+        "cik": 1090012,
+        "w": 0.0333,
+        "full": 3.0222,
+        "kind": "float",
+        "name": "DEVON ENERGY CORP/DE"
+      },
+      {
+        "year": 2020,
+        "cik": 1141197,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "PEDEVCO CORP"
+      },
+      {
+        "year": 2020,
+        "cik": 1549922,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Summit Midstream Partners, LP"
+      }
+    ]
   },
-  {
-   "year": 2015,
-   "total": -0.07355789769658452,
-   "companies": -0.07355789769658452,
-   "spy": 0.04,
-   "average_company": -0.06550748396706503,
-   "names": 30,
-   "traded": 1.2350229449161527,
-   "universe": 1777,
-   "trained_on": 4408,
-   "missing": 4,
-   "failed": 1,
-   "top_weight": 0.03333333333333333
+  "run": 52751670776,
+  "audit": "Warn. Rule written and pushed before the run (b2e898f); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%, as expected after the data fix. It passes all five tests on the lab's numbers, the first strategy to do so, but the number leans on big gains no stored price confirms. By the rule set for strategy 29's audit, every yearly outcome above +150% that no held price confirms put at the average company's return, it makes 12.0% a year, below the S&P 500's 15.2%, so the 23.1% is not to be trusted as it stands. Five of those outcomes look wrong rather than lucky: Caesars 2017 and Devon 2020 (new shares issued in a merger, read as a gain), Civeo 2019 and Summit Midstream 2020 (share counts changed by reverse splits around then), and PEDEVCO 2020 (a known filing error). With only those five at the average it makes 18.7%, worst year -7.4%, ahead in 5 of 8 years, still above the S&P 500; that is a check on the lab's own outcomes, not on real prices. The other ten big gains (Tesla, Etsy, DocuSign, Tronox and others) look close to what their shares really did, from memory, unchecked. Without each year's best three it makes 8.5%. 27 holdings had no outcome and count as -30%, 2 failed. 135 of its 240 holding-years are the same as strategy 29's, and the idea came from looking at 29 on these same years, so it is a cousin of the best of 30, not an independent find. Industries are today's Fama-French 12. Locked years not loaded.",
+  "lesson_title": "Judged within each industry, the share-pay idea held up, with doubts",
+  "lesson": "Ranking pay in shares only against companies in the same industry made 23.1% a year against 24.7% for strategy 29, so most of 29's result was not just the industries it sat in. It is the first strategy to pass all five tests on the lab's numbers, after 31 tries. But it leans on a few big gains no price confirms, and with every such gain put at the average it makes 12.0%, below the S&P 500. So it is a lead worth a forward paper test once William says yes, not proof.",
+  "before_data_fix": {
+    "rate": 23.1,
+    "worst": -7.4,
+    "best": 82.6,
+    "years_ahead": 5,
+    "beat_random": 0.9999,
+    "verdict": "pass",
+    "bar": {
+      "beats the S&P 500": true,
+      "beats the average company": true,
+      "ahead of the S&P 500 in 5 of 8 years": true,
+      "no year worse than -10%": true,
+      "too good to be luck, given every try so far": true
+    },
+    "years": [
+      {
+        "year": 2013,
+        "total": 0.22110525110501658,
+        "companies": 0.22110525110501658,
+        "spy": 0.244,
+        "average_company": 0.21961557212223648,
+        "names": 30,
+        "traded": 1.0,
+        "universe": 1558,
+        "trained_on": 1286,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2014,
+        "total": 0.0872632853410431,
+        "companies": 0.0872632853410431,
+        "spy": 0.072,
+        "average_company": 0.03726964612616048,
+        "names": 30,
+        "traded": 1.1591750727023762,
+        "universe": 1615,
+        "trained_on": 2853,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2015,
+        "total": -0.07355789769658452,
+        "companies": -0.07355789769658452,
+        "spy": 0.04,
+        "average_company": -0.06550748396706503,
+        "names": 30,
+        "traded": 1.2350229449161527,
+        "universe": 1777,
+        "trained_on": 4408,
+        "missing": 4,
+        "failed": 1,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2016,
+        "total": 0.2364973696911614,
+        "companies": 0.2364973696911614,
+        "spy": 0.178,
+        "average_company": 0.19774421114706336,
+        "names": 30,
+        "traded": 1.6525306874296208,
+        "universe": 1787,
+        "trained_on": 6049,
+        "missing": 1,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2017,
+        "total": 0.368295638904892,
+        "companies": 0.368295638904892,
+        "spy": 0.143,
+        "average_company": 0.14115803017223952,
+        "names": 30,
+        "traded": 1.392313202205274,
+        "universe": 1694,
+        "trained_on": 7841,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2018,
+        "total": 0.04743855279210021,
+        "companies": 0.04743855279210021,
+        "spy": 0.101,
+        "average_company": -0.019062476620517178,
+        "names": 30,
+        "traded": 1.203241701823444,
+        "universe": 1792,
+        "trained_on": 9593,
+        "missing": 9,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2019,
+        "total": 0.32769654145564336,
+        "companies": 0.32769654145564336,
+        "spy": 0.073,
+        "average_company": -0.068463281594651,
+        "names": 30,
+        "traded": 1.231811054558749,
+        "universe": 1817,
+        "trained_on": 11317,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2020,
+        "total": 0.8264493821440163,
+        "companies": 0.8264493821440163,
+        "spy": 0.409,
+        "average_company": 0.5957855517837192,
+        "names": 30,
+        "traded": 1.3223928852129991,
+        "universe": 1759,
+        "trained_on": 13089,
+        "missing": 1,
+        "failed": 1,
+        "top_weight": 0.03333333333333333
+      }
+    ],
+    "run": 52432216938
   },
-  {
-   "year": 2016,
-   "total": 0.2364973696911614,
-   "companies": 0.2364973696911614,
-   "spy": 0.178,
-   "average_company": 0.19774421114706336,
-   "names": 30,
-   "traded": 1.6525306874296208,
-   "universe": 1787,
-   "trained_on": 6049,
-   "missing": 1,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
+  "before_missing_results_fix": {
+    "rate": 23.1,
+    "worst": -7.4,
+    "years_ahead": 5,
+    "beat_random": 0.9999,
+    "verdict": "pass",
+    "run": 52432216938
   },
-  {
-   "year": 2017,
-   "total": 0.368295638904892,
-   "companies": 0.368295638904892,
-   "spy": 0.143,
-   "average_company": 0.14115803017223952,
-   "names": 30,
-   "traded": 1.392313202205274,
-   "universe": 1694,
-   "trained_on": 7841,
-   "missing": 3,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2018,
-   "total": 0.04743855279210021,
-   "companies": 0.04743855279210021,
-   "spy": 0.101,
-   "average_company": -0.019062476620517178,
-   "names": 30,
-   "traded": 1.203241701823444,
-   "universe": 1792,
-   "trained_on": 9593,
-   "missing": 9,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2019,
-   "total": 0.32769654145564336,
-   "companies": 0.32769654145564336,
-   "spy": 0.073,
-   "average_company": -0.068463281594651,
-   "names": 30,
-   "traded": 1.231811054558749,
-   "universe": 1817,
-   "trained_on": 11317,
-   "missing": 3,
-   "failed": 0,
-   "top_weight": 0.03333333333333333
-  },
-  {
-   "year": 2020,
-   "total": 0.8264493821440163,
-   "companies": 0.8264493821440163,
-   "spy": 0.409,
-   "average_company": 0.5957855517837192,
-   "names": 30,
-   "traded": 1.3223928852129991,
-   "universe": 1759,
-   "trained_on": 13089,
-   "missing": 1,
-   "failed": 1,
-   "top_weight": 0.03333333333333333
-  }
- ],
- "concentration": {
-  "rate_without_best_3_each_year": 8.5,
-  "best_3_each_year": [
-   {
-    "year": 2013,
-    "cik": 1292653,
-    "w": 0.0333,
-    "full": 1.5213,
-    "kind": "float",
-    "name": "Inteliquent, Inc."
-   },
-   {
-    "year": 2013,
-    "cik": 1335190,
-    "w": 0.0333,
-    "full": 1.278,
-    "kind": "float",
-    "name": "MAGNUM HUNTER RESOURCES CORP"
-   },
-   {
-    "year": 2013,
-    "cik": 1373715,
-    "w": 0.0333,
-    "full": 1.0056,
-    "kind": "float",
-    "name": "ServiceNow, Inc."
-   },
-   {
-    "year": 2014,
-    "cik": 1364962,
-    "w": 0.0333,
-    "full": 1.5781,
-    "kind": "float",
-    "name": "IMPERVA INC"
-   },
-   {
-    "year": 2014,
-    "cik": 791915,
-    "w": 0.0333,
-    "full": 1.3374,
-    "kind": "float",
-    "name": "CYPRESS SEMICONDUCTOR CORP /DE/"
-   },
-   {
-    "year": 2014,
-    "cik": 1484504,
-    "w": 0.0333,
-    "full": 1.2237,
-    "kind": "float",
-    "name": "Gigamon Inc."
-   },
-   {
-    "year": 2015,
-    "cik": 1101239,
-    "w": 0.0333,
-    "full": 0.8828,
-    "kind": "float",
-    "name": "EQUINIX INC"
-   },
-   {
-    "year": 2015,
-    "cik": 1018724,
-    "w": 0.0333,
-    "full": 0.6613,
-    "kind": "float",
-    "name": "AMAZON COM INC"
-   },
-   {
-    "year": 2015,
-    "cik": 1361983,
-    "w": 0.0333,
-    "full": 0.5618,
-    "kind": "float",
-    "name": "ORBCOMM Inc."
-   },
-   {
-    "year": 2016,
-    "cik": 1068875,
-    "w": 0.0333,
-    "full": 1.1326,
-    "kind": "float",
-    "name": "AVANTAX, INC."
-   },
-   {
-    "year": 2016,
-    "cik": 1547903,
-    "w": 0.0333,
-    "full": 1.0569,
-    "kind": "float",
-    "name": "NMI Holdings, Inc."
-   },
-   {
-    "year": 2016,
-    "cik": 1611647,
-    "w": 0.0333,
-    "full": 0.8622,
-    "kind": "float",
-    "name": "Freshpet, Inc."
-   },
-   {
-    "year": 2017,
-    "cik": 858339,
-    "w": 0.0333,
-    "full": 3.0,
-    "kind": "float",
-    "name": "CAESARS HOLDINGS, INC."
-   },
-   {
-    "year": 2017,
-    "cik": 1370637,
-    "w": 0.0333,
-    "full": 1.9007,
-    "kind": "float",
-    "name": "ETSY INC"
-   },
-   {
-    "year": 2017,
-    "cik": 1364954,
-    "w": 0.0333,
-    "full": 1.8405,
-    "kind": "float",
-    "name": "CHEGG, INC"
-   },
-   {
-    "year": 2018,
-    "cik": 1385867,
-    "w": 0.0333,
-    "full": 1.2869,
-    "kind": "float",
-    "name": "Coupa Software Inc"
-   },
-   {
-    "year": 2018,
-    "cik": 1611647,
-    "w": 0.0333,
-    "full": 1.1871,
-    "kind": "float",
-    "name": "Freshpet, Inc."
-   },
-   {
-    "year": 2018,
-    "cik": 1463172,
-    "w": 0.0333,
-    "full": 0.8861,
-    "kind": "float",
-    "name": "Zendesk, Inc."
-   },
-   {
-    "year": 2019,
-    "cik": 1261333,
-    "w": 0.0333,
-    "full": 3.0,
-    "kind": "float",
-    "name": "DOCUSIGN, INC."
-   },
-   {
-    "year": 2019,
-    "cik": 1590584,
-    "w": 0.0333,
-    "full": 3.0,
-    "kind": "float",
-    "name": "Civeo Corp"
-   },
-   {
-    "year": 2019,
-    "cik": 1160958,
-    "w": 0.0333,
-    "full": 1.3832,
-    "kind": "float",
-    "name": "INPHI Corp"
-   },
-   {
-    "year": 2020,
-    "cik": 1090012,
-    "w": 0.0333,
-    "full": 3.0222,
-    "kind": "float",
-    "name": "DEVON ENERGY CORP/DE"
-   },
-   {
-    "year": 2020,
-    "cik": 1141197,
-    "w": 0.0333,
-    "full": 3.0,
-    "kind": "float",
-    "name": "PEDEVCO CORP"
-   },
-   {
-    "year": 2020,
-    "cik": 1549922,
-    "w": 0.0333,
-    "full": 3.0,
-    "kind": "float",
-    "name": "Summit Midstream Partners, LP"
-   }
-  ]
- },
- "run": 52432216938,
- "audit": "Warn. Rule written and pushed before the run (b2e898f); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%, as expected after the data fix. It passes all five tests on the lab's numbers, the first strategy to do so, but the number leans on big gains no stored price confirms. By the rule set for strategy 29's audit, every yearly outcome above +150% that no held price confirms put at the average company's return, it makes 12.0% a year, below the S&P 500's 15.2%, so the 23.1% is not to be trusted as it stands. Five of those outcomes look wrong rather than lucky: Caesars 2017 and Devon 2020 (new shares issued in a merger, read as a gain), Civeo 2019 and Summit Midstream 2020 (share counts changed by reverse splits around then), and PEDEVCO 2020 (a known filing error). With only those five at the average it makes 18.7%, worst year -7.4%, ahead in 5 of 8 years, still above the S&P 500; that is a check on the lab's own outcomes, not on real prices. The other ten big gains (Tesla, Etsy, DocuSign, Tronox and others) look close to what their shares really did, from memory, unchecked. Without each year's best three it makes 8.5%. 27 holdings had no outcome and count as -30%, 2 failed. 135 of its 240 holding-years are the same as strategy 29's, and the idea came from looking at 29 on these same years, so it is a cousin of the best of 30, not an independent find. Industries are today's Fama-French 12. Locked years not loaded.",
- "lesson_title": "Judged within each industry, the share-pay idea held up, with doubts",
- "lesson": "Ranking pay in shares only against companies in the same industry made 23.1% a year against 24.7% for strategy 29, so most of 29's result was not just the industries it sat in. It is the first strategy to pass all five tests on the lab's numbers, after 31 tries. But it leans on a few big gains no price confirms, and with every such gain put at the average it makes 12.0%, below the S&P 500. So it is a lead worth a forward paper test once William says yes, not proof."
+  "audit_30_dec": "Fail as a new best; still a pass on the lab's numbers. With missing results filled in it makes 25.0%, 0.1 of a point above strategy 29. Three of its gains were checked against real June prices (Bigdata.com, 30 Dec 2026) and are wrong: Civeo 2019 fell 64% and is recorded at +300%, Devon 2020 rose 157% and PEDEVCO 2020 rose 96%, both recorded at +300%. With those three put right it makes 22.6%, against 24.2% for strategy 29 on the same footing. Caesars 2017 and Summit Midstream 2020 (also +300%) could not be checked; with them at the average as well it makes 20.8%. With every unconfirmed gain above +150% at the average it makes 14.4%, below the S&P 500. So its lead over 29 is made of filing errors and it is not a new best. 20 of 240 holdings still have no outcome (27 before)."
 }

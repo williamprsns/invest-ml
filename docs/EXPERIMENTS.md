@@ -314,3 +314,22 @@ Investing tries: 43. Best so far by the email rule is still strategy 29 (24.7%, 
 Fix for missing outcomes goes live, 30 Dec 2026, daytime session from 12:32, on `fix/2026-12-30-cover-dates` (written before its replay was run). William was asked on 29 Dec whether strategy 31 should start a paper portfolio or the data gap should be fixed first, and answered "fix the data gap first" at 20:14 that evening. The research run at 01:48 picked that answer up and read it as being about its own data, so the night session here never saw it. This branch holds only the fix he answered about: covers with the wrong date put back to June, the closest cover taken, and 45 days either side instead of 31. The figures on filing speed and research spending stay on `feat/2026-12-29-lab-research`, because he was asked about that branch separately and has not answered. The risk model, the bar, the labels and the -30% for an outcome still missing are unchanged.
 
 How the replay is read, set now: strategies 3 to 38 must give the "Fixed" column of the table in `feat/2026-12-29-lab-research`'s copy of this file (rate and worst year to the decimal shown, years ahead exactly), because the fix is meant to be the same one that passed its audit on 29 Dec (run 52530396271). If any differs, nothing is merged until the cause is known. 39 to 43 came later and have no figure to match. These are not new tries. The first recorded result of each strategy is kept in its result file.
+
+Result of that replay (run 52751670776). Met: strategies 6 to 38 all give the "Fixed" column exactly, so the fix is merged to main and every result file holds the new figure, with the one before it under `before_missing_results_fix`. Not new tries. The average company now makes 12.5% a year (11.3% before). `CHECK strategy 3` should read 12.2% from now on (13.5% before).
+
+| Strategy | Before | Now | Worst year | Years ahead | Beat random |
+|---|---|---|---|---|---|
+| 31 Losses on paper, cash in hand, judged within each industry | 23.1% | 25.0% | -7.4% | 6 | 100.00% |
+| 29 Losses on paper, cash in hand | 24.7% | 24.9% | -13.9% | 7 | 100.00% |
+| 34 Most gross profit for the capital used | 17.5% | 20.7% | -4.9% | 4 | 99.80% |
+| 40 Companies buying back the most shares | 10.0% | 11.4% | -15.4% | 2 | 45.75% |
+| 43 Least debt for their profit | 9.6% | 11.3% | -9.7% | 2 | 42.96% |
+| 41 The model's own ranking | 10.6% | 10.8% | -19.5% | 4 | 38.10% |
+| 39 Cheapest for their spare cash | 7.6% | 7.7% | -33.2% | 3 | 8.54% |
+| 42 Profits most backed by cash | 5.4% | 5.6% | -21.8% | 2 | 1.69% |
+
+The rest are in the table on `feat/2026-12-29-lab-research`. 31 is still the only pass.
+
+Is 31 a new best? No. On the lab's numbers it is ahead of 29 by 0.1 of a point (25.0% against 24.9%), so its big gains were checked against real June prices (Bigdata.com, public prices, none after June 2021). Three are wrong. Civeo 2019 fell 64% and is recorded at +300%; Devon 2020 rose 157% and PEDEVCO 2020 rose 96%, both recorded at +300%. Put right, 31 makes 22.6% and 29 makes 24.2% (it held PEDEVCO too). Caesars 2017 and Summit Midstream 2020 had no price to check; at the average as well, 31 makes 20.8%. By the audit's rule on impossible outcomes, 31 fails as a new best because the fixed figure changes the answer. 29 stays the best so far and no email goes. 31 still beats the S&P 500 (15.2%) in 6 of 8 years with its worst year at -7.4% after the three corrections; the luck test was not run again on them.
+
+This points at the next data fault worth fixing: a share count changed by a reverse split or a merger reads as a gain, and the lab caps it at +300%. Any yearly gain at exactly the cap should be treated as an error until a price confirms it.
