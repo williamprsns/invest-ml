@@ -20,16 +20,17 @@ After every training run, also call `select public.record_investing_runs('[...]'
 
 William approved the data fix on 28 Dec 2026: accounts dated by their own report, operating cash read from its second tag, and company sizes filed in thousands put right. Each result file from strategy 3 on now holds the result on corrected data, with the first recorded one under `before_data_fix`. Compare strategies on the corrected figures only. Re-judging them was not a new try. Audits and lessons written before the fix describe the old data, so check them against the corrected figures before building on them. Strategies 1, 2, 4 and 5 were not re-run.
 
-## Next ideas (29 Dec 2026)
+## Next ideas (29 Dec 2026, updated 30 Dec)
 
-Tried on 29 Dec: 31 to 36 at night (29's rule within industries, directors buying, holding longer, gross profit on capital, slow capital growth, gross profit within industries), 37 and 38 by day (shares that never had a bad year, good companies whose shares had fallen). Take these first, one at a time:
+Tried on 30 Dec at night: 39 to 43 (cheapest for their spare cash, buybacks, the model's own ranking, profits most backed by cash, least debt), all fails; none of them is worth a tweak. Tried on 29 Dec: 31 to 36 at night (29's rule within industries, directors buying, holding longer, gross profit on capital, slow capital growth, gross profit within industries), 37 and 38 by day (shares that never had a bad year, good companies whose shares had fallen). Take these first, one at a time:
 
 1. If William agrees, merge `feat/2026-12-29-lab-research` alone (it holds `feat/2026-12-29-lab-cover-dates`: the fix for missing outcomes and figures on how promptly a company files; and adds figures on research spending), then replay every strategy with a `trades/<date>` branch and check it matches the "Fixed" column of the table in that branch's `docs/EXPERIMENTS.md`. Not new tries.
 2. Only after that merge: good companies that filed their yearly accounts earlier than their own habit (`days_to_file_change` lowest, above-average return on capital, spare cash). Companies tend to publish good news early and bad news late. Yardstick strategy 15. A file that uses the figure would break main's tests before the merge, so don't write it down on main until then.
 3. Also only after that merge: companies with spare cash, the 30 that spend the most on research for the value of their shares (`research_to_value`). It tests directly the reason given for 23, 25, 29, 31 and 34, and was published on data from before 1996. Yardsticks: strategy 34 and the average company. Read the industry split first, because the list will lean to health and technology.
 4. If William agrees, a forward paper portfolio of strategy 31, the only full pass, with its doubts stated.
 5. Money customers pay in advance (`feat/2026-12-29-lab-paid-ahead`) failed its data check and is not fit to use. Its fix and one last check, as written in that branch's `docs/EXPERIMENTS.md`, need no answer from William; using the figure in a strategy does.
-6. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
+6. If William agrees, correct the delisting reasons found wrong in strategy 42's audit (takeovers counted as bankruptcy or distress; details in `docs/EXPERIMENTS.md`, 30 Dec), with the reading written before its run. It changes the risk model's labels too, so it is judged as an experiment.
+7. After those, a new idea learnt from these results. The tweaks left of 23, 25, 29, 31 and 34 are not new ideas, and 37 and 38 close off share values a year or more old.
 
 ## What a strategy may use
 

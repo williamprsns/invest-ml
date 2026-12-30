@@ -292,3 +292,21 @@ Built, not merged, and not ready: `feat/2026-12-29-lab-paid-ahead`, on top of `f
 The question to William is unchanged: merge `feat/2026-12-29-lab-research`. The new branch is not part of it.
 
 Investing tries: 38. Best so far by the email rule is still strategy 29 (24.7%, audit Warn); the only full pass is 31 (23.1%, audit Warn). No new best, no email.
+
+Notes, 30 Dec 2026, night session from 02:18. Five strategies tested, one after another (tries 39 to 43), each written down and pushed before its run. `CHECK strategy 3` read 13.5% in every run. The S&P 500 made 15.2% and the average company 11.3%. Tonight took published ideas from older data, or one part of an earlier blend that had never been tested alone, so none comes from looking at these eight years.
+
+| Strategy | Rate | Worst year | Years ahead | Beat random | Bar | Audit |
+|---|---|---|---|---|---|---|
+| 39 Cheapest for their spare cash | 7.6% | -33.2% | 3 | 16.05% | fail | Warn |
+| 40 Companies buying back the most shares | 10.0% | -15.9% | 2 | 43.87% | fail | Warn |
+| 41 The model's own ranking, learnt only from the past | 10.6% | -22.2% | 3 | 51.72% | fail | OK |
+| 42 Profits most backed by cash | 5.4% | -21.8% | 1 | 3.78% | fail | Warn |
+| 43 Least debt for their profit | 9.6% | -9.7% | 2 | 37.29% | fail | Warn |
+
+What was learnt. 39: price against spare cash fails as price against profit did (7); neither cheap nor dear shares beat the S&P 500 here. 40: buybacks alone pick nothing, so strategy 12's failure was not only its low pay in shares. 41: a model retrained each July only on earlier years found no winning rule by itself, so 29 and 31 rest on a reason given in advance and a forward test, not on anything a fair learner could have found at the time. 42: a high ratio of cash to profit mostly marks property trusts, hotels and oil companies with heavy wear on assets, and picked worse than 96% of random baskets; 29's edge is not cash backing in general. 43: little debt kept every year above -10% but lagged in good years. With 15 and 42, strategy 9's result did not come from any one of its parts. The Warns are on the data: 20 to 29 of 240 holdings a year-set had no outcome and count as -30% (the fix waits on `feat/2026-12-29-lab-research`), and none of them could turn a fail into a pass.
+
+Data fault found in 42's audit (counts only, nothing changed): some takeovers are counted as failures. ClubCorp (bought by Apollo in 2017) is marked a bankruptcy because its 8-K on the day of the deal lists item 1.03; Home Loan Servicing (sold to New Residential, 2015) and Terra Nitrogen (units bought out by CF Industries, 2018) are marked distress because every exchange-removal notice (item 3.01) is. In `invest_ml.delistings` all 908 exchange removals count as distress, and 96 of 715 bankruptcies also list merger items (2.01, 3.03 or 5.01), so some of those may be takeovers too. This touches the risk model's labels as well as the lab. A fix would change labels and results, so it needs a reading written before its run and William's say-so, like the data fix of 28 Dec.
+
+No risk-model experiment: replay stage (d) waits for January's Tiingo allowance; 7 and 9 failed on 19 Dec; 8 was tested on 27 Dec; 10 needs William. No new training runs, so nothing new for the page's runs list (runs to 66, strategies to 43). Stopped at five: the ideas main can test now are tweaks of earlier ones, and each extra try raises the luck bar for every later strategy.
+
+Investing tries: 43. Best so far by the email rule is still strategy 29 (24.7%, audit Warn); the only full pass is 31 (23.1%, audit Warn). No new best, no email.
