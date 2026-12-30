@@ -345,6 +345,6 @@ Built, not merged, waiting for William, all on one branch, `feat/2026-12-30-lab-
 2. Money customers pay in advance. It met all five conditions on its last check (run 52754208662), so it is fit to use.
 3. The figures on filing speed and research spending he was asked about on 29 Dec.
 
-`feat/2026-12-29-lab-research`, `feat/2026-12-29-lab-paid-ahead` and `feat/2026-12-30-lab-june-shares` are then not needed.
+Check of the joined branch (run 52757602662): all 38 strategies from 6 to 43 give the June-share figures exactly, so the added figures change nothing. `feat/2026-12-29-lab-research`, `feat/2026-12-29-lab-paid-ahead` and `feat/2026-12-30-lab-june-shares` are then not needed.
 
 Investing tries: 43. Best so far by the email rule is still strategy 29 (24.9% on the live data, audit Warn); the only full pass is 31 (25.0% on the live data, but 22.6% with three false gains put right). No new best, no email.
