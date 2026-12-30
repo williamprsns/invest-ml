@@ -1,0 +1,337 @@
+{
+ "n": 39,
+ "name": "Cheapest for their spare cash",
+ "verdict": "fail",
+ "rate": 7.6,
+ "spy": 15.2,
+ "average_company": 11.3,
+ "companies_only": 7.6,
+ "worst": -33.2,
+ "best": 119.9,
+ "years_ahead": 3,
+ "beat_random": 0.1605,
+ "luck_bar": 0.9987,
+ "tries": 39,
+ "bar": {
+  "beats the S&P 500": false,
+  "beats the average company": false,
+  "ahead of the S&P 500 in 5 of 8 years": false,
+  "no year worse than -10%": false,
+  "too good to be luck, given every try so far": false
+ },
+ "years": [
+  {
+   "year": 2013,
+   "total": 0.3101697101223252,
+   "companies": 0.3101697101223252,
+   "spy": 0.244,
+   "average_company": 0.21961557212223648,
+   "names": 30,
+   "traded": 1.0,
+   "universe": 1558,
+   "trained_on": 1286,
+   "missing": 2,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2014,
+   "total": -0.14254952202514173,
+   "companies": -0.14254952202514173,
+   "spy": 0.072,
+   "average_company": 0.03726964612616048,
+   "names": 30,
+   "traded": 1.7874913862070088,
+   "universe": 1615,
+   "trained_on": 2853,
+   "missing": 1,
+   "failed": 1,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2015,
+   "total": -0.05743033389576133,
+   "companies": -0.05743033389576133,
+   "spy": 0.04,
+   "average_company": -0.06550748396706503,
+   "names": 30,
+   "traded": 1.6995552775992908,
+   "universe": 1777,
+   "trained_on": 4408,
+   "missing": 5,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2016,
+   "total": 0.14503839169948232,
+   "companies": 0.14503839169948232,
+   "spy": 0.178,
+   "average_company": 0.19774421114706336,
+   "names": 30,
+   "traded": 1.7134196212528965,
+   "universe": 1787,
+   "trained_on": 6049,
+   "missing": 3,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2017,
+   "total": 0.18103641743141385,
+   "companies": 0.18103641743141385,
+   "spy": 0.143,
+   "average_company": 0.14115803017223952,
+   "names": 30,
+   "traded": 1.7617706743923758,
+   "universe": 1694,
+   "trained_on": 7841,
+   "missing": 2,
+   "failed": 1,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2018,
+   "total": -0.14845227690160875,
+   "companies": -0.14845227690160875,
+   "spy": 0.101,
+   "average_company": -0.019062476620517178,
+   "names": 30,
+   "traded": 1.8096059647522447,
+   "universe": 1792,
+   "trained_on": 9593,
+   "missing": 3,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2019,
+   "total": -0.33224931747717734,
+   "companies": -0.33224931747717734,
+   "spy": 0.073,
+   "average_company": -0.068463281594651,
+   "names": 30,
+   "traded": 1.6742352199044015,
+   "universe": 1817,
+   "trained_on": 11317,
+   "missing": 0,
+   "failed": 1,
+   "top_weight": 0.03333333333333333
+  },
+  {
+   "year": 2020,
+   "total": 1.1992961672548237,
+   "companies": 1.1992961672548237,
+   "spy": 0.409,
+   "average_company": 0.5957855517837192,
+   "names": 30,
+   "traded": 1.8069947681198189,
+   "universe": 1759,
+   "trained_on": 13089,
+   "missing": 4,
+   "failed": 0,
+   "top_weight": 0.03333333333333333
+  }
+ ],
+ "concentration": {
+  "rate_without_best_3_each_year": -3.0,
+  "best_3_each_year": [
+   {
+    "year": 2013,
+    "cik": 1392522,
+    "w": 0.0333,
+    "full": 1.6787,
+    "kind": "float",
+    "name": "Freescale Semiconductor, Ltd."
+   },
+   {
+    "year": 2013,
+    "cik": 904080,
+    "w": 0.0333,
+    "full": 1.4076,
+    "kind": "float",
+    "name": "TALOS PETROLEUM LLC"
+   },
+   {
+    "year": 2013,
+    "cik": 860730,
+    "w": 0.0333,
+    "full": 0.9671,
+    "kind": "float",
+    "name": "HCA Healthcare, Inc."
+   },
+   {
+    "year": 2014,
+    "cik": 1466538,
+    "w": 0.0333,
+    "full": 0.5661,
+    "kind": "float",
+    "name": "COWEN INC."
+   },
+   {
+    "year": 2014,
+    "cik": 1015780,
+    "w": 0.0333,
+    "full": 0.4213,
+    "kind": "float",
+    "name": "E TRADE FINANCIAL CORP"
+   },
+   {
+    "year": 2014,
+    "cik": 1320414,
+    "w": 0.0333,
+    "full": 0.3935,
+    "kind": "float",
+    "name": "SELECT MEDICAL HOLDINGS CORP"
+   },
+   {
+    "year": 2015,
+    "cik": 105319,
+    "w": 0.0333,
+    "full": 1.8369,
+    "kind": "float",
+    "name": "WW INTERNATIONAL, INC."
+   },
+   {
+    "year": 2015,
+    "cik": 1320461,
+    "w": 0.0333,
+    "full": 1.6273,
+    "kind": "float",
+    "name": "Cooper-Standard Holdings Inc."
+   },
+   {
+    "year": 2015,
+    "cik": 793733,
+    "w": 0.0333,
+    "full": 0.7825,
+    "kind": "float",
+    "name": "SKYWEST INC"
+   },
+   {
+    "year": 2016,
+    "cik": 904080,
+    "w": 0.0333,
+    "full": 1.4314,
+    "kind": "float",
+    "name": "TALOS PETROLEUM LLC"
+   },
+   {
+    "year": 2016,
+    "cik": 1611702,
+    "w": 0.0333,
+    "full": 1.2189,
+    "kind": "float",
+    "name": "BrightSphere Investment Group plc"
+   },
+   {
+    "year": 2016,
+    "cik": 1057706,
+    "w": 0.0333,
+    "full": 0.8319,
+    "kind": "float",
+    "name": "FIRST BANCORP /PR/"
+   },
+   {
+    "year": 2017,
+    "cik": 105319,
+    "w": 0.0333,
+    "full": 3.0,
+    "kind": "float",
+    "name": "WW INTERNATIONAL, INC."
+   },
+   {
+    "year": 2017,
+    "cik": 1057706,
+    "w": 0.0333,
+    "full": 0.7586,
+    "kind": "float",
+    "name": "FIRST BANCORP /PR/"
+   },
+   {
+    "year": 2017,
+    "cik": 885550,
+    "w": 0.0333,
+    "full": 0.6891,
+    "kind": "float",
+    "name": "CREDIT ACCEPTANCE CORP"
+   },
+   {
+    "year": 2018,
+    "cik": 1376139,
+    "w": 0.0333,
+    "full": 1.6163,
+    "kind": "float",
+    "name": "CVR ENERGY INC"
+   },
+   {
+    "year": 2018,
+    "cik": 1030469,
+    "w": 0.0333,
+    "full": 1.0061,
+    "kind": "float",
+    "name": "OFG BANCORP"
+   },
+   {
+    "year": 2018,
+    "cik": 802481,
+    "w": 0.0333,
+    "full": 0.263,
+    "kind": "float",
+    "name": "PILGRIMS PRIDE CORP"
+   },
+   {
+    "year": 2019,
+    "cik": 1412100,
+    "w": 0.0333,
+    "full": 0.8555,
+    "kind": "float",
+    "name": "Maiden Holdings, Ltd."
+   },
+   {
+    "year": 2019,
+    "cik": 1638833,
+    "w": 0.0333,
+    "full": 0.2062,
+    "kind": "float",
+    "name": "Surgery Partners, Inc."
+   },
+   {
+    "year": 2019,
+    "cik": 1629019,
+    "w": 0.0333,
+    "full": 0.1242,
+    "kind": "float",
+    "name": "Merchants Bancorp"
+   },
+   {
+    "year": 2020,
+    "cik": 70318,
+    "w": 0.0333,
+    "full": 3.0,
+    "kind": "float",
+    "name": "TENET HEALTHCARE CORP"
+   },
+   {
+    "year": 2020,
+    "cik": 750004,
+    "w": 0.0333,
+    "full": 3.0,
+    "kind": "float",
+    "name": "Light & Wonder, Inc."
+   },
+   {
+    "year": 2020,
+    "cik": 1255474,
+    "w": 0.0333,
+    "full": 3.0,
+    "kind": "float",
+    "name": "Whiting Holdings LLC"
+   }
+  ]
+ },
+ "run": 52662842233,
+ "audit": "Warn on the data, but the fail is plain. Rule written and pushed before the run (bf1763b); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%, as expected. Locked years not loaded. Real June prices where held give 6.5% a year, lower still. 20 of 240 holdings had no outcome and count as -30%. Three holdings were counted as failures (Home Loan Servicing 2014, Terra Nitrogen 2017, Legacy Reserves 2019). The 2020 year (+120%) is inflated: Oasis Petroleum (Chord), Whiting and Noble went through bankruptcy around 2020 and show +300%, the known fault with new shares, so the true figure is lower than 7.6%. Data slip: a commodity fund (Invesco DB Commodity Index Tracking Fund) sits in the list of companies; it files reports like a company. Without each year's best three holdings at the average it makes -3.0% a year.",
+ "lesson_title": "Cheap on spare cash failed, as cheap on profit did",
+ "lesson": "The 30 companies that cost least for their spare cash made 7.6% a year, below the average company (11.3%), the S&P 500 (15.2%) and even cheap on profit (strategy 7, 8.9%). They lost 14% to 33% in 2014, 2018 and 2019, and nearly all the gain came from the rebound after the 2020 crash. So measuring price against cash instead of profit does not rescue cheap shares in these years: the cheapest were mostly oil, gas, banks and lenders in trouble, and strategy 29's edge does not come from price at all. Neither cheap shares (7, 39) nor dear ones (23) beat the S&P 500 here."
+}
