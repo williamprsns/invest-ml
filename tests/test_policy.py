@@ -292,3 +292,17 @@ def test_paid_ahead_figures_use_only_what_was_filed_by_the_decision_date():
     for paid in (later, own[1:], []):  # filed too late, an older year, or never stated
         assert np.isnan(row(past, paid)["paid_ahead_to_rev"]) and np.isnan(row(past, paid)["paid_ahead_rise"])
     assert not {"paid_ahead_to_rev", "paid_ahead_rise"} & set(policy.FEATS)
+
+
+def test_paid_ahead_reads_the_whole_amount_only_when_it_must():
+    def pt(end, val):
+        return {"end": end, "val": val, "filed": "2019-02-20", "accn": "a", "form": "10-K"}
+    def read(tags):
+        got = policy.parse_paid_ahead({"facts": {"us-gaap": {t: {"units": {"USD": ps}} for t, ps in tags.items()}}})
+        return next((r["paid_ahead"], r["before"]) for r in got if r["period_end"] == pd.Timestamp("2018-12-31"))
+    whole = [pt("2018-12-31", 50.0), pt("2017-12-31", 40.0)]
+    assert read({"ContractWithCustomerLiability": whole}) == (50.0, 40.0)
+    both = {"ContractWithCustomerLiability": whole, "DeferredRevenueCurrent": [pt("2018-12-31", 30.0), pt("2017-12-31", 28.0)]}
+    assert read(both) == (30.0, 28.0)  # the part due within a year comes first
+    alone = {**both, "DeferredRevenueCurrent": [pt("2018-12-31", 30.0)]}
+    assert read(alone) == (50.0, 40.0)  # but a figure with its year before beats one without, never mixing the two

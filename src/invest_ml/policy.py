@@ -120,6 +120,7 @@ def parse_research(facts: dict) -> list[dict]:
 
 PAID_AHEAD_TAGS = ("ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent", "CustomerAdvancesCurrent",
                    "CustomerDepositsCurrent")
+PAID_AHEAD_TOTALS = ("ContractWithCustomerLiability", "DeferredRevenue")  # some reports give only the whole amount
 
 
 def parse_paid_ahead(facts: dict) -> list[dict]:
@@ -127,21 +128,26 @@ def parse_paid_ahead(facts: dict) -> list[dict]:
 
     For the lab only, never the risk model. One row a year end, from the first 10-K that shows it. before is the year
     end before under the same tag in the same report, so the 2018 change of sales rules, which renamed the figure, is
-    never read as growth. Tags in order of preference within that one report. before is NaN if the report has none."""
+    never read as growth. Within that one report a tag with the year before beside it comes first, then the tags in
+    order, the whole amount last. before is NaN if the report has none."""
     gaap = facts.get("facts", {}).get("us-gaap", {})
     reports: dict = {}
-    for tag in PAID_AHEAD_TAGS:
+    order = (*PAID_AHEAD_TAGS, *PAID_AHEAD_TOTALS)
+    for tag in order:
         for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
             if str(p.get("form", "")).startswith("10-K") and "start" not in p and float(p["val"]) >= 0:
                 by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
                 by[pd.Timestamp(p["end"])] = float(p["val"])
     best: dict = {}
     for (filed, _), tags in sorted(reports.items()):
-        for tag in (t for t in PAID_AHEAD_TAGS if t in tags):
+        here: dict = {}
+        for tag in (t for t in order if t in tags):
             for end, val in tags[tag].items():
-                if end not in best:
-                    was = [v for e, v in tags[tag].items() if 350 <= (end - e).days <= 380]
-                    best[end] = {"period_end": end, "filed_on": filed, "paid_ahead": val, "before": was[0] if was else np.nan}
+                was = [v for e, v in tags[tag].items() if 350 <= (end - e).days <= 380]
+                if end not in here or (was and np.isnan(here[end]["before"])):
+                    here[end] = {"period_end": end, "filed_on": filed, "paid_ahead": val, "before": was[0] if was else np.nan}
+        for end, row in here.items():
+            best.setdefault(end, row)
     return [best[k] for k in sorted(best)]
 
 

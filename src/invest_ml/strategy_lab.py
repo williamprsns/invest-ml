@@ -521,6 +521,12 @@ def main() -> None:
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
         for row in paid_ahead_check(add_lab_fields(panel, []), gone):
             print("PAID_AHEAD_CHECK " + json.dumps(row))
+        d = panel[panel["as_of"] >= FIRST_DECISION]
+        code = d["cik"].map(sec_industry.load(d["cik"].unique(), codes=True))
+        d = d.assign(year=d["as_of"].dt.year, left=d["cik"].isin(gone), has=d["paid_ahead_rise"].notna(),
+                     sic3=code.str.zfill(4).str[:3])
+        for y, g in d.groupby("year"):  # condition (b) is read here, inside three-digit industry codes
+            print("STATED_GAP " + json.dumps({"year": int(y), "sic3": stated_gap(g, "sic3")}))
         return
     if stem == "paid-ahead-why":  # branch strategy/paid-ahead-why: counts and tag names only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
