@@ -21,6 +21,7 @@ N_GROWTH, N_DIVIDEND, COST = 24, 16, 0.003
 SAFE_ETF_FEE = 0.001
 MIN_FLOAT, CAP = 300e6, 3.0
 WINDOW, OLD_WINDOW = 45, 31  # days from the end of June a cover value may be; 31 up to strategy 38
+REVERSE_SPLIT = 1 / 3  # nobody buys back two thirds of their shares in a year, so a fall this big is a reverse split
 SPLITS = [1.5, 2, 3, 4, 5, 6, 7, 8, 10, 15, 20, 25, 30, 40, 50]
 FEATS = ["rev_growth", "rev_growth_change", "op_margin", "op_margin_change", "op_margin_ex_sbc",
          "fcf_to_net_income", "roic", "net_debt_to_op", "share_growth", "sbc_to_rev", "years_of_history",
@@ -89,6 +90,30 @@ def parse_covers(facts: dict) -> list[dict]:
     return [out[k] for k in sorted(out)]
 
 
+def june_shares(facts: dict, covers: list[dict]) -> list[dict]:
+    """covers with each value divided by the shares that existed when it was measured, not months later.
+
+    A yearly report states June's value beside a share count from the day it was filed, often February. A merger or a
+    reverse split in between then reads as a gain (Devon 2020, Civeo 2019). The quarterly report of that summer states
+    the count within weeks of June. Taken from the report whose count is nearest the value's date, within 75 days, and
+    only if it was public when the yearly report was. Otherwise the yearly report's own count stays."""
+    by: dict[str, dict] = {}
+    dei = facts.get("facts", {}).get("dei", {})
+    for p in dei.get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", []):
+        if str(p.get("form", "")).startswith(("10-K", "10-Q")) and float(p.get("val") or 0) > 0:
+            d = by.setdefault(str(p["accn"]), {"filed": pd.Timestamp(p["filed"]), "at": {}})["at"]
+            d[pd.Timestamp(p["end"])] = d.get(pd.Timestamp(p["end"]), 0.0) + float(p["val"])
+    counts = [(max(r["at"]), r["filed"], r["at"][max(r["at"])]) for r in by.values()]
+    out = []
+    for c in covers:
+        d, filed = pd.Timestamp(c["float_date"]), pd.Timestamp(c["filed_on"])
+        near = sorted((abs(at - d), known, n) for at, known, n in counts
+                      if abs(at - d) <= pd.Timedelta(days=75) and known <= filed)
+        n = near[0][2] if near else c["shares"]
+        out.append({**c, "shares": n, "value_per_share": c["float_usd"] / n, "june": True})
+    return out
+
+
 def nearest(points: pd.DataFrame, d: pd.Timestamp, days: int) -> pd.DataFrame:
     """The cover value closest to d, if one is within so many days. Empty if not.
 
@@ -114,6 +139,8 @@ def per_share_return(a, b) -> float | None:
     if k is None:
         return None
     ratio = b["shares"] / a["shares"]
+    if ratio < REVERSE_SPLIT and b.get("june", False):  # only with the June share count, so old results still repeat
+        return k * b["float_usd"] / a["float_usd"] - 1
     r = max(ratio, 1 / ratio)
     if r > 50 or (r >= 1.4 and any(abs(r / s - 1) < 0.12 for s in SPLITS)):
         return k * b["float_usd"] / a["float_usd"] - 1
@@ -340,11 +367,12 @@ def compare_accounts(conn) -> pd.DataFrame:
 
 
 def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False, fix_units: bool = True,
-         fix_dates: bool = True):
+         fix_dates: bool = True, fix_shares: bool = True):
     """Panel of June cohorts, T-bill yields, companies and decision dates; none after last_decision.
 
     reparse reads each company's accounts from the SEC file with today's parser instead of the database, for the audit
     of a parser change. fix_units=False keeps company sizes as misfiled, as every result up to strategy 30 had them.
+    fix_shares=False divides by the yearly report's own share count, as every result up to strategy 43 did.
     fix_dates=False keeps cover dates as misfiled and the 31-day window, as every result up to strategy 38 had them."""
     import requests
 
@@ -373,7 +401,8 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
                 continue
             facts = json.loads(zf.read(nm))
             try:
-                pts = pd.DataFrame(parse_covers(facts) if fix_dates else sec.parse_float_per_share(facts))
+                covers = parse_covers(facts) if fix_dates else sec.parse_float_per_share(facts)
+                pts = pd.DataFrame(june_shares(facts, covers) if fix_shares else covers)
             except (KeyError, ValueError):
                 continue
             if pts.empty:

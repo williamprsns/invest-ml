@@ -149,3 +149,12 @@ def test_price_list_asks_for_unchecked_holdings_only_and_ignores_how_they_did():
 def test_all_specs_leaves_out_results():
     ns = [s["n"] for s in lab.all_specs()]
     assert ns == sorted(set(ns)) and 9 in ns
+
+
+def test_shares_check_counts_what_moved_and_whether_it_got_nearer():
+    def f(rets):
+        return pd.DataFrame({"cik": range(3), "as_of": lab.FIRST_DECISION, "kind": "float", "ret": rets, "div_ret": 0.0})
+    px = pd.DataFrame({"cik": [0, 1], "year": 2013, "px_ret": [0.1, -0.6]})
+    d = lab.shares_check(f([0.1, 3.0, 3.0]), f([0.1, -0.5, 1.0]), px)
+    assert (d["at_cap_old"], d["at_cap_new"], d["moved_old"]["n"], d["moved_nearer"]) == (2, 0, 1, 1.0)
+    assert d["priced_new"]["off_by_over_25pts"] == 0

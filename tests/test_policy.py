@@ -178,3 +178,23 @@ def test_a_shop_whose_quarter_ends_in_august_keeps_its_outcome():
                                                           for r in two.iloc[1:].itertuples()]])
     assert policy.outcome(early, t, None, None, policy.OLD_WINDOW)[0] == pytest.approx(3.0)  # the first, as it was recorded
     assert policy.outcome(early, t, None, None)[0] == pytest.approx(0.25)
+
+
+def test_june_value_is_divided_by_junes_shares_when_a_report_says_them():
+    def count(accn, form, at, filed, n):
+        return {"accn": accn, "form": form, "end": at, "filed": filed, "val": n}
+    facts = {"facts": {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [
+        count("q1", "10-Q", "2020-07-22", "2020-08-05", 380.0), count("k", "10-K", "2021-02-03", "2021-02-17", 670.0),
+        count("late", "10-Q/A", "2020-07-01", "2021-05-01", 1.0)]}}}}}  # the amendment came after the yearly report
+    cover = {"cik": 1, "float_date": pd.Timestamp("2020-06-30").date(), "float_usd": 3800.0, "shares": 670.0,
+             "value_per_share": 3800 / 670, "filed_on": pd.Timestamp("2021-02-17").date()}
+    assert policy.june_shares(facts, [cover])[0]["value_per_share"] == pytest.approx(10.0)
+    alone = {**cover, "float_date": pd.Timestamp("2019-06-28").date()}
+    assert policy.june_shares(facts, [alone])[0]["shares"] == 670.0  # no count near that June: the report's own stays
+
+
+def test_a_reverse_split_of_any_size_is_not_a_gain():
+    a = {"float_usd": 300.0, "shares": 168.0, "value_per_share": 300 / 168}
+    b = {"float_usd": 105.0, "shares": 14.0, "value_per_share": 7.5}
+    assert policy.per_share_return(a, {**b, "june": True}) == pytest.approx(-0.65)
+    assert policy.per_share_return(a, b) == pytest.approx(3.2)  # as recorded up to strategy 43

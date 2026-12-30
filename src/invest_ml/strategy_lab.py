@@ -181,6 +181,25 @@ def price_check(panel: pd.DataFrame, px_ret: pd.DataFrame) -> tuple[pd.DataFrame
     return real.drop(columns=["year", "px_ret"]), out
 
 
+def shares_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame) -> dict:
+    """For the audit of the June share count: are outcomes nearer the real June prices we hold? No strategy is looked at."""
+    k = ["cik", "as_of"]
+    m = old[[*k, "kind", "ret", "div_ret"]].merge(new[[*k, "kind", "ret"]], on=k, suffixes=("_old", "_new"))
+    m = m[m["as_of"] >= FIRST_DECISION].assign(year=lambda d: d["as_of"].dt.year)
+    out = {"rows": len(m)}
+    for side in ("old", "new"):
+        out[f"missing_{side}"] = int((m[f"kind_{side}"] == "missing").sum())
+        out[f"at_cap_{side}"] = int((m[f"ret_{side}"] >= policy.CAP).sum())
+    m = m[(m["kind_old"] == "float") & (m["kind_new"] == "float")].merge(px_ret, on=["cik", "year"])
+    a, b = ((m[c] + m["div_ret"] - m["px_ret"]).abs() for c in ("ret_old", "ret_new"))
+    moved = (m["ret_old"] - m["ret_new"]).abs() > 0.05
+    def said(g):
+        return {"n": len(g), "median_gap": round(float(g.median()), 4), "off_by_over_25pts": round(float((g > 0.25).mean()), 4),
+                "off_by_over_100pts": int((g > 1).sum())} if len(g) else {"n": 0}
+    return out | {"priced_old": said(a), "priced_new": said(b), "moved_old": said(a[moved]), "moved_new": said(b[moved]),
+                  "moved_nearer": round(float((b < a)[moved].mean()), 4) if moved.any() else None}
+
+
 def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     spec = check_spec(spec)
     if panel["as_of"].max() > LAST_DECISION:
@@ -298,6 +317,15 @@ def main() -> None:
     conn.read_only = True
     if stem == "accounts-check":  # branch strategy/accounts-check: figures only, no strategy
         print("ACCOUNTS_CHECK " + policy.compare_accounts(conn).round(4).to_json(orient="records"))
+        return
+    if stem == "june-shares":  # branch strategy/june-shares: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        old, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_shares=False)
+        new, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        print("SHARES_CHECK " + json.dumps(shares_check(old, new, price_returns(june_prices(conn)))), flush=True)
+        old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
+        for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
     if stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
         specs = all_specs()
