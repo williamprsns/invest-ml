@@ -8,7 +8,11 @@ No model, label or feature uses it, and nothing filed after the last decision da
 
 from __future__ import annotations
 
+import base64
+import gzip
+import io
 import json
+import re
 import time
 import zipfile
 from collections.abc import Iterable
@@ -76,13 +80,23 @@ def plan(path, wanted: pd.DataFrame) -> list[tuple[int, list[tuple]]]:
     return out
 
 
+def visible_text(page: str) -> str:
+    """The words a reader sees. Since June 2019 the largest companies file reports with a hidden block of data labels at
+    the top (inline XBRL); counting its words would read a new file format as a change in what the company wrote."""
+    return sec.plain_text(re.sub(r"(?is)<ix:header\b.*?</ix:header\s*>", " ", page))
+
+
+def fetch_visible(url: str) -> str:
+    return visible_text(sec.fetch_document(url))
+
+
 def _url(cik: int, r: dict) -> str:
     return f"https://www.sec.gov/Archives/edgar/data/{cik}/{r['accession'].replace('-', '')}/{r['doc']}"
 
 
 def read_company(cik: int, found: list[tuple], fetch=None) -> list[dict]:
     """One row per decision date. A report the SEC no longer serves leaves a blank with its reason, never a guess."""
-    fetch, texts, rows = fetch or sec.fetch_document_text, {}, []
+    fetch, texts, rows = fetch or fetch_visible, {}, []
     for t, (now, old) in found:
         got = {"wording_same": np.nan, "report_words": 0, "note": "ok"}
         for r in (old, now):
@@ -137,3 +151,13 @@ def add_fields(panel: pd.DataFrame, words: pd.DataFrame) -> pd.DataFrame:
         raise AssertionError("look-ahead: a report filed after the decision date")
     return panel.merge(w[["cik", "as_of", "wording_same", "report_words"]], on=["cik", "as_of"], how="left",
                        validate="one_to_one")
+
+
+def packed(words: pd.DataFrame, size: int = 20_000) -> list[str]:
+    """The table as short lines of text, because a run's log is the only thing a later session can read."""
+    raw = base64.b64encode(gzip.compress(words.round({"wording_same": 6}).to_csv(index=False).encode(), mtime=0)).decode()
+    return [raw[i:i + size] for i in range(0, len(raw), size)]
+
+
+def unpacked(parts: Iterable[str]) -> pd.DataFrame:
+    return pd.read_csv(io.BytesIO(gzip.decompress(base64.b64decode("".join(parts)))), parse_dates=["as_of", "filed_on"])

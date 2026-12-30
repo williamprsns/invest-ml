@@ -74,3 +74,18 @@ def test_wording_check_counts_and_never_reads_a_return():
     a, b = lab.wording_check(pd.DataFrame(rows), {1, 25})  # no ret column at all
     assert a["with_figure"] == 40 and a["kept"] is None and b["with_figure"] == 39 and b["kept"] == 0.975
     assert a["like"]["roic"] == -1 and a["top30_lowest"] == 0.71
+
+
+def test_the_hidden_data_block_of_newer_reports_is_not_read_as_wording():
+    old = "<html><body><p>We make boats.</p></body></html>"
+    new = ('<html><body><div style="display:none"><ix:header><ix:hidden>us-gaap:CommonStockMember</ix:hidden></ix:header></div>'
+           '<p>We make <ix:nonNumeric name="x">boats</ix:nonNumeric>.</p></body></html>')
+    assert "member" in sec.plain_text(new).lower()  # the fault
+    assert rw.visible_text(new).split() == ["We", "make", "boats", "."] and rw.visible_text(old) == sec.plain_text(old)
+
+
+def test_figures_survive_the_trip_through_a_log():
+    d = pd.DataFrame([{"cik": c, "as_of": T, "accession": "a", "accession_before": "b", "filed_on": T, "wording_same": 0.5,
+                       "report_words": c, "note": "ok"} for c in range(500)])
+    parts = rw.packed(d, 100)
+    assert len(parts) > 1 and rw.unpacked(parts).equals(d)

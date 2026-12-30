@@ -615,20 +615,20 @@ def main() -> None:
         for row in tax_paid_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
             print("TAX_PAID_CHECK " + json.dumps(row))
         return
-    if stem == "report-wording-check":  # branch strategy/report-wording-check: counts only, no strategy is tested
+    if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
         # Results are dropped here, before anything is read, so this check cannot look at one.
-        want = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0)].drop(columns=["ret", "div_ret", "kind"])
+        first = pd.Timestamp(int(stem.rsplit("-", 1)[1]), 6, 30) if stem[-1].isdigit() else FIRST_DECISION
+        want = panel[(panel["as_of"] >= first) & (panel["fcf"] > 0)].drop(columns=["ret", "div_ret", "kind"])
         with sec_industry.bulk() as path:
             code = want["cik"].map(sec_industry.read_bulk(path, want["cik"].unique(), codes=True))
             todo = report_wording.plan(path, want[["cik", "as_of"]])
         conn.close()
-        pathlib.Path("out").mkdir(exist_ok=True)
         docs = {r["accession"] for _, found in todo for _, p in found for r in p}
         print("WORDING_PLAN " + json.dumps({"rows": len(want), "companies": int(want["cik"].nunique()), "found": len(todo),
                                             "documents": len(docs)}), flush=True)
-        words = report_wording.read_all(todo, "out/report_wording.csv", minutes=60)
+        words = report_wording.read_all(todo, "report_wording.csv", minutes=60)
         print("WORDING_NOTES " + json.dumps(words["note"].value_counts().to_dict()))
         # A company still unread when time ran out is not a blank: leave it out of the count. One never found is.
         unread = {c for c, _ in todo} - set(words["cik"])
@@ -636,6 +636,8 @@ def main() -> None:
                                                           industry=code.map(sec_industry.group).to_numpy())
         for row in wording_check(d[~d["cik"].isin(unread)], gone):
             print("WORDING_CHECK " + json.dumps(row))
+        for i, part in enumerate(report_wording.packed(words)):  # the figures themselves, to save as WORDING_FILE
+            print(f"WORDING_DATA {i} {part}")
         return
     if stem == "paid-ahead-why":  # branch strategy/paid-ahead-why: counts and tag names only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
