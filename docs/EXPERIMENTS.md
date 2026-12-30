@@ -333,3 +333,18 @@ The rest are in the table on `feat/2026-12-29-lab-research`. 31 is still the onl
 Is 31 a new best? No. On the lab's numbers it is ahead of 29 by 0.1 of a point (25.0% against 24.9%), so its big gains were checked against real June prices (Bigdata.com, public prices, none after June 2021). Three are wrong. Civeo 2019 fell 64% and is recorded at +300%; Devon 2020 rose 157% and PEDEVCO 2020 rose 96%, both recorded at +300%. Put right, 31 makes 22.6% and 29 makes 24.2% (it held PEDEVCO too). Caesars 2017 and Summit Midstream 2020 had no price to check; at the average as well, 31 makes 20.8%. By the audit's rule on impossible outcomes, 31 fails as a new best because the fixed figure changes the answer. 29 stays the best so far and no email goes. 31 still beats the S&P 500 (15.2%) in 6 of 8 years with its worst year at -7.4% after the three corrections; the luck test was not run again on them.
 
 This points at the next data fault worth fixing: a share count changed by a reverse split or a merger reads as a gain, and the lab caps it at +300%. Any yearly gain at exactly the cap should be treated as an error until a price confirms it.
+
+Notes, 30 Dec 2026, daytime session from 12:32. No new strategy tested: the ideas main can test are still tweaks of earlier ones. One risk-model experiment tested. William had answered two questions, and both were acted on.
+
+1. "Fix the data gap first": the fix for missing outcomes is live, as set out above.
+2. "Ok" to testing a fix for takeovers counted as bankruptcies: tested on `exp/2026-12-30-takeover-reasons` (run 68, accepted, development gain +0.081; audit Warn). 55 recorded failures become takeovers, Google and Exxon Mobil among them. One is wrong: Majestic Capital really went bankrupt. No test uses it, but the rule is not ready to go live. Its labels differ from earlier runs, so it is not a new best. Details and the one next step are in this file on that branch. A docs push to the branch trained it a second time (run 69): same code and data, a repeat and not a new idea, though the locked holdout was scored once more.
+
+Built, not merged, waiting for William, all on one branch, `feat/2026-12-30-lab-combined` (details are in this file there):
+
+1. June's value divided by June's share count, which cures many of the false gains found today. Sound on the three conditions set before its audit (run 52754139748): the median gap to 2,778 real prices falls from 2.8 to 1.5 points, and 78.5% of the outcomes it moves end nearer the real price. On it 29 makes 24.1% and 31 makes 23.0%, so 29 is still the best and 31 still the only pass.
+2. Money customers pay in advance. It met all five conditions on its last check (run 52754208662), so it is fit to use.
+3. The figures on filing speed and research spending he was asked about on 29 Dec.
+
+`feat/2026-12-29-lab-research`, `feat/2026-12-29-lab-paid-ahead` and `feat/2026-12-30-lab-june-shares` are then not needed.
+
+Investing tries: 43. Best so far by the email rule is still strategy 29 (24.9% on the live data, audit Warn); the only full pass is 31 (25.0% on the live data, but 22.6% with three false gains put right). No new best, no email.
