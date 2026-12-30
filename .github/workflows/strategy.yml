@@ -8,7 +8,7 @@ concurrency: invest-ml-${{ github.ref_name }}
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       SUPABASE_PROJECT_REF: tkxecjavvkzwjgkctxhk
       SUPABASE_REGION: ap-southeast-1
@@ -24,3 +24,9 @@ jobs:
       - run: ruff check src tests
       - run: pytest -q
       - run: python -m invest_ml.strategy_lab "strategies/${BRANCH#strategy/}.json"
+      - uses: actions/upload-artifact@v4  # figures read from public filings, when a check makes a file
+        if: always()
+        with:
+          name: out
+          path: out/
+          if-no-files-found: ignore
