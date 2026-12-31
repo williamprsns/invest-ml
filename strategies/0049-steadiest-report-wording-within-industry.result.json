@@ -1,0 +1,337 @@
+{
+  "n": 49,
+  "name": "Reports that changed their wording least",
+  "verdict": "fail",
+  "rate": 15.9,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 15.9,
+  "worst": -6.7,
+  "best": 70.7,
+  "years_ahead": 4,
+  "beat_random": 0.9326,
+  "luck_bar": 0.999,
+  "tries": 49,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.2894593643740579,
+      "companies": 0.2894593643740579,
+      "spy": 0.244,
+      "average_company": 0.2312491221190957,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.042289335179074926,
+      "companies": 0.042289335179074926,
+      "spy": 0.072,
+      "average_company": 0.0383966578097034,
+      "names": 30,
+      "traded": 1.6988545092752123,
+      "universe": 1645,
+      "trained_on": 2907,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.06741194300655413,
+      "companies": -0.06741194300655413,
+      "spy": 0.04,
+      "average_company": -0.0523446308125338,
+      "names": 30,
+      "traded": 1.6361560904267807,
+      "universe": 1808,
+      "trained_on": 4493,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.2699430898393546,
+      "companies": 0.2699430898393546,
+      "spy": 0.178,
+      "average_company": 0.20099337615224463,
+      "names": 30,
+      "traded": 1.634419699793217,
+      "universe": 1820,
+      "trained_on": 6164,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.14615822865816586,
+      "companies": 0.14615822865816586,
+      "spy": 0.143,
+      "average_company": 0.15806346611829322,
+      "names": 30,
+      "traded": 1.624222942568076,
+      "universe": 1720,
+      "trained_on": 7987,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.004797687244611991,
+      "companies": 0.004797687244611991,
+      "spy": 0.101,
+      "average_company": -0.0035228702845009857,
+      "names": 30,
+      "traded": 1.8223446285351408,
+      "universe": 1818,
+      "trained_on": 9773,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.03743171074517916,
+      "companies": 0.03743171074517916,
+      "spy": 0.073,
+      "average_company": -0.06651264903174167,
+      "names": 30,
+      "traded": 1.9333333333333333,
+      "universe": 1841,
+      "trained_on": 11524,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.7069646956205285,
+      "companies": 0.7069646956205285,
+      "spy": 0.409,
+      "average_company": 0.5998562101156405,
+      "names": 30,
+      "traded": 1.878423163620386,
+      "universe": 1787,
+      "trained_on": 13319,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 7.9,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 860730,
+        "w": 0.0333,
+        "full": 0.9425,
+        "kind": "float",
+        "name": "HCA Healthcare, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 97517,
+        "w": 0.0333,
+        "full": 0.9067,
+        "kind": "float",
+        "name": "TEXAS PACIFIC LAND TRUST"
+      },
+      {
+        "year": 2013,
+        "cik": 879585,
+        "w": 0.0333,
+        "full": 0.8388,
+        "kind": "float",
+        "name": "ATN International, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 860730,
+        "w": 0.0333,
+        "full": 0.6802,
+        "kind": "float",
+        "name": "HCA Healthcare, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1047340,
+        "w": 0.0333,
+        "full": 0.3177,
+        "kind": "float",
+        "name": "DEL MONTE CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1179755,
+        "w": 0.0333,
+        "full": 0.284,
+        "kind": "float",
+        "name": "ENDURANCE SPECIALTY HOLDINGS LTD"
+      },
+      {
+        "year": 2015,
+        "cik": 1418135,
+        "w": 0.0333,
+        "full": 0.6435,
+        "kind": "float",
+        "name": "Keurig Dr Pepper Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1425292,
+        "w": 0.0333,
+        "full": 0.4143,
+        "kind": "float",
+        "name": "CVR PARTNERS, LP"
+      },
+      {
+        "year": 2015,
+        "cik": 101984,
+        "w": 0.0333,
+        "full": 0.2062,
+        "kind": "float",
+        "name": "UNIVERSAL ELECTRONICS INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1434588,
+        "w": 0.0333,
+        "full": 1.0138,
+        "kind": "float",
+        "name": "Grand Canyon Education, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 97517,
+        "w": 0.0333,
+        "full": 0.7878,
+        "kind": "float",
+        "name": "TEXAS PACIFIC LAND TRUST"
+      },
+      {
+        "year": 2016,
+        "cik": 871763,
+        "w": 0.0333,
+        "full": 0.7293,
+        "kind": "float",
+        "name": "ManpowerGroup Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 752714,
+        "w": 0.0333,
+        "full": 0.8676,
+        "kind": "float",
+        "name": "MCGRATH RENTCORP"
+      },
+      {
+        "year": 2017,
+        "cik": 12927,
+        "w": 0.0333,
+        "full": 0.7366,
+        "kind": "float",
+        "name": "BOEING CO"
+      },
+      {
+        "year": 2017,
+        "cik": 19584,
+        "w": 0.0333,
+        "full": 0.5857,
+        "kind": "float",
+        "name": "CHEMED CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1125376,
+        "w": 0.0333,
+        "full": 0.576,
+        "kind": "float",
+        "name": "ENSIGN GROUP, INC"
+      },
+      {
+        "year": 2018,
+        "cik": 1160958,
+        "w": 0.0333,
+        "full": 0.5173,
+        "kind": "float",
+        "name": "INPHI Corp"
+      },
+      {
+        "year": 2018,
+        "cik": 1353283,
+        "w": 0.0333,
+        "full": 0.4241,
+        "kind": "float",
+        "name": "SPLUNK INC"
+      },
+      {
+        "year": 2019,
+        "cik": 353569,
+        "w": 0.0333,
+        "full": 2.7306,
+        "kind": "float",
+        "name": "QUIDEL CORP /DE/"
+      },
+      {
+        "year": 2019,
+        "cik": 1160958,
+        "w": 0.0333,
+        "full": 1.4249,
+        "kind": "float",
+        "name": "INPHI Corp"
+      },
+      {
+        "year": 2019,
+        "cik": 833640,
+        "w": 0.0333,
+        "full": 0.5138,
+        "kind": "float",
+        "name": "POWER INTEGRATIONS INC"
+      },
+      {
+        "year": 2020,
+        "cik": 1576427,
+        "w": 0.0333,
+        "full": 2.5443,
+        "kind": "float",
+        "name": "Criteo S.A."
+      },
+      {
+        "year": 2020,
+        "cik": 1549346,
+        "w": 0.0333,
+        "full": 2.3168,
+        "kind": "float",
+        "name": "Shutterstock, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 916540,
+        "w": 0.0333,
+        "full": 1.8776,
+        "kind": "float",
+        "name": "DARLING INGREDIENTS INC."
+      }
+    ]
+  },
+  "run": 52992642346,
+  "lesson_title": "What a company writes says a little, not enough",
+  "audit": "Warn, 31 Dec 2026; the fail is certain. Look-ahead: rule pushed before the run (47061ae); every report compared was filed by the decision date (last one 14 April 2020), no model, locked years not loaded; CHECK strategy 3 reads 12.4%. Missing outcomes: 6 of 240 (2.5%). Impossible outcomes: nine gains above +100%. Five were checked against real June closes: Criteo 2020 +254% recorded, +297% real; Darling 2020 +188%, +174%; Xenia 2020 +104%, +104%; Shutterstock 2020 +232%, +184%; Pioneer Natural Resources 2020 +149%, +68%, a filing error. Quidel and Inphi 2019 had no price at the source, and Grand Canyon 2016 is held by the lab at a real price for its two years (+85%). One error goes the other way: Travel + Leisure 2017 (then Wyndham) reads -53% because it handed its hotels business to shareholders; its real return was about +1%. With those six put right it makes 15.8% a year, still 4 of 8 years ahead. The ninth, the iShares S&P GSCI trust in 2020, is a commodity fund, not a company, and its +105% is unchecked: the lab lets a few funds in. Luck: beat random 93.3% against 99.90%; without each year's three best it makes 7.9%; without 2020 it makes 9.6% against 12.0% for the S&P 500. Industry: -0.1 points a year from industries, 4.6 from picking, positive in 7 of 8 years (lead over the average company t = 2.3, p = 0.06, before counting 49 tries). With the lab's own held prices for 2013 to 2016: 15.3%, 3 of 8 years ahead.",
+  "lesson": "Companies with spare cash whose yearly report was worded most like the year before, compared with their own industry, made 15.9% a year against 15.2% for the S&P 500 and 12.2% for the average company, ahead of the S&P 500 in 4 of 8 years. The lead over the S&P 500 all came from the year to June 2021. But unlike 47 and 48 none of the lead over the average company was the industries held: its picks did better than their own industry in 7 of 8 years, though by an amount luck could explain. It fits what Cohen, Malloy and Nguyen found, weakly, and mostly on the side a list to hold can use least, because their effect was the companies that change most doing badly. Steady wording did no better than steady accounts (9, 17.2%). 49 tries."
+}
