@@ -204,6 +204,39 @@ def shares_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame) -> 
                   "moved_nearer": round(float((b < a)[moved].mean()), 4) if moved.any() else None}
 
 
+def second_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, names: dict) -> dict:
+    """For the audit of the second price: does it move outcomes nearer the real June prices we hold, up and down alike?
+    No strategy is looked at. coverage is how many outcomes have a second price at all, by year."""
+    d = old[["cik", "as_of", "kind", "ret", "div_ret", "second_ret"]].assign(new=new["ret"].to_numpy(), year=old["as_of"].dt.year)
+    d = d[(d["as_of"] >= FIRST_DECISION) & (d["kind"] == "float")]
+    d["moved"] = (d["ret"] - d["new"]).abs() > 0.05
+    big = d[d["ret"] > 1]
+    m = d.merge(px_ret, on=["cik", "year"])
+    m["a"], m["b"] = (m["ret"] + m["div_ret"] - m["px_ret"]).abs(), (m["new"] + m["div_ret"] - m["px_ret"]).abs()
+    m["nearer"] = m["b"] < m["a"]
+
+    def said(g, k):
+        return {"n": len(g), "median_gap": round(float(g[k].median()), 4),
+                "off_by_over_25pts": round(float((g[k] > 0.25).mean()), 4),
+                "off_by_over_100pts": int((g[k] > 1).sum())} if len(g) else {"n": 0}
+
+    def share(g):
+        return {"n": len(g), "nearer": round(float(g["nearer"].mean()), 4) if len(g) else None}
+    mv, rose = m[m["moved"]], m[m["ret"] > 1]
+    high = {k: int((rose[c] + rose["div_ret"] - rose["px_ret"] > 0.5).sum()) for k, c in (("old", "ret"), ("new", "new"))}
+    return {"years": [{"year": int(y), "outcomes": len(g), "with_second": int(g["second_ret"].notna().sum()),
+                       "moved": int(g["moved"].sum()), "priced": int((m["year"] == y).sum()),
+                       "moved_priced": int((mv["year"] == y).sum())} for y, g in d.groupby("year")],
+            "above_100pct": {"n": len(big), "with_second": int(big["second_ret"].notna().sum()),
+                             "moved": int(big["moved"].sum())},
+            "priced_old": said(m, "a"), "priced_new": said(m, "b"), "moved": share(mv),
+            "moved_down": share(mv[mv["new"] < mv["ret"]]), "moved_up": share(mv[mv["new"] > mv["ret"]]),
+            "priced_above_100pct": {"n": len(rose), "over_50pts_too_high_old": high["old"],
+                                    "over_50pts_too_high_new": high["new"]},
+            "moved_rows": [[r.year, int(r.cik), str(names.get(r.cik, "")), round(r.ret, 3), round(r.new, 3), round(r.px_ret, 3)]
+                           for r in mv.sort_values(["year", "cik"]).itertuples()]}
+
+
 def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     spec = check_spec(spec)
     if panel["as_of"].max() > LAST_DECISION:
@@ -511,6 +544,16 @@ def main() -> None:
         old, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_shares=False)
         new, _, _, _, _ = policy.load(conn, LAST_DECISION)
         print("SHARES_CHECK " + json.dumps(shares_check(old, new, price_returns(june_prices(conn)))), flush=True)
+        old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
+        for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
+    if stem == "second-price":  # branch strategy/second-price: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        old, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        new = policy.believe_second_price(old)
+        found = second_check(old, new, price_returns(june_prices(conn)), comp["name"].to_dict())
+        print("SECOND_CHECK " + json.dumps(found), flush=True)
         old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
         for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)

@@ -355,3 +355,41 @@ def test_a_reverse_split_of_any_size_is_not_a_gain():
     b = {"float_usd": 105.0, "shares": 14.0, "value_per_share": 7.5}
     assert policy.per_share_return(a, {**b, "june": True}) == pytest.approx(-0.65)
     assert policy.per_share_return(a, b) == pytest.approx(3.2)  # as recorded up to strategy 43
+
+
+RSU, OPTION = policy.SECOND_PRICE_TAGS[:2]
+
+
+def _granted(rows):
+    """rows: tag, year, price, filed, accession."""
+    g: dict = {}
+    for tag, y, val, filed, accn in rows:
+        g.setdefault(tag, {"units": {"USD/shares": []}})["units"]["USD/shares"].append(
+            {"start": f"{y}-01-01", "end": f"{y}-12-31", "val": val, "filed": filed, "accn": accn, "form": "10-K"})
+    return {"cik": 1, "facts": {"us-gaap": g}}
+
+
+def test_second_price_compares_two_years_of_one_tag_in_one_report():
+    facts = _granted([(RSU, 2014, 40.0, "2015-02-20", "a"), (RSU, 2015, 22.0, "2016-02-20", "b"),
+                      (RSU, 2014, 20.0, "2016-02-20", "b"), (OPTION, 2014, 5.0, "2016-02-20", "b"),
+                      (OPTION, 2015, 9.0, "2016-02-20", "b"), (RSU, 2015, 50.0, "2017-02-20", "c"),
+                      (RSU, 2014, 10.0, "2017-02-20", "c")])
+    d = policy.parse_second_price(facts)
+    assert [(r["period_end"].year, round(r["second_ret"], 4)) for r in d] == [(2015, 0.1)]  # a split between reports is no fall
+
+
+def test_second_price_is_never_known_later_than_the_outcome_and_never_a_feature():
+    t = pd.Timestamp("2014-06-30")
+    s = pd.DataFrame({"period_end": pd.to_datetime(["2014-12-31", "2015-12-31", "2016-12-31"]), "second_ret": [0.5, 0.1, 0.9],
+                      "filed_on": pd.to_datetime(["2015-02-20", "2016-02-20", "2017-02-20"])})
+    assert policy.second_return(s, t, pd.Timestamp("2016-02-20"), "float") == 0.1
+    assert np.isnan(policy.second_return(s, t, pd.Timestamp("2016-02-19"), "float"))
+    assert np.isnan(policy.second_return(s, t, pd.Timestamp("2016-02-20"), "distress"))
+    from invest_ml import strategy_lab
+    assert "second_ret" not in {*policy.FEATS, *strategy_lab.FIELDS}
+
+
+def test_second_price_replaces_only_outcomes_twice_or_half_as_high():
+    p = pd.DataFrame({"kind": ["float"] * 5 + ["distress"], "ret": [1.65, 1.0, -0.6, 3.0, 2.0, -1.0],
+                      "second_ret": [0.2, 0.5, 0.1, 9.0, np.nan, 0.5]})
+    assert policy.believe_second_price(p)["ret"].tolist() == [0.2, 1.0, 0.1, 3.0, 2.0, -1.0]

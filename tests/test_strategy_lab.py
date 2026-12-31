@@ -233,3 +233,12 @@ def test_shares_check_counts_what_moved_and_whether_it_got_nearer():
     d = lab.shares_check(f([0.1, 3.0, 3.0]), f([0.1, -0.5, 1.0]), px)
     assert (d["at_cap_old"], d["at_cap_new"], d["moved_old"]["n"], d["moved_nearer"]) == (2, 0, 1, 1.0)
     assert d["priced_new"]["off_by_over_25pts"] == 0
+
+
+def test_second_check_measures_both_directions_against_real_prices():
+    old = pd.DataFrame({"cik": range(4), "as_of": lab.FIRST_DECISION, "kind": "float", "ret": [1.5, -0.6, 2.0, 0.1],
+                        "div_ret": 0.0, "second_ret": [0.2, 0.1, 0.0, np.nan]})
+    px = pd.DataFrame({"cik": [0, 1, 2, 3], "year": 2013, "px_ret": [0.3, 0.0, 2.1, 0.1]})
+    d = lab.second_check(old, policy.believe_second_price(old), px, {})
+    assert (d["moved_down"], d["moved_up"]) == ({"n": 2, "nearer": 0.5}, {"n": 1, "nearer": 1.0})
+    assert d["priced_above_100pct"] == {"n": 2, "over_50pts_too_high_old": 1, "over_50pts_too_high_new": 0}

@@ -367,6 +367,60 @@ def tax_paid_field(tax: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp) -
     return {"tax_paid_to_profit": np.nan if d.empty else float(d.iloc[0]["tax_paid"]) / float(d.iloc[0]["pretax"])}
 
 
+SECOND_PRICE_TAGS = (
+    "ShareBasedCompensationArrangementByShareBasedPaymentAwardEquityInstrumentsOtherThanOptionsGrantsInPeriodWeightedAverageGrantDateFairValue",
+    "ShareBasedCompensationArrangementsByShareBasedPaymentAwardOptionsGrantsInPeriodWeightedAverageExercisePrice",
+    "TreasuryStockAcquiredAverageCostPerShare")
+SECOND_PRICE_LIMIT = 2.0  # how many times apart the two sources may be before the cover value is not believed
+
+
+def parse_second_price(facts: dict) -> list[dict]:
+    """How a company's average share price changed over a year by its own report: the price at which it gave staff
+    shares, or options, or bought its shares back. For checking lab outcomes only, never a feature or a label.
+
+    The public value on a cover leaves out what insiders and big owners hold, so when one sells, it jumps with no change
+    in price. These prices don't. Both years come from one report under one tag, so a share split is in both or neither.
+    The first report that gives both years wins; within it, the tags in order."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    reports: dict = {}
+    for tag in SECOND_PRICE_TAGS:
+        for p in gaap.get(tag, {}).get("units", {}).get("USD/shares", []):
+            if (str(p.get("form", "")).startswith("10-K") and "start" in p and float(p["val"]) > 0
+                    and 340 <= (pd.Timestamp(p["end"]) - pd.Timestamp(p["start"])).days <= 380):
+                by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
+                by[pd.Timestamp(p["end"])] = float(p["val"])
+    best: dict = {}
+    for (filed, _), tags in sorted(reports.items()):
+        for tag in (t for t in SECOND_PRICE_TAGS if t in tags):
+            for end, val in tags[tag].items():
+                was = [v for e, v in tags[tag].items() if 350 <= (end - e).days <= 380]
+                if was and end not in best:
+                    best[end] = {"period_end": end, "filed_on": filed, "second_ret": val / was[0] - 1}
+    return [best[k] for k in sorted(best)]
+
+
+def second_return(second: pd.DataFrame | None, t: pd.Timestamp, known_on, kind: str) -> float:
+    """The change in that average price over the year from decision date t, or NaN.
+
+    From the report on the year that ends 5 to 8 months after the outcome's June, and only if it was public when the
+    outcome was, so an outcome never becomes known later than before. Only for outcomes read from covers."""
+    if second is None or second.empty or kind != "float":
+        return float("nan")
+    end = t + pd.DateOffset(months=12)
+    d = second[(second["period_end"] > end + pd.DateOffset(months=5)) & (second["period_end"] <= end + pd.DateOffset(months=8))
+               & (second["filed_on"] <= known_on)]
+    return float("nan") if d.empty else float(d.iloc[-1]["second_ret"])
+
+
+def believe_second_price(panel: pd.DataFrame) -> pd.DataFrame:
+    """Outcomes whose cover value is over twice, or under half, what the second price says take the second price's change.
+
+    The same limit both ways, so it is no kinder to losses than to gains. All other outcomes stay as they are."""
+    apart = (1 + panel["ret"]) / (1 + panel["second_ret"])
+    off = (panel["kind"] == "float") & ((apart > SECOND_PRICE_LIMIT) | (apart < 1 / SECOND_PRICE_LIMIT))
+    return panel.assign(ret=panel["ret"].where(~off, panel["second_ret"].clip(upper=CAP)))
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -381,7 +435,8 @@ def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tu
 
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
                 days: int = WINDOW, research: pd.DataFrame | None = None,
-                advance: pd.DataFrame | None = None, tax: pd.DataFrame | None = None) -> list[dict]:
+                advance: pd.DataFrame | None = None, tax: pd.DataFrame | None = None,
+                second: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -407,6 +462,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                      **filing_speed(public, t), **research_fields(research, r, t, fl),
                      **paid_ahead_fields(advance, r, t), **tax_paid_field(tax, r, t),
                      "why_missing": why_missing(points, t, days) if kind == "missing" else None,
+                     "second_ret": second_return(second, t, known_on, kind),
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
     return rows
@@ -582,11 +638,12 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             tax = pd.DataFrame(parse_tax_paid(facts), columns=["period_end", "filed_on", "tax_paid", "pretax"])
             for c in ("period_end", "filed_on"):
                 tax[c] = pd.to_datetime(tax[c])
+            second = pd.DataFrame(parse_second_price(facts), columns=["period_end", "filed_on", "second_ret"])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
             window = WINDOW if fix_dates else OLD_WINDOW
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax)
+            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax, second)
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")
