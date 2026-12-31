@@ -285,5 +285,6 @@
     "beat_random": 1.0,
     "verdict": "fail",
     "run": 52751670776
-  }
+  },
+  "audit_31_dec": "Warn, as before; still the best so far. Real June prices (Bigdata.com) were found for 39 of the 47 outcomes checked, those of +80% or more, or -45% or worse. With them put in it makes 22.4% a year (22.0% with the lab's +300% cap on Magnite), ahead of the S&P 500 in 6 of 8 years, worst year -14.0%, against 24.1% recorded. With the 8 not found at the average company's return, 20.3%. Wrong ones: Seagen 2013 +112% recorded, +22% real; ServiceNow 2013 +101%, +53%; Gigamon 2014 +121%, +72%; Pacira 2019 +84%, +21%; PEDEVCO 2020 +300%, +96%; Magnite 2020 is too low, +300% against +407%. It still fails the worst-year test. Outcomes between the two limits were not checked."
 }

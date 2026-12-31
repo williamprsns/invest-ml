@@ -480,5 +480,6 @@
     "beat_random": 1.0,
     "verdict": "pass",
     "run": 52751670776
-  }
+  },
+  "audit_31_dec": "Fail as a pass. The lab's recorded figures still meet the bar, but real June prices do not. They were found for 34 of the 50 outcomes checked, those of +80% or more, or -45% or worse; with them put in it makes 20.1% a year against 23.0% recorded, worst year -7.1%, and is ahead of the S&P 500 in 4 of 8 years where the bar needs 5: 2018 falls from 15.0% to 8.7% against 10.1% (Crexendo +123% recorded, +27% real; Freshpet +117%, +66%), and 2014 is 6.4% against 7.2%. With the 16 not found at the average company's return it makes 18.7%, or 15.9% if only the unfound gains are. The luck test was not run again. So no strategy of 49 is now a confirmed pass."
 }
