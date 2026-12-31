@@ -1,0 +1,337 @@
+{
+  "n": 44,
+  "name": "Good companies filing earlier than usual",
+  "verdict": "fail",
+  "rate": 19.1,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 19.1,
+  "worst": -13.8,
+  "best": 96.6,
+  "years_ahead": 4,
+  "beat_random": 0.995,
+  "luck_bar": 0.9989,
+  "tries": 44,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.21998843344944427,
+      "companies": 0.21998843344944427,
+      "spy": 0.244,
+      "average_company": 0.2312491221190957,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.14294077702399247,
+      "companies": 0.14294077702399247,
+      "spy": 0.072,
+      "average_company": 0.0383966578097034,
+      "names": 30,
+      "traded": 1.952713761130248,
+      "universe": 1645,
+      "trained_on": 2907,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": 0.02841236100535382,
+      "companies": 0.02841236100535382,
+      "spy": 0.04,
+      "average_company": -0.0523446308125338,
+      "names": 30,
+      "traded": 1.7912907950896428,
+      "universe": 1808,
+      "trained_on": 4493,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.3781192068284547,
+      "companies": 0.3781192068284547,
+      "spy": 0.178,
+      "average_company": 0.20099337615224463,
+      "names": 30,
+      "traded": 1.8007315551307537,
+      "universe": 1820,
+      "trained_on": 6164,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.26451354503575886,
+      "companies": 0.26451354503575886,
+      "spy": 0.143,
+      "average_company": 0.15806346611829322,
+      "names": 30,
+      "traded": 1.8666666666666667,
+      "universe": 1720,
+      "trained_on": 7987,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": -0.13814508107735954,
+      "companies": -0.13814508107735954,
+      "spy": 0.101,
+      "average_company": -0.0035228702845009857,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1818,
+      "trained_on": 9773,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.04158309109175439,
+      "companies": -0.04158309109175439,
+      "spy": 0.073,
+      "average_company": -0.06651264903174167,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1841,
+      "trained_on": 11524,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.9659910480287587,
+      "companies": 0.9659910480287587,
+      "spy": 0.409,
+      "average_company": 0.5998562101156405,
+      "names": 30,
+      "traded": 1.8666666666666667,
+      "universe": 1787,
+      "trained_on": 13319,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 6.8,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1352010,
+        "w": 0.0333,
+        "full": 1.3582,
+        "kind": "float",
+        "name": "EPAM Systems, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 3116,
+        "w": 0.0333,
+        "full": 1.1162,
+        "kind": "float",
+        "name": "AKORN INC"
+      },
+      {
+        "year": 2013,
+        "cik": 1401257,
+        "w": 0.0333,
+        "full": 0.8178,
+        "kind": "float",
+        "name": "FORUM ENERGY TECHNOLOGIES, INC."
+      },
+      {
+        "year": 2014,
+        "cik": 886163,
+        "w": 0.0333,
+        "full": 0.9886,
+        "kind": "float",
+        "name": "LIGAND PHARMACEUTICALS INC"
+      },
+      {
+        "year": 2014,
+        "cik": 821002,
+        "w": 0.0333,
+        "full": 0.9248,
+        "kind": "float",
+        "name": "G III APPAREL GROUP LTD /DE/"
+      },
+      {
+        "year": 2014,
+        "cik": 1478242,
+        "w": 0.0333,
+        "full": 0.8479,
+        "kind": "float",
+        "name": "IQVIA HOLDINGS INC."
+      },
+      {
+        "year": 2015,
+        "cik": 1597033,
+        "w": 0.0333,
+        "full": 1.0862,
+        "kind": "float",
+        "name": "Sabre Corp"
+      },
+      {
+        "year": 2015,
+        "cik": 1575965,
+        "w": 0.0333,
+        "full": 0.8109,
+        "kind": "float",
+        "name": "Gaming & Leisure Properties, Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1411574,
+        "w": 0.0333,
+        "full": 0.472,
+        "kind": "float",
+        "name": "Surgical Care Affiliates, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1494319,
+        "w": 0.0333,
+        "full": 2.9475,
+        "kind": "float",
+        "name": "Univar Solutions Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1637913,
+        "w": 0.0333,
+        "full": 2.1084,
+        "kind": "float",
+        "name": "Milacron Holdings Corp."
+      },
+      {
+        "year": 2016,
+        "cik": 1596532,
+        "w": 0.0333,
+        "full": 1.4868,
+        "kind": "float",
+        "name": "Arista Networks, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 858339,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "CAESARS HOLDINGS, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 1043337,
+        "w": 0.0333,
+        "full": 1.2761,
+        "kind": "float",
+        "name": "STONERIDGE INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1585689,
+        "w": 0.0333,
+        "full": 1.0103,
+        "kind": "float",
+        "name": "Hilton Worldwide Holdings Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 701288,
+        "w": 0.0333,
+        "full": 0.4382,
+        "kind": "float",
+        "name": "ATRION CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1459200,
+        "w": 0.0333,
+        "full": 0.2863,
+        "kind": "float",
+        "name": "Alarm.com Holdings, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1691303,
+        "w": 0.0333,
+        "full": 0.1889,
+        "kind": "float",
+        "name": "WARRIOR MET COAL, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 353569,
+        "w": 0.0333,
+        "full": 2.7306,
+        "kind": "float",
+        "name": "QUIDEL CORP /DE/"
+      },
+      {
+        "year": 2019,
+        "cik": 1463101,
+        "w": 0.0333,
+        "full": 1.42,
+        "kind": "float",
+        "name": "Enphase Energy, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1050377,
+        "w": 0.0333,
+        "full": 0.337,
+        "kind": "float",
+        "name": "PC CONNECTION INC"
+      },
+      {
+        "year": 2020,
+        "cik": 1747079,
+        "w": 0.0333,
+        "full": 3.0039,
+        "kind": "float",
+        "name": "Bally's Corp"
+      },
+      {
+        "year": 2020,
+        "cik": 1318568,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Everi Holdings Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1463101,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Enphase Energy, Inc."
+      }
+    ]
+  },
+  "run": 52886079242,
+  "lesson_title": "Filing earlier than usual helped in some years, not steadily",
+  "audit": "Warn, 31 Dec 2026. Look-ahead: the filing date is public on the day; the lab's look-ahead check passed and the date can't be restated. Missing outcomes: 16 of 240 holdings (6.7%) have none and count as -30%, above the 5% mark, so a data Warn. Impossible outcomes: Caesars 2017 (+300%, a known filing error), Bally's 2020 (+300%), Everi 2020 and Enphase 2020 (+300%, the cap), Univar 2016 (+295%) and Milacron 2016 (+211%) look too high for their real prices; putting them right can only lower the result, so the fail stands and it can't be a new best. Luck: 2020 alone made +96.6%; without each year's three best companies it makes 6.8% a year, under the S&P 500. Industry: the lead is picking (8.9 points a year) not industries (0.6). With real prices where held: 18.9%.",
+  "lesson": "Among good companies with spare cash, those that filed their yearly accounts much earlier than the year before made 19.1% a year against 15.2% for the S&P 500, but were ahead in only 4 of 8 years, lost 13.8% in the year to June 2019 (decision 2018), and owe most of the lead to a few big winners in 2016 and 2020. The lead came from the companies picked, not their industries, so filing speed carries some information, but too unevenly to pass. Compared with return on capital alone (15) it added a little, all of it in two years. 44 tries."
+}
