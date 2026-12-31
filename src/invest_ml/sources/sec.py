@@ -7,7 +7,7 @@ date, so later restatements never leak into features for earlier dates.
 from __future__ import annotations
 
 import time
-from datetime import date
+from datetime import date, timedelta
 
 import requests
 
@@ -34,7 +34,8 @@ FLOW_CONCEPTS: dict[str, list[str]] = {
     "gross_profit": ["GrossProfit"],
     "operating_income": ["OperatingIncomeLoss"],
     "net_income": ["NetIncomeLoss", "ProfitLoss"],
-    "cfo": ["NetCashProvidedByUsedInOperatingActivities"],
+    # The second is what many companies used in their own report until about 2018; the total then came only a year later.
+    "cfo": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
     "capex": ["PaymentsToAcquirePropertyPlantAndEquipment"],
     "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     "shares_diluted": ["WeightedAverageNumberOfDilutedSharesOutstanding"],
@@ -122,11 +123,24 @@ def _annual_points(units: dict, instant: bool) -> dict[date, tuple[float, date]]
     return best
 
 
-def parse_annual_fundamentals(facts: dict) -> list[dict]:
-    """Turn a companyfacts JSON into one point-in-time row per fiscal year."""
+# A year's accounts are the figures in its own report: those filed within this many days of the first filing that shows
+# its sales or profit. Next year's report comes about a year later, so its comparatives never get in.
+REPORT_WINDOW = timedelta(days=90)
+
+
+def parse_annual_fundamentals(facts: dict, window: timedelta | None = REPORT_WINDOW) -> list[dict]:
+    """Turn a companyfacts JSON into one point-in-time row per fiscal year.
+
+    With a window, a figure or a tag that first appears in a later year's report is left out: before, one such figure
+    delayed the whole row by a year or more, and a later tag (the 2018 sales rule) replaced the figure first reported.
+    window=None gives the old rows, for the audit that compares the two."""
     cik = int(facts["cik"])
     gaap = facts.get("facts", {}).get("us-gaap", {})
     by_end: dict[date, dict] = {}
+    first: dict[date, date] = {}  # period end -> first filing that shows its sales or profit
+    for concept in FLOW_CONCEPTS["revenue"] + FLOW_CONCEPTS["net_income"]:
+        for end, (_, filed) in _annual_points(gaap.get(concept, {}).get("units", {}), False).items():
+            first[end] = min(filed, first.get(end, filed))
 
     def collect(concept_map: dict[str, list[str]], instant: bool) -> None:
         for field, concepts in concept_map.items():
@@ -135,6 +149,8 @@ def parse_annual_fundamentals(facts: dict) -> list[dict]:
                 if not node:
                     continue
                 for end, (val, filed) in _annual_points(node.get("units", {}), instant).items():
+                    if window is not None and end in first and filed > first[end] + window:
+                        continue  # first shown in a later report: not part of this year's own accounts
                     row = by_end.setdefault(end, {})
                     if field not in row:  # first concept in priority order wins
                         row[field] = (val, filed)

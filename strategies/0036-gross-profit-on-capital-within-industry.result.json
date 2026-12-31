@@ -1,0 +1,484 @@
+{
+  "n": 36,
+  "name": "Most gross profit for the capital used, judged within each industry",
+  "verdict": "fail",
+  "rate": 18.4,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 18.4,
+  "worst": -3.0,
+  "best": 81.0,
+  "years_ahead": 3,
+  "beat_random": 0.9884,
+  "luck_bar": 0.9986,
+  "tries": 36,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.1561916582792409,
+      "companies": 0.1561916582792409,
+      "spy": 0.244,
+      "average_company": 0.2312491221190957,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.030285943576503854,
+      "companies": -0.030285943576503854,
+      "spy": 0.072,
+      "average_company": 0.0383966578097034,
+      "names": 30,
+      "traded": 1.0839144414378572,
+      "universe": 1645,
+      "trained_on": 2907,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.016748004689863184,
+      "companies": -0.016748004689863184,
+      "spy": 0.04,
+      "average_company": -0.0523446308125338,
+      "names": 30,
+      "traded": 1.026966995258114,
+      "universe": 1808,
+      "trained_on": 4493,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.13216994195725976,
+      "companies": 0.13216994195725976,
+      "spy": 0.178,
+      "average_company": 0.20099337615224463,
+      "names": 30,
+      "traded": 1.0200681696752587,
+      "universe": 1820,
+      "trained_on": 6164,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.43525629785375974,
+      "companies": 0.43525629785375974,
+      "spy": 0.143,
+      "average_company": 0.15806346611829322,
+      "names": 30,
+      "traded": 0.9175370367949789,
+      "universe": 1720,
+      "trained_on": 7987,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.17976653319602787,
+      "companies": 0.17976653319602787,
+      "spy": 0.101,
+      "average_company": -0.0035228702845009857,
+      "names": 30,
+      "traded": 1.0377691964030247,
+      "universe": 1818,
+      "trained_on": 9773,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.008711558941912317,
+      "companies": 0.008711558941912317,
+      "spy": 0.073,
+      "average_company": -0.06651264903174167,
+      "names": 30,
+      "traded": 0.9992785551656491,
+      "universe": 1841,
+      "trained_on": 11524,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.8099149773761042,
+      "companies": 0.8099149773761042,
+      "spy": 0.409,
+      "average_company": 0.5998562101156405,
+      "names": 30,
+      "traded": 0.9412621982233523,
+      "universe": 1787,
+      "trained_on": 13319,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 6.1,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 930420,
+        "w": 0.0333,
+        "full": 0.7579,
+        "kind": "float",
+        "name": "KFORCE INC"
+      },
+      {
+        "year": 2013,
+        "cik": 27996,
+        "w": 0.0333,
+        "full": 0.7272,
+        "kind": "float",
+        "name": "DELUXE CORP"
+      },
+      {
+        "year": 2013,
+        "cik": 1024732,
+        "w": 0.0333,
+        "full": 0.7001,
+        "kind": "float",
+        "name": "IGATE CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1305294,
+        "w": 0.0333,
+        "full": 0.7336,
+        "kind": "float",
+        "name": "QLIK TECHNOLOGIES INC"
+      },
+      {
+        "year": 2014,
+        "cik": 896264,
+        "w": 0.0333,
+        "full": 0.7025,
+        "kind": "float",
+        "name": "USANA HEALTH SCIENCES INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1096376,
+        "w": 0.0333,
+        "full": 0.5079,
+        "kind": "float",
+        "name": "NUTRI SYSTEM INC /DE/"
+      },
+      {
+        "year": 2015,
+        "cik": 1180262,
+        "w": 0.0333,
+        "full": 0.5373,
+        "kind": "float",
+        "name": "HERBALIFE LTD."
+      },
+      {
+        "year": 2015,
+        "cik": 1000753,
+        "w": 0.0333,
+        "full": 0.4428,
+        "kind": "float",
+        "name": "INSPERITY, INC."
+      },
+      {
+        "year": 2015,
+        "cik": 874716,
+        "w": 0.0333,
+        "full": 0.4306,
+        "kind": "float",
+        "name": "IDEXX LABORATORIES INC /DE"
+      },
+      {
+        "year": 2016,
+        "cik": 874716,
+        "w": 0.0333,
+        "full": 0.7227,
+        "kind": "float",
+        "name": "IDEXX LABORATORIES INC /DE"
+      },
+      {
+        "year": 2016,
+        "cik": 1279363,
+        "w": 0.0333,
+        "full": 0.6934,
+        "kind": "float",
+        "name": "WELLCARE HEALTH PLANS, INC."
+      },
+      {
+        "year": 2016,
+        "cik": 1069202,
+        "w": 0.0333,
+        "full": 0.6889,
+        "kind": "float",
+        "name": "LENNOX INTERNATIONAL INC"
+      },
+      {
+        "year": 2017,
+        "cik": 910329,
+        "w": 0.0333,
+        "full": 3.0441,
+        "kind": "float",
+        "name": "MEDIFAST INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1000753,
+        "w": 0.0333,
+        "full": 1.8216,
+        "kind": "float",
+        "name": "INSPERITY, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 896264,
+        "w": 0.0333,
+        "full": 1.086,
+        "kind": "float",
+        "name": "USANA HEALTH SCIENCES INC"
+      },
+      {
+        "year": 2018,
+        "cik": 8868,
+        "w": 0.0333,
+        "full": 1.4286,
+        "kind": "float",
+        "name": "AVON PRODUCTS INC"
+      },
+      {
+        "year": 2018,
+        "cik": 1560327,
+        "w": 0.0333,
+        "full": 1.3923,
+        "kind": "float",
+        "name": "Rapid7, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 933036,
+        "w": 0.0333,
+        "full": 1.092,
+        "kind": "float",
+        "name": "UPBOUND GROUP, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1334036,
+        "w": 0.0333,
+        "full": 1.4912,
+        "kind": "float",
+        "name": "Crocs, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1180262,
+        "w": 0.0333,
+        "full": 0.5405,
+        "kind": "float",
+        "name": "HERBALIFE LTD."
+      },
+      {
+        "year": 2019,
+        "cik": 877890,
+        "w": 0.0333,
+        "full": 0.5227,
+        "kind": "float",
+        "name": "CITRIX SYSTEMS INC"
+      },
+      {
+        "year": 2020,
+        "cik": 931148,
+        "w": 0.0333,
+        "full": 3.0122,
+        "kind": "float",
+        "name": "GRAFTECH INTERNATIONAL LTD"
+      },
+      {
+        "year": 2020,
+        "cik": 896841,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "AVID TECHNOLOGY, INC."
+      },
+      {
+        "year": 2020,
+        "cik": 896264,
+        "w": 0.0333,
+        "full": 1.7109,
+        "kind": "float",
+        "name": "USANA HEALTH SCIENCES INC"
+      }
+    ]
+  },
+  "run": 52885979739,
+  "audit": "Warn. Rule written and pushed before the run (73e70cc); no model; CHECK strategy 3 reads 13.5%. The first attempt crashed downloading the SEC industry file (broken connection) before any result, and the same job was re-run unchanged; that is not a new try. One big gain looks wrong: GrafTech 2020 at +300%, far above what its shares did (unchecked). Others (Medifast, Avid, Usana) look like real rises. With every unconfirmed outcome above +150% at the average it makes 12.2%; without each year's best three, 6.1%. 32 holdings had no outcome and count as -30%, 6 of them in 2013 and 6 in 2018, the same gap in the data found in 34. Industries are today's Fama-French 12. Locked years not loaded.",
+  "lesson_title": "Gross profit on capital is partly an industry lean",
+  "lesson": "Judged within each industry, gross profit on capital made 15.7% a year against 17.5% across the whole market (34) and 14.4% for return on capital after all costs (15). About 40% of 34's lead over 15 survived, so part of 34 was the industries it sat in. It did not fall to 15, as set before the run, so the measure is not empty, but it is a smaller edge than 34 suggested. Unlike 29 and 31, where most of the result survived inside industries.",
+  "before_data_fix": {
+    "rate": 15.7,
+    "worst": -3.5,
+    "best": 86.1,
+    "years_ahead": 3,
+    "beat_random": 0.9508,
+    "verdict": "fail",
+    "bar": {
+      "beats the S&P 500": true,
+      "beats the average company": true,
+      "ahead of the S&P 500 in 5 of 8 years": false,
+      "no year worse than -10%": true,
+      "too good to be luck, given every try so far": false
+    },
+    "years": [
+      {
+        "year": 2013,
+        "total": 0.0836394810605686,
+        "companies": 0.0836394810605686,
+        "spy": 0.244,
+        "average_company": 0.21961557212223648,
+        "names": 30,
+        "traded": 1.0,
+        "universe": 1558,
+        "trained_on": 1286,
+        "missing": 6,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2014,
+        "total": -0.026164949993599456,
+        "companies": -0.026164949993599456,
+        "spy": 0.072,
+        "average_company": 0.03726964612616048,
+        "names": 30,
+        "traded": 1.0594320713201257,
+        "universe": 1615,
+        "trained_on": 2853,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2015,
+        "total": -0.03465318806966263,
+        "companies": -0.03465318806966263,
+        "spy": 0.04,
+        "average_company": -0.06550748396706503,
+        "names": 30,
+        "traded": 0.9013056354208991,
+        "universe": 1777,
+        "trained_on": 4408,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2016,
+        "total": 0.13488323217218195,
+        "companies": 0.13488323217218195,
+        "spy": 0.178,
+        "average_company": 0.19774421114706336,
+        "names": 30,
+        "traded": 1.0741734146960056,
+        "universe": 1787,
+        "trained_on": 6049,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2017,
+        "total": 0.3655330368179942,
+        "companies": 0.3655330368179942,
+        "spy": 0.143,
+        "average_company": 0.14115803017223952,
+        "names": 30,
+        "traded": 1.0090865534934659,
+        "universe": 1694,
+        "trained_on": 7841,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2018,
+        "total": 0.1308452886618683,
+        "companies": 0.1308452886618683,
+        "spy": 0.101,
+        "average_company": -0.019062476620517178,
+        "names": 30,
+        "traded": 1.0082535849017495,
+        "universe": 1792,
+        "trained_on": 9593,
+        "missing": 6,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2019,
+        "total": -0.032736601266533515,
+        "companies": -0.032736601266533515,
+        "spy": 0.073,
+        "average_company": -0.068463281594651,
+        "names": 30,
+        "traded": 0.9946628634938848,
+        "universe": 1817,
+        "trained_on": 11317,
+        "missing": 4,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2020,
+        "total": 0.8612603383268241,
+        "companies": 0.8612603383268241,
+        "spy": 0.409,
+        "average_company": 0.5957855517837192,
+        "names": 30,
+        "traded": 0.9957818547538618,
+        "universe": 1759,
+        "trained_on": 13089,
+        "missing": 2,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      }
+    ],
+    "run": 52442017868
+  },
+  "before_missing_results_fix": {
+    "rate": 15.7,
+    "worst": -3.5,
+    "years_ahead": 3,
+    "beat_random": 0.9508,
+    "verdict": "fail",
+    "run": 52442017868
+  },
+  "audit_30_dec": "Judged again when missing results were filled in, on William's answer of 29 Dec 2026. The audit and lesson above describe the data before that; this run changed outcomes only, not the rule.",
+  "before_june_shares_fix": {
+    "rate": 18.4,
+    "worst": -3.0,
+    "years_ahead": 3,
+    "beat_random": 0.9819,
+    "verdict": "fail",
+    "run": 52751670776
+  }
+}

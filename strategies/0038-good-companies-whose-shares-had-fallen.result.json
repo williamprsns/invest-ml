@@ -1,0 +1,484 @@
+{
+  "n": 38,
+  "name": "Good companies whose shares had fallen",
+  "verdict": "fail",
+  "rate": 9.4,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 9.4,
+  "worst": -16.8,
+  "best": 97.0,
+  "years_ahead": 2,
+  "beat_random": 0.2636,
+  "luck_bar": 0.9987,
+  "tries": 38,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": false,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.347316019279436,
+      "companies": 0.347316019279436,
+      "spy": 0.244,
+      "average_company": 0.2312491221190957,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.06747651542154258,
+      "companies": -0.06747651542154258,
+      "spy": 0.072,
+      "average_company": 0.0383966578097034,
+      "names": 30,
+      "traded": 1.8345024405074672,
+      "universe": 1645,
+      "trained_on": 2907,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.030698061237249497,
+      "companies": -0.030698061237249497,
+      "spy": 0.04,
+      "average_company": -0.0523446308125338,
+      "names": 30,
+      "traded": 1.867297808384805,
+      "universe": 1808,
+      "trained_on": 4493,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.07878597460464426,
+      "companies": 0.07878597460464426,
+      "spy": 0.178,
+      "average_company": 0.20099337615224463,
+      "names": 30,
+      "traded": 1.9333333333333331,
+      "universe": 1820,
+      "trained_on": 6164,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.1057241300071035,
+      "companies": 0.1057241300071035,
+      "spy": 0.143,
+      "average_company": 0.15806346611829322,
+      "names": 30,
+      "traded": 1.9515555537241658,
+      "universe": 1720,
+      "trained_on": 7987,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": -0.13803789842049158,
+      "companies": -0.13803789842049158,
+      "spy": 0.101,
+      "average_company": -0.0035228702845009857,
+      "names": 30,
+      "traded": 1.8754265247582473,
+      "universe": 1818,
+      "trained_on": 9773,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.16751293630092154,
+      "companies": -0.16751293630092154,
+      "spy": 0.073,
+      "average_company": -0.06651264903174167,
+      "names": 30,
+      "traded": 1.839210507979933,
+      "universe": 1841,
+      "trained_on": 11524,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.9703983181004693,
+      "companies": 0.9703983181004693,
+      "spy": 0.409,
+      "average_company": 0.5998562101156405,
+      "names": 30,
+      "traded": 1.939386584906345,
+      "universe": 1787,
+      "trained_on": 13319,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 1.6,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1110803,
+        "w": 0.0333,
+        "full": 1.7392,
+        "kind": "float",
+        "name": "ILLUMINA, INC."
+      },
+      {
+        "year": 2013,
+        "cik": 1392522,
+        "w": 0.0333,
+        "full": 1.6787,
+        "kind": "float",
+        "name": "Freescale Semiconductor, Ltd."
+      },
+      {
+        "year": 2013,
+        "cik": 1009672,
+        "w": 0.0333,
+        "full": 1.2843,
+        "kind": "float",
+        "name": "CARBO CERAMICS INC"
+      },
+      {
+        "year": 2014,
+        "cik": 865752,
+        "w": 0.0333,
+        "full": 0.947,
+        "kind": "float",
+        "name": "Monster Beverage Corp"
+      },
+      {
+        "year": 2014,
+        "cik": 814549,
+        "w": 0.0333,
+        "full": 0.9376,
+        "kind": "float",
+        "name": "EBIX INC"
+      },
+      {
+        "year": 2014,
+        "cik": 3116,
+        "w": 0.0333,
+        "full": 0.9059,
+        "kind": "float",
+        "name": "AKORN INC"
+      },
+      {
+        "year": 2015,
+        "cik": 105319,
+        "w": 0.0333,
+        "full": 1.8369,
+        "kind": "float",
+        "name": "WW INTERNATIONAL, INC."
+      },
+      {
+        "year": 2015,
+        "cik": 1552800,
+        "w": 0.0333,
+        "full": 0.4091,
+        "kind": "float",
+        "name": "TILE SHOP HOLDINGS, INC."
+      },
+      {
+        "year": 2015,
+        "cik": 1035267,
+        "w": 0.0333,
+        "full": 0.3688,
+        "kind": "float",
+        "name": "INTUITIVE SURGICAL INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1421461,
+        "w": 0.0333,
+        "full": 1.6582,
+        "kind": "float",
+        "name": "Intrepid Potash, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 97216,
+        "w": 0.0333,
+        "full": 1.022,
+        "kind": "float",
+        "name": "TEREX CORP"
+      },
+      {
+        "year": 2016,
+        "cik": 1374535,
+        "w": 0.0333,
+        "full": 0.6845,
+        "kind": "float",
+        "name": "Altra Industrial Motion Corp."
+      },
+      {
+        "year": 2017,
+        "cik": 1408100,
+        "w": 0.0333,
+        "full": 0.7983,
+        "kind": "float",
+        "name": "Kennedy-Wilson Holdings, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1110803,
+        "w": 0.0333,
+        "full": 0.6318,
+        "kind": "float",
+        "name": "ILLUMINA, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 1333274,
+        "w": 0.0333,
+        "full": 0.5553,
+        "kind": "float",
+        "name": "MERCER INTERNATIONAL INC."
+      },
+      {
+        "year": 2018,
+        "cik": 1056696,
+        "w": 0.0333,
+        "full": 0.4708,
+        "kind": "float",
+        "name": "MANHATTAN ASSOCIATES INC"
+      },
+      {
+        "year": 2018,
+        "cik": 898173,
+        "w": 0.0333,
+        "full": 0.4518,
+        "kind": "float",
+        "name": "O REILLY AUTOMOTIVE INC"
+      },
+      {
+        "year": 2018,
+        "cik": 39899,
+        "w": 0.0333,
+        "full": 0.4105,
+        "kind": "float",
+        "name": "TEGNA INC"
+      },
+      {
+        "year": 2019,
+        "cik": 901491,
+        "w": 0.0333,
+        "full": 0.8107,
+        "kind": "float",
+        "name": "PAPA JOHNS INTERNATIONAL INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1071739,
+        "w": 0.0333,
+        "full": 0.7109,
+        "kind": "float",
+        "name": "CENTENE CORP"
+      },
+      {
+        "year": 2019,
+        "cik": 763744,
+        "w": 0.0333,
+        "full": 0.3025,
+        "kind": "float",
+        "name": "LCI INDUSTRIES"
+      },
+      {
+        "year": 2020,
+        "cik": 1520006,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Matador Resources Co"
+      },
+      {
+        "year": 2020,
+        "cik": 1609253,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "California Resources Corp"
+      },
+      {
+        "year": 2020,
+        "cik": 1576427,
+        "w": 0.0333,
+        "full": 2.6023,
+        "kind": "float",
+        "name": "Criteo S.A."
+      }
+    ]
+  },
+  "run": 52885979739,
+  "audit": "OK as a failed idea. Rule written and pushed before the run (ca5fe18); no model; CHECK strategy 3 reads 13.5%. Look-ahead: only share values already filed are used, proved by a test. Survivorship: companies that left the market stay in (14 takeovers held). Real June prices where held give 10.6%. One lucky year: without June 2020 to June 2021 it makes 2.1% a year against 12.0% for the S&P 500. The true figure is probably lower: California Resources 2020 counts as +300% although it went bankrupt in July 2020, the known fault first seen in strategy 26; with unconfirmed gains above +150% at the average it makes 5.3%. 26 holdings had no outcome and count as -30%, nine of them in 2018, mostly shops; for information only, 14.8% with those at the average, still below the S&P 500. Locked years not loaded.",
+  "lesson_title": "Good companies whose shares fell did not recover, except after the crash",
+  "lesson": "Good companies whose shares had done worst made 10.9% a year, below the average company (11.3%), the S&P 500 (15.2%) and the same kind of company without the fall (strategy 15, 14.4%). Nearly all of it came from the rebound after the 2020 crash; in the other seven years it made 2.1% a year. So both answers set before the run say it is wrong. Together with 37 (never a bad year, 13.6%), what a company's shares did a year or more ago gives no useful guide here, in either direction. It also backs the reading of 32: directors' buying looked good because it bought shares that had fallen just before one big rebound.",
+  "before_data_fix": {
+    "rate": 10.9,
+    "worst": -12.8,
+    "best": 97.8,
+    "years_ahead": 2,
+    "beat_random": 0.5707,
+    "verdict": "fail",
+    "bar": {
+      "beats the S&P 500": false,
+      "beats the average company": false,
+      "ahead of the S&P 500 in 5 of 8 years": false,
+      "no year worse than -10%": false,
+      "too good to be luck, given every try so far": false
+    },
+    "years": [
+      {
+        "year": 2013,
+        "total": 0.311408658562249,
+        "companies": 0.311408658562249,
+        "spy": 0.244,
+        "average_company": 0.21961557212223648,
+        "names": 30,
+        "traded": 1.0,
+        "universe": 1558,
+        "trained_on": 1286,
+        "missing": 5,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2014,
+        "total": -0.08460562893066333,
+        "companies": -0.08460562893066333,
+        "spy": 0.072,
+        "average_company": 0.03726964612616048,
+        "names": 30,
+        "traded": 1.8876254533081,
+        "universe": 1615,
+        "trained_on": 2853,
+        "missing": 2,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2015,
+        "total": -0.011313651016259842,
+        "companies": -0.011313651016259842,
+        "spy": 0.04,
+        "average_company": -0.06550748396706503,
+        "names": 30,
+        "traded": 1.9333333333333333,
+        "universe": 1777,
+        "trained_on": 4408,
+        "missing": 2,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2016,
+        "total": 0.11806202751963296,
+        "companies": 0.11806202751963296,
+        "spy": 0.178,
+        "average_company": 0.19774421114706336,
+        "names": 30,
+        "traded": 1.9333333333333333,
+        "universe": 1787,
+        "trained_on": 6049,
+        "missing": 0,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2017,
+        "total": 0.1038870413447425,
+        "companies": 0.1038870413447425,
+        "spy": 0.143,
+        "average_company": 0.14115803017223952,
+        "names": 30,
+        "traded": 1.9531189172191448,
+        "universe": 1694,
+        "trained_on": 7841,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2018,
+        "total": -0.0922612835811981,
+        "companies": -0.0922612835811981,
+        "spy": 0.101,
+        "average_company": -0.019062476620517178,
+        "names": 30,
+        "traded": 1.8246576733853586,
+        "universe": 1792,
+        "trained_on": 9593,
+        "missing": 9,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2019,
+        "total": -0.1279985080437605,
+        "companies": -0.1279985080437605,
+        "spy": 0.073,
+        "average_company": -0.068463281594651,
+        "names": 30,
+        "traded": 1.8471655737113724,
+        "universe": 1817,
+        "trained_on": 11317,
+        "missing": 3,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      },
+      {
+        "year": 2020,
+        "total": 0.9780076425194401,
+        "companies": 0.9780076425194401,
+        "spy": 0.409,
+        "average_company": 0.5957855517837192,
+        "names": 30,
+        "traded": 1.9456405492470896,
+        "universe": 1759,
+        "trained_on": 13089,
+        "missing": 2,
+        "failed": 0,
+        "top_weight": 0.03333333333333333
+      }
+    ],
+    "run": 52525608211
+  },
+  "before_missing_results_fix": {
+    "rate": 10.9,
+    "worst": -12.8,
+    "years_ahead": 2,
+    "beat_random": 0.5707,
+    "verdict": "fail",
+    "run": 52525608211
+  },
+  "audit_30_dec": "Judged again when missing results were filled in, on William's answer of 29 Dec 2026. The audit and lesson above describe the data before that; this run changed outcomes only, not the rule.",
+  "before_june_shares_fix": {
+    "rate": 11.4,
+    "worst": -12.1,
+    "years_ahead": 3,
+    "beat_random": 0.472,
+    "verdict": "fail",
+    "run": 52751670776
+  }
+}

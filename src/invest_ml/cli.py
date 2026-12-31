@@ -41,6 +41,21 @@ def _ciks(conn, limit: int | None, order: str = "random()") -> list[int]:
         return [r[0] for r in cur.fetchall()]
 
 
+def _store_accounts(conn, rows: list[dict]) -> int:
+    """Save each company's yearly accounts and drop any year its own reports no longer show, so a row written by an
+    older parser can't linger. Only touches companies in rows; one with nothing parsed keeps what it had."""
+    n = db.upsert(conn, "fundamentals", rows, key=["cik", "fiscal_year"])
+    if rows:
+        ciks, years = [r["cik"] for r in rows], [r["fiscal_year"] for r in rows]
+        with conn.cursor() as cur:
+            cur.execute(f"""delete from {S}.fundamentals f where f.cik = any(%s) and not exists (
+                select 1 from unnest(%s::int[], %s::int[]) k(cik, y) where k.cik = f.cik and k.y = f.fiscal_year)""",
+                        [sorted(set(ciks)), ciks, years])
+            if cur.rowcount > 0:
+                print(f"Dropped {cur.rowcount} years no longer in a company's own reports")
+    return n
+
+
 def cmd_fundamentals_bulk(conn) -> None:
     """Every company's accounts from the SEC's one bulk file (minutes, not hours)."""
     import json
@@ -75,10 +90,10 @@ def cmd_fundamentals_bulk(conn) -> None:
             batch.extend(rows)
             done += 1
             if len(batch) >= 5000:
-                log["rows"] += db.upsert(conn, "fundamentals", batch, key=["cik", "fiscal_year"])
+                log["rows"] += _store_accounts(conn, batch)
                 conn.commit()
                 batch = []
-        log["rows"] += db.upsert(conn, "fundamentals", batch, key=["cik", "fiscal_year"])
+        log["rows"] += _store_accounts(conn, batch)
         print(f"Accounts parsed for {done} of {len(wanted)} companies")
 
 

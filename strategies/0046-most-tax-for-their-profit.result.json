@@ -1,0 +1,337 @@
+{
+  "n": 46,
+  "name": "Most tax paid for their profit",
+  "verdict": "fail",
+  "rate": 10.6,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 10.6,
+  "worst": -14.0,
+  "best": 84.4,
+  "years_ahead": 3,
+  "beat_random": 0.4104,
+  "luck_bar": 0.9989,
+  "tries": 46,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": false,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.183623056026,
+      "companies": 0.183623056026,
+      "spy": 0.244,
+      "average_company": 0.2312491221190957,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.05651654293242171,
+      "companies": -0.05651654293242171,
+      "spy": 0.072,
+      "average_company": 0.0383966578097034,
+      "names": 30,
+      "traded": 1.7368703764426496,
+      "universe": 1645,
+      "trained_on": 2907,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.14041954850088437,
+      "companies": -0.14041954850088437,
+      "spy": 0.04,
+      "average_company": -0.0523446308125338,
+      "names": 30,
+      "traded": 1.8827592202064078,
+      "universe": 1808,
+      "trained_on": 4493,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.20724968497231222,
+      "companies": 0.20724968497231222,
+      "spy": 0.178,
+      "average_company": 0.20099337615224463,
+      "names": 30,
+      "traded": 1.8060823415379523,
+      "universe": 1820,
+      "trained_on": 6164,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.17556129004741006,
+      "companies": 0.17556129004741006,
+      "spy": 0.143,
+      "average_company": 0.15806346611829322,
+      "names": 30,
+      "traded": 1.8666666666666665,
+      "universe": 1720,
+      "trained_on": 7987,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": -0.007146961978229019,
+      "companies": -0.007146961978229019,
+      "spy": 0.101,
+      "average_company": -0.0035228702845009857,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1818,
+      "trained_on": 9773,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.10002357568917498,
+      "companies": -0.10002357568917498,
+      "spy": 0.073,
+      "average_company": -0.06651264903174167,
+      "names": 30,
+      "traded": 1.869641342830782,
+      "universe": 1841,
+      "trained_on": 11524,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.8443002183448441,
+      "companies": 0.8443002183448441,
+      "spy": 0.409,
+      "average_company": 0.5998562101156405,
+      "names": 30,
+      "traded": 1.8000000000000003,
+      "universe": 1787,
+      "trained_on": 13319,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 3.1,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 4281,
+        "w": 0.0333,
+        "full": 0.9468,
+        "kind": "float",
+        "name": "Howmet Aerospace Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1039828,
+        "w": 0.0333,
+        "full": 0.5938,
+        "kind": "float",
+        "name": "American National Group Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1509991,
+        "w": 0.0333,
+        "full": 0.588,
+        "kind": "float",
+        "name": "Kosmos Energy Ltd."
+      },
+      {
+        "year": 2014,
+        "cik": 1012100,
+        "w": 0.0333,
+        "full": 0.5432,
+        "kind": "float",
+        "name": "SEALED AIR CORP/DE"
+      },
+      {
+        "year": 2014,
+        "cik": 1066104,
+        "w": 0.0333,
+        "full": 0.3743,
+        "kind": "float",
+        "name": "CEB Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 36966,
+        "w": 0.0333,
+        "full": 0.3204,
+        "kind": "float",
+        "name": "FIRST HORIZON CORP"
+      },
+      {
+        "year": 2015,
+        "cik": 1402057,
+        "w": 0.0333,
+        "full": 0.5233,
+        "kind": "float",
+        "name": "CDW Corp"
+      },
+      {
+        "year": 2015,
+        "cik": 731012,
+        "w": 0.0333,
+        "full": 0.3197,
+        "kind": "float",
+        "name": "HEALTHCARE SERVICES GROUP INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1022671,
+        "w": 0.0333,
+        "full": 0.1843,
+        "kind": "float",
+        "name": "STEEL DYNAMICS INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1552033,
+        "w": 0.0333,
+        "full": 1.3021,
+        "kind": "float",
+        "name": "TransUnion"
+      },
+      {
+        "year": 2016,
+        "cik": 351834,
+        "w": 0.0333,
+        "full": 1.1033,
+        "kind": "float",
+        "name": "SunOpta Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1279363,
+        "w": 0.0333,
+        "full": 0.6929,
+        "kind": "float",
+        "name": "WELLCARE HEALTH PLANS, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 894405,
+        "w": 0.0333,
+        "full": 1.2438,
+        "kind": "float",
+        "name": "ARCBEST CORP /TX/"
+      },
+      {
+        "year": 2017,
+        "cik": 1179929,
+        "w": 0.0333,
+        "full": 0.8851,
+        "kind": "float",
+        "name": "MOLINA HEALTHCARE, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 1584207,
+        "w": 0.0333,
+        "full": 0.7955,
+        "kind": "float",
+        "name": "OneMain Holdings, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1434621,
+        "w": 0.0333,
+        "full": 0.9137,
+        "kind": "float",
+        "name": "LendingTree, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1478242,
+        "w": 0.0333,
+        "full": 0.8371,
+        "kind": "float",
+        "name": "IQVIA HOLDINGS INC."
+      },
+      {
+        "year": 2018,
+        "cik": 1318084,
+        "w": 0.0333,
+        "full": 0.7681,
+        "kind": "float",
+        "name": "Core-Mark Holding Company, LLC"
+      },
+      {
+        "year": 2019,
+        "cik": 1164727,
+        "w": 0.0333,
+        "full": 0.6521,
+        "kind": "float",
+        "name": "NEWMONT Corp /DE/"
+      },
+      {
+        "year": 2019,
+        "cik": 1439404,
+        "w": 0.0333,
+        "full": 0.4042,
+        "kind": "float",
+        "name": "ZYNGA INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1328581,
+        "w": 0.0333,
+        "full": 0.3724,
+        "kind": "float",
+        "name": "BOISE CASCADE Co"
+      },
+      {
+        "year": 2020,
+        "cik": 1083446,
+        "w": 0.0333,
+        "full": 3.08,
+        "kind": "float",
+        "name": "Astrana Health, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 78814,
+        "w": 0.0333,
+        "full": 3.0468,
+        "kind": "float",
+        "name": "PITNEY BOWES INC /DE/"
+      },
+      {
+        "year": 2020,
+        "cik": 1008654,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "TUPPERWARE BRANDS CORP"
+      }
+    ]
+  },
+  "run": 52890113144,
+  "lesson_title": "Paying the most tax for their profit picked tired companies",
+  "audit": "Warn, 31 Dec 2026, on the data only; the fail is certain. Look-ahead: tax paid and profit come from the same year's report, filed by the decision date; the lab's check passed. Missing outcomes: 9 of 240 (3.75%), under the 5% mark. Impossible outcomes: Pitney Bowes, Tupperware and Astrana Health 2020 at or above the +300% cap, Turning Point Brands 2020 +239%; putting them right can only lower the result. Luck: without each year's three best it makes 3.1%. Industry: 1.1 points a year from industries, -0.6 from picking. With real prices where held: 10.5%.",
+  "lesson": "Companies that paid the most tax in cash for the profit they reported made 10.6% a year, below the average company (12.2%) and the S&P 500 (15.2%), ahead in 3 of 8 years, and did no better than random baskets. Picking within industries lost money. The list was full of mature, slow companies (RR Donnelley twice, Pitney Bowes, Tupperware, United Online). A high tax bill marks a company that has stopped spending on its future, which is the opposite of 29 and 45, and the opposite lost. So this supports the reading behind 29 from the other side: honest profit alone is not enough; what earns more is spending on the future that the accounts count as a cost. 46 tries."
+}

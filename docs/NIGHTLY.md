@@ -41,8 +41,8 @@ This is the one email a session may send. It replaces the milestone emails below
 
 A new best is one of these, and nothing else:
 
-1. **Strategy:** its yearly return after costs, over the standard learning years (decisions June 2013 to June 2020), is higher than every earlier strategy over those same years. On 27 Dec 2026 the one to beat is strategy 9, at 17.9%.
-2. **Risk model:** its development-years AUC gain over the baseline is higher than every earlier run on the same labels, and the run is accepted. On 27 Dec 2026 the one to beat is run 61, at +0.1116. A rerun of the same model is not a new best.
+1. **Strategy:** its yearly return after costs, over the standard learning years (decisions June 2013 to June 2020), is higher than every earlier strategy over those same years. On corrected data (William approved the fix on 28 Dec 2026) the one to beat is strategy 29, at 24.7%, audit Warn, 18.4% with its unconfirmed big winners put at the average. William was told on 28 Dec, so the corrected results themselves earn no email.
+2. **Risk model:** its development-years AUC gain over the baseline is higher than every earlier run on the same labels, and the run is accepted. On 27 Dec 2026 the one to beat is run 61, at +0.1116, on the old accounts. Runs trained after the reload of 29 Dec 2026 use corrected accounts, so compare them with run 65 (+0.078, model AUC 0.641), the first such run on main, not with run 61. A rerun of the same model is not a new best.
 
 The audit comes first. An audit Fail means the result can't be trusted, so it is not a new best and no email goes. Never use the locked holdout to decide a new best.
 

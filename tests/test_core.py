@@ -3,7 +3,7 @@ from datetime import UTC, date
 import numpy as np
 import pandas as pd
 
-from invest_ml import labels, model
+from invest_ml import labels, model, policy
 from invest_ml.features import attention, fundamentals, text
 from invest_ml.sources import gdelt, sec
 
@@ -39,6 +39,53 @@ def test_revenue_concept_priority_handles_asc606_switch():
     }}}
     rows = {r["fiscal_year"]: r["revenue"] for r in sec.parse_annual_fundamentals(facts)}
     assert rows == {2016: 80.0, 2019: 90.0}
+
+
+def _late_facts():
+    """2016 accounts filed in Feb 2017; the next reports restate sales under the 2018 tag and add a debt figure."""
+    usd = lambda *p: {"units": {"USD": list(p)}}  # noqa: E731
+    return {"cik": 1, "facts": {"us-gaap": {
+        "SalesRevenueNet": usd(_pt("2016-01-01", "2016-12-31", 80.0, "2017-02-20")),
+        "RevenueFromContractWithCustomerExcludingAssessedTax": usd(_pt("2016-01-01", "2016-12-31", 77.0, "2019-02-20")),
+        "NetIncomeLoss": usd(_pt("2016-01-01", "2016-12-31", 8.0, "2017-02-20")),
+        "LongTermDebt": usd({"end": "2016-12-31", "val": 30.0, "filed": "2018-02-20", "form": "10-K"}),
+        "StockholdersEquity": usd({"end": "2016-12-31", "val": 50.0, "filed": "2017-04-15", "form": "10-K/A"}),
+    }}}
+
+
+def test_a_later_report_neither_delays_nor_rewrites_a_years_accounts():
+    r = sec.parse_annual_fundamentals(_late_facts())[0]
+    assert (r["revenue"], r["equity"], r["total_debt"]) == (80.0, 50.0, None)
+    assert r["filed_on"] == date(2017, 4, 15)  # never before every figure kept was public
+    old = sec.parse_annual_fundamentals(_late_facts(), window=None)[0]
+    assert (old["revenue"], old["total_debt"], old["filed_on"]) == (77.0, 30.0, date(2019, 2, 20))
+
+
+def test_operating_cash_falls_back_to_the_continuing_business_tag():
+    f = _late_facts()
+    pts = {"units": {"USD": [_pt("2016-01-01", "2016-12-31", 11.0, "2017-02-20")]}}
+    late = {"units": {"USD": [_pt("2016-01-01", "2016-12-31", 12.0, "2018-02-20")]}}
+    f["facts"]["us-gaap"] |= {"NetCashProvidedByUsedInOperatingActivitiesContinuingOperations": pts,
+                              "NetCashProvidedByUsedInOperatingActivities": late}
+    assert sec.parse_annual_fundamentals(f)[0]["cfo"] == 11.0
+
+
+def test_audit_counts_figures_that_went_blank_or_changed():
+    old, new = sec.parse_annual_fundamentals(_late_facts(), window=None), sec.parse_annual_fundamentals(_late_facts())
+    got = {r["field"]: (r["blank_old"], r["blank_new"], r["changed"]) for r in policy.compare_rows(old, new)}
+    assert got["total_debt"] == (False, True, False) and got["revenue"] == (False, False, True)
+    assert got["net_income"] == (False, False, False)
+
+
+def test_no_figure_is_used_before_it_was_filed():
+    """Point in time: cut the SEC file at any date and the rows dated by then are exactly the same."""
+    def cut(facts, t):
+        g = {k: {"units": {"USD": [p for p in v["units"]["USD"] if p["filed"] <= t]}}
+             for k, v in facts["facts"]["us-gaap"].items()}
+        return {"cik": 1, "facts": {"us-gaap": g}}
+    full = sec.parse_annual_fundamentals(_late_facts())
+    for t in ("2017-04-15", "2017-12-31", "2018-02-20", "2019-02-20"):
+        assert sec.parse_annual_fundamentals(cut(_late_facts(), t)) == [r for r in full if str(r["filed_on"]) <= t]
 
 
 def test_gdelt_weekly_aggregation():
