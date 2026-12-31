@@ -46,6 +46,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e .
+      - run: invest-ml prices --source held --limit 450
       - run: invest-ml prices --source tiingo --limit 450
   model:
     needs: prices

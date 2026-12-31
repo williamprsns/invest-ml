@@ -292,3 +292,47 @@ def test_sec_server_errors_are_retried_then_left_for_next_run(monkeypatch):
     with pytest.raises(sec.DocumentUnavailable):
         sec.fetch_document_text("https://www.sec.gov/x")
     assert len(calls) == 4
+
+
+def _held(**kw):
+    from types import SimpleNamespace
+    row = {"cik": 7, "name": "Medidata Solutions, Inc.", "aliases": None, "ticker": None, "delisted_on": None}
+    return SimpleNamespace(**{**row, **kw})
+
+
+def test_held_symbols_spend_nothing_on_companies_tiingo_cannot_have():
+    from invest_ml.cli import held_symbols
+
+    supported = pd.DataFrame({"ticker": ["AAA", "NEW", "MDSO", "ZZZ"],
+                              "startDate": [date(2005, 1, 3), date(2022, 1, 3), date(2009, 6, 25), date(2009, 1, 2)],
+                              "endDate": [date(2026, 12, 30), date(2026, 12, 30), date(2019, 10, 28), date(2019, 10, 28)]})
+    assert held_symbols(_held(ticker="AAA"), supported) == ["aaa"]
+    assert held_symbols(_held(ticker="NEW"), supported) == []  # listed after June 2021: no price could be used
+    assert held_symbols(_held(), supported) == []
+    assert held_symbols(_held(delisted_on=date(2019, 10, 28)), supported) == ["MDSO"]
+
+
+def test_held_prices_stop_at_june_2021_share_the_allowance_and_never_reach_the_labels(monkeypatch, tmp_path):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from invest_ml import cli
+
+    (tmp_path / "list.csv").write_text("cik,name\n7,A\n8,B\n9,C\n")
+    monkeypatch.setattr(cli, "HELD_LIST", str(tmp_path / "list.csv"))
+    monkeypatch.setenv("TIINGO_API_KEY", "x")
+    monkeypatch.setattr(cli, "_tiingo_budget", lambda conn, limit: 2)
+    supported = pd.DataFrame({"ticker": ["a", "b", "c"], "startDate": date(2005, 1, 3), "endDate": date(2026, 12, 30)})
+    monkeypatch.setattr(cli.px, "tiingo_supported", lambda: supported)
+    comp = pd.DataFrame({"cik": [7, 8, 9], "name": ["A", "B", "C"], "aliases": None, "ticker": ["a", "b", "c"],
+                         "delisted_on": None})
+    monkeypatch.setattr(cli.dataset, "_read", lambda conn, q: comp if "companies" in q else pd.DataFrame({"key": []}))
+    months = pd.DataFrame({"month_end": [date(2021, 6, 30), date(2021, 7, 31)], "close_adj": [1.0, 2.0]})
+    asked, stored = [], []
+    monkeypatch.setattr(cli.px, "tiingo_monthly", lambda t, token: asked.append(t) or months)
+    monkeypatch.setattr(cli.db, "job_log", lambda conn, job: nullcontext({"rows": 0}))
+    monkeypatch.setattr(cli.db, "upsert", lambda conn, table, rows, key: stored.append((table, rows)) or len(rows))
+    cli.cmd_held_prices(SimpleNamespace(commit=lambda: None), SimpleNamespace(limit=None))
+    assert asked == ["a", "b"]  # most used first, and no more than the allowance
+    assert {t for t, _ in stored} == {"lab_prices", "source_fetches"}  # never prices_monthly, which labels read
+    assert [r["month_end"] for t, rows in stored if t == "lab_prices" for r in rows] == [date(2021, 6, 30)] * 2

@@ -158,8 +158,10 @@ def industry_split(picks: pd.DataFrame, panel: pd.DataFrame) -> dict:
 
 def june_prices(conn) -> pd.DataFrame:
     """Dividend- and split-adjusted June closes we already hold, up to June 2021 and never later."""
-    px = dataset._read(conn, f"select cik, month_end, source, close_adj from {config.SCHEMA}.prices_monthly "
-                             "where extract(month from month_end) = 6 and month_end between '2013-06-01' and '2021-06-30'")
+    june = "extract(month from month_end) = 6 and month_end between '2013-06-01' and '2021-06-30'"
+    px = dataset._read(conn, f"select cik, month_end, source, close_adj from {config.SCHEMA}.prices_monthly where {june} "
+                             f"union all select cik, month_end, 'lab_' || source, close_adj from {config.SCHEMA}.lab_prices "
+                             f"where {june}")  # lab_prices: past holdings, for these checks only
     return px.assign(year=pd.to_datetime(px["month_end"]).dt.year, close_adj=px["close_adj"].astype(float))
 
 
@@ -539,6 +541,7 @@ def main() -> None:
         return
     if stem == "price-list":  # branch strategy/price-list: no strategy is tested
         panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        panel = add_lab_fields(panel, all_specs())
         held = {s["n"]: replay(s, panel, tb, s["n"])["holdings"] for s in all_specs()}
         rows = price_list(held, price_returns(june_prices(conn)))
         print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
