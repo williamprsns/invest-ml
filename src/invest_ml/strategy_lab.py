@@ -17,16 +17,18 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import form4, sec, sec_industry
+from .sources import form4, report_wording, sec, sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
 FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
+WORDING = ("wording_same",)
+WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", *form4.FIELDS}
+          "tax_paid_to_profit", *form4.FIELDS, *WORDING}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -73,6 +75,8 @@ def uses(spec: dict, fields) -> bool:
 def add_lab_fields(panel: pd.DataFrame, specs: list[dict]) -> pd.DataFrame:
     """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them."""
     panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
+    if any(uses(s, WORDING) for s in specs):
+        panel = report_wording.add_fields(panel, pd.read_csv(WORDING_FILE))
     return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
 
 
@@ -426,6 +430,28 @@ def tax_paid_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is the change in a report's wording fit for a strategy? Counts only, no returns.
+
+    panel: companies with spare cash that were read, with their three-digit industry code in sic3."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["wording_same"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        top = some.sort_values(["wording_same", "cik"], ascending=[False, True]).head(30)
+        rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "gap_sic3": stated_gap(g, "sic3"),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "p1_p10_p50_p90": [round(float(v), 4) for v in some["wording_same"].quantile([0.01, 0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["wording_same"].corr(some[k], method="spearman")), 2) for k in
+                              ("report_words", "roic", "loss_years_5", "net_debt_to_op", "sbc_to_rev", "rev_growth",
+                               "log_float")},
+                     "top30_lowest": round(float(top["wording_same"].min()), 4),
+                     "top30_industries": top["industry"].value_counts().head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def stated_gap(g: pd.DataFrame, by: str) -> list[float]:
     """For the audit, counts only: how much more often still-listed companies state a figure than those that left, inside
     each group of column by, weighted by the group's size, with its standard error in points of a share."""
@@ -588,6 +614,30 @@ def main() -> None:
         code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
         for row in tax_paid_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
             print("TAX_PAID_CHECK " + json.dumps(row))
+        return
+    if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        first = pd.Timestamp(int(stem.rsplit("-", 1)[1]), 6, 30) if stem[-1].isdigit() else FIRST_DECISION
+        want = panel[(panel["as_of"] >= first) & (panel["fcf"] > 0)].drop(columns=["ret", "div_ret", "kind"])
+        with sec_industry.bulk() as path:
+            code = want["cik"].map(sec_industry.read_bulk(path, want["cik"].unique(), codes=True))
+            todo = report_wording.plan(path, want[["cik", "as_of"]])
+        conn.close()
+        docs = {r["accession"] for _, found in todo for _, p in found for r in p}
+        print("WORDING_PLAN " + json.dumps({"rows": len(want), "companies": int(want["cik"].nunique()), "found": len(todo),
+                                            "documents": len(docs)}), flush=True)
+        words = report_wording.read_all(todo, "report_wording.csv", minutes=60)
+        print("WORDING_NOTES " + json.dumps(words["note"].value_counts().to_dict()))
+        # A company still unread when time ran out is not a blank: leave it out of the count. One never found is.
+        unread = {c for c, _ in todo} - set(words["cik"])
+        d = report_wording.add_fields(want, words).assign(sic3=code.str.zfill(4).str[:3].to_numpy(),
+                                                          industry=code.map(sec_industry.group).to_numpy())
+        for row in wording_check(d[~d["cik"].isin(unread)], gone):
+            print("WORDING_CHECK " + json.dumps(row))
+        for i, part in enumerate(report_wording.packed(words)):  # the figures themselves, to save as WORDING_FILE
+            print(f"WORDING_DATA {i} {part}")
         return
     if stem == "paid-ahead-why":  # branch strategy/paid-ahead-why: counts and tag names only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)

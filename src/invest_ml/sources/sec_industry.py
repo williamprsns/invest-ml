@@ -8,6 +8,7 @@ company that changed business is placed in its later industry: a small piece of 
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import tempfile
@@ -55,7 +56,9 @@ def read_bulk(path, ciks: Iterable[int], codes: bool = False) -> dict[int, str]:
     return out
 
 
-def load(ciks: Iterable[int], codes: bool = False) -> dict[int, str]:
+@contextlib.contextmanager
+def bulk():
+    """The SEC's bulk submissions file, downloaded for as long as it is needed."""
     import requests
 
     ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
@@ -65,4 +68,9 @@ def load(ciks: Iterable[int], codes: bool = False) -> dict[int, str]:
             for chunk in r.iter_content(chunk_size=8 << 20):
                 tmp.write(chunk)
         tmp.flush()
-        return read_bulk(tmp.name, ciks, codes)
+        yield tmp.name
+
+
+def load(ciks: Iterable[int], codes: bool = False) -> dict[int, str]:
+    with bulk() as path:
+        return read_bulk(path, ciks, codes)

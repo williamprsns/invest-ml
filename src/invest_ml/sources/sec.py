@@ -214,13 +214,24 @@ class DocumentUnavailable(RuntimeError):
 
 
 def fetch_document_text(url: str) -> str:
-    """Download a filing document and strip it to plain text.
+    """Download a filing document and strip it to plain text. Raises as fetch_document does."""
+    return plain_text(fetch_document(url))
 
-    Raises DocumentGone on 404/410, and DocumentUnavailable if 429 or 5xx persists after retries.
-    """
+
+def plain_text(page: str) -> str:
     import html
     import re
 
+    text = re.sub(r"(?is)<(script|style).*?</\1>", " ", page)
+    text = re.sub(r"(?s)<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def fetch_document(url: str) -> str:
+    """Download a filing document as it is.
+
+    Raises DocumentGone on 404/410, and DocumentUnavailable if 429 or 5xx persists after retries.
+    """
     global _last_call
     ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
     wait = _MIN_INTERVAL - (time.monotonic() - _last_call)
@@ -239,9 +250,7 @@ def fetch_document_text(url: str) -> str:
     if r.status_code in (404, 410):
         raise DocumentGone(f"{r.status_code} for {url}")
     r.raise_for_status()
-    text = re.sub(r"(?is)<(script|style).*?</\1>", " ", r.text)
-    text = re.sub(r"(?s)<[^>]+>", " ", text)
-    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+    return r.text
 
 
 def parse_float_per_share(facts: dict) -> list[dict]:
