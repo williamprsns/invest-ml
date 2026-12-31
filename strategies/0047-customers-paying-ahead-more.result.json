@@ -1,0 +1,337 @@
+{
+  "n": 47,
+  "name": "Customers paying ahead more",
+  "verdict": "fail",
+  "rate": 16.6,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 16.6,
+  "worst": -6.4,
+  "best": 41.3,
+  "years_ahead": 4,
+  "beat_random": 0.9539,
+  "luck_bar": 0.9989,
+  "tries": 47,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.12372864023459557,
+      "companies": 0.12372864023459557,
+      "spy": 0.244,
+      "average_company": 0.2312491221190957,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1589,
+      "trained_on": 1307,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.06629688676486974,
+      "companies": 0.06629688676486974,
+      "spy": 0.072,
+      "average_company": 0.0383966578097034,
+      "names": 30,
+      "traded": 1.2521945357974107,
+      "universe": 1645,
+      "trained_on": 2907,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.06399389615567899,
+      "companies": -0.06399389615567899,
+      "spy": 0.04,
+      "average_company": -0.0523446308125338,
+      "names": 30,
+      "traded": 1.1515342829835031,
+      "universe": 1808,
+      "trained_on": 4493,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.21722186535674862,
+      "companies": 0.21722186535674862,
+      "spy": 0.178,
+      "average_company": 0.20099337615224463,
+      "names": 30,
+      "traded": 1.1154583271780925,
+      "universe": 1820,
+      "trained_on": 6164,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.4129183891785036,
+      "companies": 0.4129183891785036,
+      "spy": 0.143,
+      "average_company": 0.15806346611829322,
+      "names": 30,
+      "traded": 1.1812146185778443,
+      "universe": 1720,
+      "trained_on": 7987,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.20731935454816244,
+      "companies": 0.20731935454816244,
+      "spy": 0.101,
+      "average_company": -0.0035228702845009857,
+      "names": 30,
+      "traded": 1.146344865873152,
+      "universe": 1818,
+      "trained_on": 9773,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.2283656416153311,
+      "companies": 0.2283656416153311,
+      "spy": 0.073,
+      "average_company": -0.06651264903174167,
+      "names": 30,
+      "traded": 1.4527065293610122,
+      "universe": 1841,
+      "trained_on": 11524,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.19190683865062177,
+      "companies": 0.19190683865062177,
+      "spy": 0.409,
+      "average_company": 0.5998562101156405,
+      "names": 30,
+      "traded": 1.3183009241852492,
+      "universe": 1787,
+      "trained_on": 13319,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 6.7,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 1.0086,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1420302,
+        "w": 0.0333,
+        "full": 0.7099,
+        "kind": "float",
+        "name": "LogMeIn, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1108524,
+        "w": 0.0333,
+        "full": 0.5157,
+        "kind": "float",
+        "name": "Salesforce, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1484504,
+        "w": 0.0333,
+        "full": 1.2071,
+        "kind": "float",
+        "name": "Gigamon Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1212458,
+        "w": 0.0333,
+        "full": 0.7632,
+        "kind": "float",
+        "name": "PROOFPOINT INC"
+      },
+      {
+        "year": 2014,
+        "cik": 874015,
+        "w": 0.0333,
+        "full": 0.6741,
+        "kind": "float",
+        "name": "IONIS PHARMACEUTICALS INC"
+      },
+      {
+        "year": 2015,
+        "cik": 718877,
+        "w": 0.0333,
+        "full": 1.0687,
+        "kind": "float",
+        "name": "Activision Blizzard, Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1116463,
+        "w": 0.0333,
+        "full": 0.6253,
+        "kind": "float",
+        "name": "ORASURE TECHNOLOGIES INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1280058,
+        "w": 0.0333,
+        "full": 0.5351,
+        "kind": "float",
+        "name": "BLACKBAUD INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1420302,
+        "w": 0.0333,
+        "full": 2.1608,
+        "kind": "float",
+        "name": "LogMeIn, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1596532,
+        "w": 0.0333,
+        "full": 1.4868,
+        "kind": "float",
+        "name": "Arista Networks, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 874015,
+        "w": 0.0333,
+        "full": 1.1459,
+        "kind": "float",
+        "name": "IONIS PHARMACEUTICALS INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1069183,
+        "w": 0.0333,
+        "full": 1.512,
+        "kind": "float",
+        "name": "AXON ENTERPRISE, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 97517,
+        "w": 0.0333,
+        "full": 1.3932,
+        "kind": "float",
+        "name": "TEXAS PACIFIC LAND TRUST"
+      },
+      {
+        "year": 2017,
+        "cik": 1097149,
+        "w": 0.0333,
+        "full": 1.2729,
+        "kind": "float",
+        "name": "ALIGN TECHNOLOGY INC"
+      },
+      {
+        "year": 2018,
+        "cik": 1560327,
+        "w": 0.0333,
+        "full": 1.4005,
+        "kind": "float",
+        "name": "Rapid7, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1385867,
+        "w": 0.0333,
+        "full": 1.2438,
+        "kind": "float",
+        "name": "Coupa Software Inc"
+      },
+      {
+        "year": 2018,
+        "cik": 1463172,
+        "w": 0.0333,
+        "full": 0.8836,
+        "kind": "float",
+        "name": "Zendesk, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1261333,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "DOCUSIGN, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1385867,
+        "w": 0.0333,
+        "full": 1.2551,
+        "kind": "float",
+        "name": "Coupa Software Inc"
+      },
+      {
+        "year": 2019,
+        "cik": 1535379,
+        "w": 0.0333,
+        "full": 0.9378,
+        "kind": "float",
+        "name": "Cloudera, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1627857,
+        "w": 0.0333,
+        "full": 0.9938,
+        "kind": "float",
+        "name": "Sailpoint Technologies Holdings, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1262039,
+        "w": 0.0333,
+        "full": 0.7776,
+        "kind": "float",
+        "name": "Fortinet, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1463172,
+        "w": 0.0333,
+        "full": 0.6115,
+        "kind": "float",
+        "name": "Zendesk, Inc."
+      }
+    ]
+  },
+  "run": 52892259437,
+  "lesson_title": "Customers paying ahead was a technology bet, not a pick",
+  "audit": "Warn, 31 Dec 2026; the fail is certain. Look-ahead: both years of the figure come from the same report, filed by the decision date; the lab's check passed. Missing outcomes: 14 of 240 (5.8%), above the 5% mark, a data Warn. Impossible outcomes: DocuSign 2019 at the +300% cap, LogMeIn 2016 +216%, Gigamon 2014 +121% (+72% real, checked tonight for 45); putting them right can only lower it. Luck: without each year's three best it makes 6.7%. Industry: 3.8 points a year from the industries held (66% technology), 0.05 from picking. With real prices where held: 15.7%.",
+  "lesson": "Companies whose advance payments from customers rose most for their sales made 16.6% a year against 15.2% for the S&P 500 and 12.2% for the average company, ahead in 4 of 8 years, worst year -6.4%, and could be luck. Its whole lead was being in technology: inside each industry the picks did no better than the rest. It beat fastest sales growth (24, 14.2%) by 2.4 points, but not by picking. So the other side of the hidden-future reading found nothing that research spending (45) had not, and within industries it found nothing at all. 47 tries."
+}
