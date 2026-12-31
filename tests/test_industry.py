@@ -72,3 +72,15 @@ def test_split_adds_up_and_finds_a_pure_industry_bet():
     for a, b in zip(s["years"], r["years"], strict=True):
         lead = b["companies"] + policy.COST * b["traded"] - b["average_company"]
         assert a["industry"] + a["picking"] == pytest.approx(lead, abs=5e-4)
+
+
+def test_commodity_funds_are_neither_learned_from_nor_bought(monkeypatch):
+    p = panel()
+    funds = {0, 1, 2}
+    monkeypatch.setattr(sec_industry, "load", lambda ciks, codes=False: {c: "6221" if c in funds else "7372" for c in ciks})
+    kept, out = lab.add_lab_fields(p.copy(), [], keep_funds=True), lab.add_lab_fields(p.copy(), [])
+    assert funds <= set(kept["cik"]) and len(kept) == len(p) and not funds & set(out["cik"])
+    same = kept[~kept["cik"].isin(funds)].reset_index(drop=True)
+    pd.testing.assert_frame_equal(out, same)  # every other row is as it was
+    assert set(kept["industry"]) == {"Finance", "Technology"}
+    assert "sic" not in lab.FIELDS and "sic" not in policy.FEATS
