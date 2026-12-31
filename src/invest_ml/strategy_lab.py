@@ -28,7 +28,7 @@ WORDING = ("wording_same",)
 WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", *form4.FIELDS, *WORDING}
+          "tax_paid_to_profit", "overhead_to_value", *form4.FIELDS, *WORDING}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -430,6 +430,31 @@ def tax_paid_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def overhead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: are selling and head office costs over public value fit for a strategy? Counts only, no
+    returns. panel: companies with spare cash, with their three-digit industry code in sic3. top30: what the idea,
+    judged within industries, would hold."""
+    d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0)].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["overhead_to_value"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        rank = some.assign(r=some.groupby("industry")["overhead_to_value"].rank(pct=True))
+        top = rank.sort_values(["r", "cik"], ascending=[False, True]).head(30)
+        rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "gap_sic3": stated_gap(g, "sic3"),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "over_whole_value": int((some["overhead_to_value"] > 1).sum()),
+                     "p10_p50_p90": [round(float(v), 3) for v in some["overhead_to_value"].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["overhead_to_value"].corr(some[k], method="spearman")), 2) for k in
+                              ("fcf_yield", "earnings_yield", "log_float", "roic", "gross_to_capital", "sbc_to_rev",
+                               "research_to_value")},
+                     "top30_industries": top["industry"].value_counts().to_dict(),
+                     "top30_middle_log_float": round(float(top["log_float"].median()), 2),
+                     "top30_loss_making": int((top["earnings_yield"] < 0).sum())})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     """For the audit only: is the change in a report's wording fit for a strategy? Counts only, no returns.
 
@@ -614,6 +639,15 @@ def main() -> None:
         code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
         for row in tax_paid_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
             print("TAX_PAID_CHECK " + json.dumps(row))
+        return
+    if stem == "overhead-check":  # branch strategy/overhead-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        panel = add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), [])
+        code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
+        for row in overhead_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
+            print("OVERHEAD_CHECK " + json.dumps(row))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
