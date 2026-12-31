@@ -539,6 +539,7 @@ def main() -> None:
         return
     if stem == "price-list":  # branch strategy/price-list: no strategy is tested
         panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        panel = add_lab_fields(panel, all_specs())
         held = {s["n"]: replay(s, panel, tb, s["n"])["holdings"] for s in all_specs()}
         rows = price_list(held, price_returns(june_prices(conn)))
         print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
