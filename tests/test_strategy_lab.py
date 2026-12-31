@@ -149,3 +149,87 @@ def test_price_list_asks_for_unchecked_holdings_only_and_ignores_how_they_did():
 def test_all_specs_leaves_out_results():
     ns = [s["n"] for s in lab.all_specs()]
     assert ns == sorted(set(ns)) and 9 in ns
+
+
+def test_missing_outcomes_counts_reasons_for_listed_companies_only():
+    p = pd.DataFrame({"cik": [1, 2, 3, 4], "as_of": lab.FIRST_DECISION, "log_float": [11.0, 10.0, 9.0, 9.0],
+                      "kind": ["missing", "missing", "missing", "float"],
+                      "why_missing": [("start", 33), ("end", -365), ("start", 40), None]})
+    y = lab.missing_outcomes(p, {3}, {1: "Big"})
+    assert y["years"] == [{"year": 2013, "companies": 4, "missing": 3, "still_listed": 2,
+                           "listed_reasons": {"end no_cover": 1, "start just_outside": 1}}]
+    assert y["largest_listed"][0] == [2013, 1, "Big", "start", 33]
+
+
+def test_dates_check_compares_filled_outcomes_with_prices_and_never_counts_strategies():
+    def f(kinds, rets):
+        return pd.DataFrame({"cik": range(len(kinds)), "as_of": lab.FIRST_DECISION, "kind": kinds, "ret": rets, "div_ret": 0.0})
+    old = f(["float", "missing", "missing"], [0.1, -0.3, -0.3])
+    new = f(["float", "float", "missing", "float"], [0.1, 0.5, -0.3, 0.0])
+    px = pd.DataFrame({"cik": [0, 1], "year": 2013, "px_ret": [0.1, 0.1]})
+    d = lab.dates_check(old, new, px, {2})
+    assert d["years"] == [{"year": 2013, "missing_before": 2, "missing_after": 1, "listed_before": 1, "listed_after": 0,
+                           "joined": 1, "left": 0}]
+    assert d["filled"] == {"rows": 1, "with_price": 1, "median_gap": 0.4, "off_by_over_25pts": 1.0}
+    assert d["had_before"]["median_gap"] == 0 and d["joined_the_test"]["with_price"] == 0
+
+
+def test_tax_paid_check_counts_profitable_companies_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech", "sic3": "737", "fcf": 1.0 if c % 2 else -1.0,
+             "tax_paid_to_profit": np.nan if c >= 20 or (c == 0 and y == 2014) else c / 10,
+             "earnings_yield": 1.0 + c if c < 30 else -1.0,
+             "roic": float(c), "fcf_to_net_income": -float(c), "sbc_to_rev": 1.0 + c, "log_float": 9.0 + c}
+            for y in (2013, 2014) for c in range(40)]
+    a, b = lab.tax_paid_check(pd.DataFrame(rows), {1, 25})  # no ret column at all
+    assert a["profitable"] == 30 and a["of_profitable"] == 0.667 and a["with_spare_cash"] == 10 and a["over_1"] == 9
+    assert a["kept"] is None and b["kept"] == 0.95 and a["like"]["roic"] == 1 and a["like"]["fcf_to_net_income"] == -1
+
+
+def test_research_check_counts_who_states_a_figure_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech" if c < 20 else "Shops",
+             "research_to_value": c / 100 if c < 20 and not (c == 0 and y == 2014) else np.nan, "fcf": 1.0 if c % 2 else -1.0,
+             "sbc_to_rev": float(c), "log_float": 9.0 + c, "earnings_yield": -float(c)} for y in (2013, 2014) for c in range(40)]
+    a, b = lab.research_check(pd.DataFrame(rows), {1, 2, 30})  # no ret column at all
+    assert a["stated"] == 0.5 and a["gap_same_industry"] == 0 and a["kept"] is None and b["kept"] == 0.95
+    assert a["spends_and_spare_cash"] == 10 and a["like_share_pay"] == 1 and a["like_profit"] == -1
+    assert b["gap_same_industry"] < 0  # the only one that stopped stating it is still listed
+
+
+def test_paid_ahead_check_counts_who_states_a_figure_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech" if c < 20 else "Shops", "fcf": 1.0 if c % 2 else -1.0,
+             "paid_ahead_rise": c - 9.5 if c < 20 and not (c == 0 and y == 2014) else np.nan, "paid_ahead_to_rev": 0.1,
+             "sbc_to_rev": float(c), "rev_growth": -float(c), "log_float": 9.0 + c} for y in (2013, 2014) for c in range(40)]
+    a, b = lab.paid_ahead_check(pd.DataFrame(rows), {1, 2, 30})  # no ret column at all
+    assert a["stated"] == 0.5 and a["gap_same_industry"] == 0 and a["kept"] is None and b["kept"] == 0.95
+    assert a["rising_and_spare_cash"] == 5 and a["up"] == 0.5 and a["like_share_pay"] == 1 and a["like_sales_growth"] == -1
+
+
+def test_stated_gap_is_taken_inside_each_group():
+    g = pd.DataFrame({"kind": ["a"] * 4 + ["b"] * 4, "left": [False, False, True, True] * 2,
+                      "has": [True, True, True, True, True, False, False, False]})
+    assert lab.stated_gap(g, "kind")[0] == 0.25  # none in a, a half in b, equal sizes
+
+
+def test_why_lost_names_the_reason_from_reports_already_filed():
+    def facts(*rows):
+        out = {}
+        for tag, end, filed in rows:
+            point = {"end": end, "filed": filed, "val": 1, "form": "10-K"}
+            out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(point)
+        return {"facts": {"us-gaap": out}}
+    end, by, read = pd.Timestamp("2018-12-31"), pd.Timestamp("2019-06-30"), "ContractWithCustomerLiabilityCurrent"
+    assert lab.why_lost(facts((read, "2018-12-31", "2019-02-20")), end, by)[0] == "no_year_before"
+    assert lab.why_lost(facts(("DeferredRevenue", "2018-12-31", "2019-02-20")), end, by) == ("other_tag", ["DeferredRevenue"])
+    late = facts((read, "2018-12-31", "2020-02-20"), (read, "2017-12-31", "2018-02-20"))
+    assert lab.why_lost(late, end, by) == ("nothing", [])
+    tax = facts(("DeferredIncomeTaxLiabilities", "2018-12-31", "2019-02-20"))
+    assert lab.why_lost(tax, end, by) == ("nothing", [])  # deferred tax is not money from customers
+
+
+def test_shares_check_counts_what_moved_and_whether_it_got_nearer():
+    def f(rets):
+        return pd.DataFrame({"cik": range(3), "as_of": lab.FIRST_DECISION, "kind": "float", "ret": rets, "div_ret": 0.0})
+    px = pd.DataFrame({"cik": [0, 1], "year": 2013, "px_ret": [0.1, -0.6]})
+    d = lab.shares_check(f([0.1, 3.0, 3.0]), f([0.1, -0.5, 1.0]), px)
+    assert (d["at_cap_old"], d["at_cap_new"], d["moved_old"]["n"], d["moved_nearer"]) == (2, 0, 1, 1.0)
+    assert d["priced_new"]["off_by_over_25pts"] == 0

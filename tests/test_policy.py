@@ -125,6 +125,42 @@ def test_no_model_sees_past_returns():
     assert not {"past_return", "past_worst"} & set(policy.FEATS)
 
 
+def reports(rows):
+    return pd.DataFrame([{"period_end": pd.Timestamp(e), "filed_on": pd.Timestamp(f)} for e, f in rows])
+
+
+def test_filing_speed_counts_days_and_compares_with_the_companys_own_year_before():
+    now = policy.filing_speed(reports([("2013-12-31", "2014-02-19"), ("2014-12-31", "2015-03-01")]), T)
+    assert now == {"days_to_file": 60.0, "days_to_file_change": 10.0}
+    one = policy.filing_speed(reports([("2014-12-31", "2015-03-01")]), T)
+    assert one["days_to_file"] == 60.0 and np.isnan(one["days_to_file_change"])
+    gap = policy.filing_speed(reports([("2012-12-31", "2013-02-19"), ("2014-12-31", "2015-03-01")]), T)
+    assert np.isnan(gap["days_to_file_change"])  # two years apart
+    late = policy.filing_speed(reports([("2012-12-31", "2013-02-19"), ("2013-12-31", "2014-02-19")]), T)
+    assert all(np.isnan(v) for v in late.values())  # last year's accounts are not out yet
+
+
+def test_filing_speed_uses_only_reports_already_filed():
+    p = pts([("2014-06-30", "2015-02-20", 9e8, 1e7), ("2015-06-30", "2016-02-20", 9e8, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]
+    a, b = (policy.cohort_rows(1, p, none, yearly(past + later), [T], None, None)[0]
+            for later in ([], [(2015, 999.0, 1.0, 1.0)]))  # the 2015 report was filed after T
+    assert a["days_to_file"] == b["days_to_file"] > 0 and a["days_to_file_change"] == b["days_to_file_change"]
+    assert not {"days_to_file", "days_to_file_change", "why_missing"} & set(policy.FEATS)
+
+
+def test_why_missing_agrees_with_outcome_and_reads_dates_only():
+    p = pts([("2015-08-01", "2016-03-20", 9e8, 1e7), ("2016-07-30", "2017-03-20", 9e8, 1e7)])
+    assert policy.outcome(p, T, None, None, 31)[2] == "missing" and policy.why_missing(p, T, 31) == ("start", 32)
+    q = pts([("2015-06-30", "2016-02-20", 9e8, 1e7), ("2016-08-02", "2017-03-20", 9e8, 1e7)])
+    assert policy.outcome(q, T, None, None, 31)[2] == "missing" and policy.why_missing(q, T, 31) == ("end", 33)
+    assert policy.why_missing(q.assign(value_per_share=np.nan, float_usd=np.nan), T, 31) == ("end", 33)
+    far = pts([("2020-06-30", "2021-02-20", 9e8, 1e7), ("2022-06-30", "2023-02-20", 9e8, 1e7)])
+    assert policy.why_missing(far, pd.Timestamp("2020-06-30")) == ("end", -365)  # a later cover is never looked at
+
+
 def covers(rows):
     """rows: accession, date the cover states, filed, public value, the year end the report covers."""
     usd, sh, assets = [], [], []
@@ -178,3 +214,144 @@ def test_a_shop_whose_quarter_ends_in_august_keeps_its_outcome():
                                                           for r in two.iloc[1:].itertuples()]])
     assert policy.outcome(early, t, None, None, policy.OLD_WINDOW)[0] == pytest.approx(3.0)  # the first, as it was recorded
     assert policy.outcome(early, t, None, None)[0] == pytest.approx(0.25)
+
+
+def spending(rows):
+    """rows: tag, year end, filed, dollars."""
+    out = {}
+    for tag, end, filed, val in rows:
+        start = (pd.Timestamp(end) - pd.Timedelta(days=364)).date().isoformat()
+        point = {"start": start, "end": end, "filed": filed, "val": val, "form": "10-K"}
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(point)
+    d = pd.DataFrame(policy.parse_research({"facts": {"us-gaap": out}}), columns=["period_end", "filed_on", "research"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_research_keeps_the_figure_its_own_report_gave():
+    main, other, _ = policy.RESEARCH_TAGS
+    d = spending([(other, "2014-12-31", "2015-02-20", 30.0), (other, "2014-12-31", "2016-02-20", 99.0),
+                  (main, "2014-12-31", "2016-02-20", 40.0)])  # restated and re-tagged a year later
+    assert d["research"].tolist() == [30.0] and str(d["filed_on"].iloc[0].date()) == "2015-02-20"
+    same_day = spending([(other, "2014-12-31", "2015-02-20", 30.0), (main, "2014-12-31", "2015-02-20", 40.0)])
+    assert same_day["research"].tolist() == [40.0]
+
+
+def test_research_figures_use_only_what_was_filed_by_the_decision_date():
+    main = policy.RESEARCH_TAGS[0]
+    p = pts([("2014-06-30", "2015-02-20", 1e9, 1e7), ("2015-06-30", "2016-02-20", 1.1e9, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past, own = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)], (main, "2014-12-31", "2015-02-20", 25.0)
+
+    def row(accounts, spent):
+        return policy.cohort_rows(1, p, none, yearly(accounts), [T], None, None, research=spending(spent))[0]
+
+    for r in (row(past, [own]), row(past + [(2015, 1.0, 1.0, 1.0)], [own, (main, "2015-12-31", "2016-02-20", 999.0)])):
+        assert r["research_to_value"] == pytest.approx(25.0 / 1e9) and r["research_to_rev"] == pytest.approx(0.25)
+    for spent in ([(main, "2014-12-31", "2016-02-20", 25.0)], [(main, "2013-12-31", "2014-02-20", 25.0)], []):
+        assert np.isnan(row(past, spent)["research_to_value"])  # filed too late, an older year, or never stated
+    assert not {"research_to_value", "research_to_rev"} & set(policy.FEATS)
+
+
+def taxes(rows):
+    """rows: (tag, year end, filed, value) -> what load() hands to cohort_rows"""
+    out: dict = {}
+    for tag, end, filed, val in rows:
+        start = str(pd.Timestamp(end) - pd.DateOffset(years=1) + pd.Timedelta(days=1))[:10]
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(
+            {"start": start, "end": end, "filed": filed, "val": val, "form": "10-K", "accn": filed})
+    d = pd.DataFrame(policy.parse_tax_paid({"facts": {"us-gaap": out}}), columns=["period_end", "filed_on", "tax_paid", "pretax"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_tax_paid_uses_only_what_was_filed_by_the_decision_date():
+    paid, pretax = policy.TAX_PAID_TAGS[0], policy.PRETAX_TAGS[0]
+    last, t = pd.Series({"period_end": "2014-12-31"}), pd.Timestamp("2015-06-30")
+    own = [(paid, "2014-12-31", "2015-02-20", 30.0), (pretax, "2014-12-31", "2015-02-20", 100.0)]
+    def figure(rows, last=last):
+        return policy.tax_paid_field(taxes(rows), last, t)["tax_paid_to_profit"]
+    assert figure(own) == pytest.approx(0.3)
+    later = [(paid, "2014-12-31", "2016-02-20", 99.0), (paid, "2015-12-31", "2016-02-20", 50.0),
+             (pretax, "2015-12-31", "2016-02-20", 60.0), (policy.TAX_PAID_TAGS[1], "2014-12-31", "2016-02-20", 77.0)]
+    assert figure(own + later) == pytest.approx(0.3)  # next year's report changes nothing
+    assert np.isnan(figure([own[0], (pretax, "2014-12-31", "2015-08-01", 100.0)]))  # one side filed after the decision
+    assert np.isnan(figure([own[0]])) and np.isnan(figure([]))  # never a guess
+    assert np.isnan(figure([own[0], (pretax, "2014-12-31", "2015-02-20", -5.0)]))  # no profit to compare with
+    assert np.isnan(figure(own, pd.Series({"period_end": "2013-12-31"})))
+    assert figure([(paid, "2014-12-31", "2015-02-20", -10.0), own[1]]) == pytest.approx(-0.1)  # a refund
+    assert "tax_paid_to_profit" not in policy.FEATS
+
+
+def advances(rows):
+    """rows: tag, report, year end, filed, dollars."""
+    out = {}
+    for tag, accn, end, filed, val in rows:
+        point = {"accn": accn, "end": end, "filed": filed, "val": val, "form": "10-K"}
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(point)
+    found = policy.parse_paid_ahead({"facts": {"us-gaap": out}})
+    d = pd.DataFrame(found, columns=["period_end", "filed_on", "paid_ahead", "before"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_paid_ahead_compares_years_inside_one_report_so_a_new_tag_is_not_growth():
+    new, old, *_ = policy.PAID_AHEAD_TAGS
+    d = advances([(old, "a", "2017-12-31", "2018-02-20", 10.0), (old, "a", "2016-12-31", "2018-02-20", 8.0),
+                  (new, "b", "2018-12-31", "2019-02-20", 30.0), (new, "b", "2017-12-31", "2019-02-20", 28.0)])
+    d = d.set_index("period_end")
+    assert d.loc["2017-12-31", ["paid_ahead", "before"]].tolist() == [10.0, 8.0]  # not the 28 a later report gives
+    assert d.loc["2018-12-31", ["paid_ahead", "before"]].tolist() == [30.0, 28.0]  # not 30 against 10
+    alone = advances([(old, "a", "2014-12-31", "2015-02-20", 10.0)])
+    assert np.isnan(alone["before"].iloc[0])
+
+
+def test_paid_ahead_figures_use_only_what_was_filed_by_the_decision_date():
+    tag = policy.PAID_AHEAD_TAGS[1]
+    p = pts([("2014-06-30", "2015-02-20", 1e9, 1e7), ("2015-06-30", "2016-02-20", 1.1e9, 1e7)])
+    none = pd.DataFrame(columns=["period_end", "filed_on", "div", "tag"]).astype(
+        {"period_end": "datetime64[ns]", "filed_on": "datetime64[ns]"})
+    past = [(2013, 40.0, 20.0, 80.0), (2014, 60.0, 30.0, 90.0)]
+    own = [(tag, "a", "2014-12-31", "2015-02-20", 25.0), (tag, "a", "2013-12-31", "2015-02-20", 20.0)]
+    later = [(tag, "b", "2015-12-31", "2016-02-20", 999.0), (tag, "b", "2014-12-31", "2016-02-20", 500.0)]
+
+    def row(accounts, paid):
+        return policy.cohort_rows(1, p, none, yearly(accounts), [T], None, None, advance=advances(paid))[0]
+
+    for r in (row(past, own), row(past + [(2015, 1.0, 1.0, 1.0)], own + later)):
+        assert r["paid_ahead_to_rev"] == pytest.approx(0.25) and r["paid_ahead_rise"] == pytest.approx(0.05)
+    for paid in (later, own[1:], []):  # filed too late, an older year, or never stated
+        assert np.isnan(row(past, paid)["paid_ahead_to_rev"]) and np.isnan(row(past, paid)["paid_ahead_rise"])
+    assert not {"paid_ahead_to_rev", "paid_ahead_rise"} & set(policy.FEATS)
+
+
+def test_paid_ahead_reads_the_whole_amount_only_when_it_must():
+    def pt(end, val):
+        return {"end": end, "val": val, "filed": "2019-02-20", "accn": "a", "form": "10-K"}
+    def read(tags):
+        got = policy.parse_paid_ahead({"facts": {"us-gaap": {t: {"units": {"USD": ps}} for t, ps in tags.items()}}})
+        return next((r["paid_ahead"], r["before"]) for r in got if r["period_end"] == pd.Timestamp("2018-12-31"))
+    whole = [pt("2018-12-31", 50.0), pt("2017-12-31", 40.0)]
+    assert read({"ContractWithCustomerLiability": whole}) == (50.0, 40.0)
+    both = {"ContractWithCustomerLiability": whole, "DeferredRevenueCurrent": [pt("2018-12-31", 30.0), pt("2017-12-31", 28.0)]}
+    assert read(both) == (30.0, 28.0)  # the part due within a year comes first
+    alone = {**both, "DeferredRevenueCurrent": [pt("2018-12-31", 30.0)]}
+    assert read(alone) == (50.0, 40.0)  # but a figure with its year before beats one without, never mixing the two
+
+
+def test_june_value_is_divided_by_junes_shares_when_a_report_says_them():
+    def count(accn, form, at, filed, n):
+        return {"accn": accn, "form": form, "end": at, "filed": filed, "val": n}
+    facts = {"facts": {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [
+        count("q1", "10-Q", "2020-07-22", "2020-08-05", 380.0), count("k", "10-K", "2021-02-03", "2021-02-17", 670.0),
+        count("late", "10-Q/A", "2020-07-01", "2021-05-01", 1.0)]}}}}}  # the amendment came after the yearly report
+    cover = {"cik": 1, "float_date": pd.Timestamp("2020-06-30").date(), "float_usd": 3800.0, "shares": 670.0,
+             "value_per_share": 3800 / 670, "filed_on": pd.Timestamp("2021-02-17").date()}
+    assert policy.june_shares(facts, [cover])[0]["value_per_share"] == pytest.approx(10.0)
+    alone = {**cover, "float_date": pd.Timestamp("2019-06-28").date()}
+    assert policy.june_shares(facts, [alone])[0]["shares"] == 670.0  # no count near that June: the report's own stays
+
+
+def test_a_reverse_split_of_any_size_is_not_a_gain():
+    a = {"float_usd": 300.0, "shares": 168.0, "value_per_share": 300 / 168}
+    b = {"float_usd": 105.0, "shares": 14.0, "value_per_share": 7.5}
+    assert policy.per_share_return(a, {**b, "june": True}) == pytest.approx(-0.65)
+    assert policy.per_share_return(a, b) == pytest.approx(3.2)  # as recorded up to strategy 43

@@ -8,21 +8,25 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
+from collections import Counter
 
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import form4, sec_industry
+from .sources import form4, sec, sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
 FIRST_DECISION, LAST_DECISION = pd.Timestamp("2013-06-30"), pd.Timestamp("2020-06-30")
 # S&P 500 total return, July to June, as recorded for investing tries 1 to 5.
 SPY = {2013: 0.244, 2014: 0.072, 2015: 0.040, 2016: 0.178, 2017: 0.143, 2018: 0.101, 2019: 0.073, 2020: 0.409}
-FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", *form4.FIELDS}
+FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
+          "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
+          "tax_paid_to_profit", *form4.FIELDS}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -181,6 +185,25 @@ def price_check(panel: pd.DataFrame, px_ret: pd.DataFrame) -> tuple[pd.DataFrame
     return real.drop(columns=["year", "px_ret"]), out
 
 
+def shares_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame) -> dict:
+    """For the audit of the June share count: are outcomes nearer the real June prices we hold? No strategy is looked at."""
+    k = ["cik", "as_of"]
+    m = old[[*k, "kind", "ret", "div_ret"]].merge(new[[*k, "kind", "ret"]], on=k, suffixes=("_old", "_new"))
+    m = m[m["as_of"] >= FIRST_DECISION].assign(year=lambda d: d["as_of"].dt.year)
+    out = {"rows": len(m)}
+    for side in ("old", "new"):
+        out[f"missing_{side}"] = int((m[f"kind_{side}"] == "missing").sum())
+        out[f"at_cap_{side}"] = int((m[f"ret_{side}"] >= policy.CAP).sum())
+    m = m[(m["kind_old"] == "float") & (m["kind_new"] == "float")].merge(px_ret, on=["cik", "year"])
+    a, b = ((m[c] + m["div_ret"] - m["px_ret"]).abs() for c in ("ret_old", "ret_new"))
+    moved = (m["ret_old"] - m["ret_new"]).abs() > 0.05
+    def said(g):
+        return {"n": len(g), "median_gap": round(float(g.median()), 4), "off_by_over_25pts": round(float((g > 0.25).mean()), 4),
+                "off_by_over_100pts": int((g > 1).sum())} if len(g) else {"n": 0}
+    return out | {"priced_old": said(a), "priced_new": said(b), "moved_old": said(a[moved]), "moved_new": said(b[moved]),
+                  "moved_nearer": round(float((b < a)[moved].mean()), 4) if moved.any() else None}
+
+
 def replay(spec: dict, panel: pd.DataFrame, tb: pd.Series, tries: int) -> dict:
     spec = check_spec(spec)
     if panel["as_of"].max() > LAST_DECISION:
@@ -290,6 +313,190 @@ def holdings_audit(book: list[dict], comp: pd.DataFrame, prices: dict) -> list[d
     return out
 
 
+def missing_outcomes(panel: pd.DataFrame, delisted: set[int], names: dict) -> dict:
+    """For the audit, counts only: why the lab found no outcome for a company, and whether it is still listed.
+
+    just_outside is a cover value 32 to 45 days from the June it is needed for (the lab looks within 31);
+    other_date is one up to 200 days away; no_cover means nothing nearer. Never looks at a return."""
+    d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["kind"] == "missing")]
+    end, days = d["why_missing"].str[0], d["why_missing"].str[1].abs()
+    size = np.select([end == "units", days <= 45, days <= 200], ["units", "just_outside", "other_date"], "no_cover")
+    d = d.assign(year=d["as_of"].dt.year, end=end, size=size, listed=~d["cik"].isin(delisted))
+    of = panel.groupby(panel["as_of"].dt.year).size()
+    years = [{"year": int(y), "companies": int(of[y]), "missing": len(g), "still_listed": int(g["listed"].sum()),
+              "listed_reasons": {f"{a} {b}": int(n) for (a, b), n in g[g["listed"]].groupby(["end", "size"]).size().items()}}
+             for y, g in d.groupby("year")]
+    big = d[d["listed"]].sort_values("log_float", ascending=False).groupby("year").head(12)
+    return {"years": years, "largest_listed": [[r.year, int(r.cik), str(names.get(r.cik, "")), *r.why_missing]
+                                               for r in big.sort_values("year").itertuples()]}
+
+
+def speed_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit, counts only: how many companies filing_speed covers, split by whether they have left the market."""
+    out, gone = [], panel["cik"].isin(delisted)
+    for t, c in panel[panel["as_of"] >= FIRST_DECISION].groupby("as_of"):
+        row = {"year": int(t.year), "companies": len(c)}
+        for f in ("days_to_file", "days_to_file_change"):
+            has, g = c[f].notna(), gone.loc[c.index]
+            row[f] = {"covered": round(float(has.mean()), 3), "left_market": round(float(has[g].mean()), 3),
+                      "still_listed": round(float(has[~g].mean()), 3), "below_zero": int((c[f] < 0).sum()),
+                      "p10_p50_p90": [round(float(v), 1) for v in c[f].quantile([0.1, 0.5, 0.9])]}
+        row["size_rank_corr"] = round(float(c["days_to_file"].corr(c["log_float"], method="spearman")), 3)
+        row["change_size_rank_corr"] = round(float(c["days_to_file_change"].corr(c["log_float"], method="spearman")), 3)
+        out.append(row)
+    return out
+
+
+def research_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is what companies say they spend on research fit for a strategy? Counts only, no returns.
+
+    gap_same_industry compares, inside each industry, how often companies that later left the market and those still
+    listed state a figure, weighted by the industry's size: a wide gap would give survivors away. kept is how many of
+    last June's companies with a figure still have one. like_share_pay is the rank correlation with pay in shares."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["research_to_value"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        by = g.groupby(["industry", "left"])["has"].agg(["mean", "size"]).unstack()
+        both = by.dropna()
+        w = both["size"].sum(axis=1)
+        gap = float(((both[("mean", False)] - both[("mean", True)]) * w).sum() / w.sum()) if len(both) else np.nan
+        some, still = g[g["research_to_value"] > 0], g[g["cik"].isin(prev)]
+        rows.append({"year": int(y), "companies": len(g), "stated": round(float(g["has"].mean()), 3),
+                     "stated_listed": round(float(g.loc[~g["left"], "has"].mean()), 3),
+                     "stated_left": round(float(g.loc[g["left"], "has"].mean()), 3), "gap_same_industry": round(gap, 3),
+                     "spends_and_spare_cash": int((some["fcf"] > 0).sum()),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "over_whole_value": int((g["research_to_value"] > 1).sum()),
+                     **{k: round(float(some["research_to_value"].corr(some[f], method="spearman")), 2) for k, f in
+                        (("like_share_pay", "sbc_to_rev"), ("like_size", "log_float"), ("like_profit", "earnings_yield"))},
+                     "industries": some["industry"].value_counts(normalize=True).round(2).head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
+def paid_ahead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is money customers paid in advance fit for a strategy? Counts only, no returns.
+
+    Read as research_check, for the rise in the year. up is the share of stated rises above zero: a jump for June 2019
+    alone would mean the 2018 change of sales rules is being read as growth."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["paid_ahead_rise"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        by = g.groupby(["industry", "left"])["has"].agg(["mean", "size"]).unstack().dropna()
+        w = by["size"].sum(axis=1)
+        gap = float(((by[("mean", False)] - by[("mean", True)]) * w).sum() / w.sum()) if len(by) else np.nan
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        rows.append({"year": int(y), "companies": len(g), "stated": round(float(g["has"].mean()), 3),
+                     "level_stated": round(float(g["paid_ahead_to_rev"].notna().mean()), 3), "gap_same_industry": round(gap, 3),
+                     "rising_and_spare_cash": int(((some["paid_ahead_rise"] > 0) & (some["fcf"] > 0)).sum()),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "up": round(float((some["paid_ahead_rise"] > 0).mean()), 3),
+                     "over_a_years_sales": int((some["paid_ahead_to_rev"] > 1).sum()),
+                     "p10_p50_p90": [round(float(v), 4) for v in some["paid_ahead_rise"].quantile([0.1, 0.5, 0.9])],
+                     **{k: round(float(some["paid_ahead_rise"].corr(some[f], method="spearman")), 2) for k, f in
+                        (("like_share_pay", "sbc_to_rev"), ("like_sales_growth", "rev_growth"), ("like_size", "log_float"))},
+                     "industries": some["industry"].value_counts(normalize=True).round(2).head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
+def tax_paid_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is tax paid over reported profit fit for a strategy? Counts only, no returns.
+
+    The column sic3 is the three-digit industry code. of_profitable is the share of companies with a profit that state
+    a figure. kept is how many of last June's profitable companies with a figure, and still with a profit, have one."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d[d["earnings_yield"] > 0]  # the figure needs a profit, so everyone else is blank by design
+    d = d.assign(left=d["cik"].isin(delisted), has=d["tax_paid_to_profit"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        rows.append({"year": int(y), "profitable": len(g), "of_profitable": round(float(g["has"].mean()), 3),
+                     "gap_sic3": stated_gap(g, "sic3"), "with_spare_cash": int((some["fcf"] > 0).sum()),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "over_1": int((some["tax_paid_to_profit"] > 1).sum()),
+                     "refunds": int((some["tax_paid_to_profit"] < 0).sum()),
+                     "p10_p50_p90": [round(float(v), 3) for v in some["tax_paid_to_profit"].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["tax_paid_to_profit"].corr(some[k], method="spearman")), 2) for k in
+                              ("roic", "earnings_yield", "fcf_to_net_income", "sbc_to_rev", "log_float")},
+                     "industries": some["industry"].value_counts(normalize=True).round(2).head(4).to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
+def stated_gap(g: pd.DataFrame, by: str) -> list[float]:
+    """For the audit, counts only: how much more often still-listed companies state a figure than those that left, inside
+    each group of column by, weighted by the group's size, with its standard error in points of a share."""
+    c = g.groupby([by, "left"])["has"].agg(["mean", "size"]).unstack().dropna()
+    w = c["size"].sum(axis=1) / c["size"].to_numpy().sum()
+    gap = ((c[("mean", False)] - c[("mean", True)]) * w).sum()
+    var = sum(c[("mean", k)] * (1 - c[("mean", k)]) / c[("size", k)] for k in (False, True))
+    return [round(float(gap), 3), round(float((var * w**2).sum() ** 0.5), 3)]
+
+
+def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str, list[str]]:
+    """For the audit, tags only: what became of a figure on money paid in advance in the report on year_end, filed by by.
+
+    no_year_before: a tag the lab reads holds this year end, but not the one before. other_tag: only a tag the lab does
+    not read holds it. nothing: no such tag at all."""
+    found: dict[str, set[bool]] = {}
+    for tag, node in facts.get("facts", {}).get("us-gaap", {}).items():
+        if not re.match(r"ContractWithCustomerLiab|Deferred(Revenue|Income(?!Tax))|Customer(Advances|Deposits)", tag):
+            continue
+        for p in node.get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and "start" not in p and pd.Timestamp(p["filed"]) <= by:
+                off = (year_end - pd.Timestamp(p["end"])).days
+                if off == 0 or 350 <= off <= 380 and pd.Timestamp(p["filed"]) > year_end:
+                    found.setdefault(tag, set()).add(off == 0)
+    now = sorted(t for t, ends in found.items() if True in ends)
+    if any(t in policy.PAID_AHEAD_TAGS for t in now):
+        return "no_year_before", now
+    return ("other_tag" if now else "nothing"), now
+
+
+def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
+    """For the audit of the cover-date fix: what it fills, and whether the outcomes it fills agree with the real June
+    prices we hold as well as the outcomes we already had do. No strategy's picks or returns are looked at."""
+    k = ["cik", "as_of"]
+    m = old[[*k, "kind"]].merge(new[[*k, "kind", "ret", "div_ret"]], on=k, how="outer", suffixes=("_old", "_new"))
+    m = m[m["as_of"] >= FIRST_DECISION]
+    m = m.assign(year=m["as_of"].dt.year, listed=~m["cik"].isin(delisted)).merge(px_ret, on=["cik", "year"], how="left")
+    gap = (m["ret"] + m["div_ret"] - m["px_ret"]).abs()
+    was, now = m["kind_old"], m["kind_new"]
+    groups = {"had_before": (was == "float") & (now == "float"), "filled": (was == "missing") & (now == "float"),
+              "joined_the_test": was.isna() & (now == "float")}
+    out = {"years": [{"year": int(y), "missing_before": int((g["kind_old"] == "missing").sum()),
+                      "missing_after": int((g["kind_new"] == "missing").sum()),
+                      "listed_before": int((g["listed"] & (g["kind_old"] == "missing")).sum()),
+                      "listed_after": int((g["listed"] & (g["kind_new"] == "missing")).sum()),
+                      "joined": int(g["kind_old"].isna().sum()), "left": int(g["kind_new"].isna().sum())}
+                     for y, g in m.groupby("year")]}
+    for name, w in groups.items():
+        g = gap[w].dropna()
+        out[name] = {"rows": int(w.sum()), "with_price": len(g), "median_gap": round(float(g.median()), 4) if len(g) else None,
+                     "off_by_over_25pts": round(float((g > 0.25).mean()), 4) if len(g) else None}
+    return out
+
+
+def cover_dates(cik: int) -> list[list]:
+    """For the audit: every public-value date a company's yearly reports state, to June 2021's report, and whether the
+    same report gives a share count (without one the lab can't use it). Dates and forms only."""
+    import requests
+
+    ua = config.require(config.load().sec_user_agent, "SEC_USER_AGENT")
+    got = {}
+    for tag in ("EntityPublicFloat", "EntityCommonStockSharesOutstanding"):
+        r = requests.get(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/dei/{tag}.json",
+                         headers={"User-Agent": ua}, timeout=60)
+        r.raise_for_status()
+        got[tag] = [p for ps in r.json()["units"].values() for p in ps]
+    counted = {p["accn"] for p in got["EntityCommonStockSharesOutstanding"]}
+    return [[p["end"], p["filed"], p["form"], p["accn"] in counted]
+            for p in got["EntityPublicFloat"] if p["filed"] < "2022-07-01"]
+
+
 def main() -> None:
     from . import db, trades
 
@@ -298,6 +505,15 @@ def main() -> None:
     conn.read_only = True
     if stem == "accounts-check":  # branch strategy/accounts-check: figures only, no strategy
         print("ACCOUNTS_CHECK " + policy.compare_accounts(conn).round(4).to_json(orient="records"))
+        return
+    if stem == "june-shares":  # branch strategy/june-shares: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        old, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_shares=False)
+        new, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        print("SHARES_CHECK " + json.dumps(shares_check(old, new, price_returns(june_prices(conn)))), flush=True)
+        old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
+        for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
     if stem == "rejudge":  # branch strategy/rejudge: no new strategy is tested
         specs = all_specs()
@@ -327,6 +543,70 @@ def main() -> None:
         rows = price_list(held, price_returns(june_prices(conn)))
         print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
                                            r["first"], r["last"]] for r in rows]))
+        return
+    if stem == "cover-dates":  # branch strategy/cover-dates: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        old, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_dates=False)
+        new, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        print("DATES_CHECK " + json.dumps(dates_check(old, new, price_returns(june_prices(conn)), gone)), flush=True)
+        old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
+        for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
+    if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested
+        panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        found = missing_outcomes(panel, gone, comp["name"].to_dict())
+        print("MISSING_CHECK " + json.dumps(found))
+        print("SPEED_CHECK " + json.dumps(speed_check(panel, gone)))
+        for cik in dict.fromkeys(r[1] for r in found["largest_listed"][:40]):
+            print("COVER_DATES " + json.dumps([cik, cover_dates(cik)]))
+        return
+    if stem == "research-check":  # branch strategy/research-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        for row in research_check(add_lab_fields(panel, []), gone):
+            print("RESEARCH_CHECK " + json.dumps(row))
+        return
+    if stem == "paid-ahead-check":  # branch strategy/paid-ahead-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        for row in paid_ahead_check(add_lab_fields(panel, []), gone):
+            print("PAID_AHEAD_CHECK " + json.dumps(row))
+        d = panel[panel["as_of"] >= FIRST_DECISION]
+        code = d["cik"].map(sec_industry.load(d["cik"].unique(), codes=True))
+        d = d.assign(year=d["as_of"].dt.year, left=d["cik"].isin(gone), has=d["paid_ahead_rise"].notna(),
+                     sic3=code.str.zfill(4).str[:3])
+        for y, g in d.groupby("year"):  # condition (b) is read here, inside three-digit industry codes
+            print("STATED_GAP " + json.dumps({"year": int(y), "sic3": stated_gap(g, "sic3")}))
+        return
+    if stem == "tax-paid-check":  # branch strategy/tax-paid-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        panel = add_lab_fields(panel, [])
+        code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
+        for row in tax_paid_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
+            print("TAX_PAID_CHECK " + json.dumps(row))
+        return
+    if stem == "paid-ahead-why":  # branch strategy/paid-ahead-why: counts and tag names only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        d = panel[panel["as_of"] >= FIRST_DECISION]
+        code = d["cik"].map(sec_industry.load(d["cik"].unique(), codes=True))
+        d = d.assign(year=d["as_of"].dt.year, left=d["cik"].isin(gone), has=d["paid_ahead_rise"].notna(),
+                     broad=code.map(sec_industry.group), sic2=code.str.zfill(4).str[:2], sic3=code.str.zfill(4).str[:3])
+        for y, g in d.groupby("year"):
+            print("STATED_GAP " + json.dumps({"year": int(y), **{k: stated_gap(g, k) for k in ("broad", "sic2", "sic3")}}))
+        for y in (2018, 2019, 2020):
+            was = set(d.loc[(d["year"] == y - 1) & d["has"], "cik"])
+            lost = d[(d["year"] == y) & d["cik"].isin(was) & ~d["has"]]
+            fund = dataset._read(conn, f"select cik, period_end, filed_on from {config.SCHEMA}.fundamentals "
+                                       f"where filed_on <= '{y}-06-30'").sort_values("period_end").groupby("cik").last()
+            why = [why_lost(sec.fetch_company_facts(int(c)), pd.Timestamp(fund.loc[c, "period_end"]), pd.Timestamp(y, 6, 30))
+                   for c in lost["cik"]]
+            print("WHY_LOST " + json.dumps({"year": y, "lost": len(why), "why": dict(Counter(w for w, _ in why)),
+                                            "tags": Counter(" + ".join(ts) for w, ts in why if w == "other_tag").most_common(9)}))
         return
     if stem == "insider-check":  # branch strategy/insider-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
