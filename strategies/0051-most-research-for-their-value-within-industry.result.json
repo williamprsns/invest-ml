@@ -1,0 +1,337 @@
+{
+  "n": 51,
+  "name": "Most research for their value, within industry",
+  "verdict": "fail",
+  "rate": 13.6,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 13.6,
+  "worst": -19.3,
+  "best": 97.9,
+  "years_ahead": 4,
+  "beat_random": 0.7574,
+  "luck_bar": 0.999,
+  "tries": 51,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.25408708503294525,
+      "companies": 0.25408708503294525,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1301,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.023873730082035256,
+      "companies": -0.023873730082035256,
+      "spy": 0.072,
+      "average_company": 0.03820131855760646,
+      "names": 30,
+      "traded": 1.2632142038261966,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 6,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.19345262639929825,
+      "companies": -0.19345262639929825,
+      "spy": 0.04,
+      "average_company": -0.052188332938085266,
+      "names": 30,
+      "traded": 1.3330550238461556,
+      "universe": 1791,
+      "trained_on": 4456,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.24088186608434461,
+      "companies": 0.24088186608434461,
+      "spy": 0.178,
+      "average_company": 0.20303642585616308,
+      "names": 30,
+      "traded": 1.0183731608396362,
+      "universe": 1808,
+      "trained_on": 6111,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.22188983361085346,
+      "companies": 0.22188983361085346,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.3022036571933238,
+      "universe": 1707,
+      "trained_on": 7917,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": -0.08999648594216683,
+      "companies": -0.08999648594216683,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 1.1362345942555507,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.02806023975756108,
+      "companies": 0.02806023975756108,
+      "spy": 0.073,
+      "average_company": -0.06933075936758248,
+      "names": 30,
+      "traded": 1.281291519617514,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.9786945211914927,
+      "companies": 0.9786945211914927,
+      "spy": 0.409,
+      "average_company": 0.5995537738704083,
+      "names": 30,
+      "traded": 1.1960897018495105,
+      "universe": 1775,
+      "trained_on": 13210,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 2.8,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1392522,
+        "w": 0.0333,
+        "full": 1.676,
+        "kind": "float",
+        "name": "Freescale Semiconductor, Ltd."
+      },
+      {
+        "year": 2013,
+        "cik": 1060736,
+        "w": 0.0333,
+        "full": 1.1195,
+        "kind": "float",
+        "name": "Seagen Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 877212,
+        "w": 0.0333,
+        "full": 0.9554,
+        "kind": "float",
+        "name": "ZEBRA TECHNOLOGIES CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1160958,
+        "w": 0.0333,
+        "full": 0.5291,
+        "kind": "float",
+        "name": "INPHI Corp"
+      },
+      {
+        "year": 2014,
+        "cik": 920424,
+        "w": 0.0333,
+        "full": 0.4976,
+        "kind": "float",
+        "name": "VIRTU ITG HOLDINGS LLC"
+      },
+      {
+        "year": 2014,
+        "cik": 712034,
+        "w": 0.0333,
+        "full": 0.3585,
+        "kind": "float",
+        "name": "ACCO BRANDS Corp"
+      },
+      {
+        "year": 2015,
+        "cik": 1320461,
+        "w": 0.0333,
+        "full": 1.6479,
+        "kind": "float",
+        "name": "Cooper-Standard Holdings Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1013857,
+        "w": 0.0333,
+        "full": 0.1841,
+        "kind": "float",
+        "name": "PEGASYSTEMS INC"
+      },
+      {
+        "year": 2015,
+        "cik": 837465,
+        "w": 0.0333,
+        "full": 0.1455,
+        "kind": "float",
+        "name": "Callaway Golf Co"
+      },
+      {
+        "year": 2016,
+        "cik": 1637913,
+        "w": 0.0333,
+        "full": 2.1084,
+        "kind": "float",
+        "name": "Milacron Holdings Corp."
+      },
+      {
+        "year": 2016,
+        "cik": 750004,
+        "w": 0.0333,
+        "full": 1.8826,
+        "kind": "float",
+        "name": "Light & Wonder, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1013857,
+        "w": 0.0333,
+        "full": 1.2518,
+        "kind": "float",
+        "name": "PEGASYSTEMS INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1008848,
+        "w": 0.0333,
+        "full": 2.2169,
+        "kind": "float",
+        "name": "Acorda Therapeutics, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1364954,
+        "w": 0.0333,
+        "full": 1.5216,
+        "kind": "float",
+        "name": "CHEGG, INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1356104,
+        "w": 0.0333,
+        "full": 0.9419,
+        "kind": "float",
+        "name": "Mellanox Technologies, Ltd."
+      },
+      {
+        "year": 2018,
+        "cik": 855658,
+        "w": 0.0333,
+        "full": 1.0642,
+        "kind": "float",
+        "name": "LATTICE SEMICONDUCTOR CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1160958,
+        "w": 0.0333,
+        "full": 0.5173,
+        "kind": "float",
+        "name": "INPHI Corp"
+      },
+      {
+        "year": 2018,
+        "cik": 877212,
+        "w": 0.0333,
+        "full": 0.4621,
+        "kind": "float",
+        "name": "ZEBRA TECHNOLOGIES CORP"
+      },
+      {
+        "year": 2019,
+        "cik": 855658,
+        "w": 0.0333,
+        "full": 1.567,
+        "kind": "float",
+        "name": "LATTICE SEMICONDUCTOR CORP"
+      },
+      {
+        "year": 2019,
+        "cik": 1039399,
+        "w": 0.0333,
+        "full": 0.8682,
+        "kind": "float",
+        "name": "FORMFACTOR INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1113232,
+        "w": 0.0333,
+        "full": 0.8507,
+        "kind": "float",
+        "name": "AXCELIS TECHNOLOGIES INC"
+      },
+      {
+        "year": 2020,
+        "cik": 750004,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Light & Wonder, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 896841,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "AVID TECHNOLOGY, INC."
+      },
+      {
+        "year": 2020,
+        "cik": 1576427,
+        "w": 0.0333,
+        "full": 2.5443,
+        "kind": "float",
+        "name": "Criteo S.A."
+      }
+    ]
+  },
+  "run": 53077219633,
+  "lesson_title": "Research bought cheaply was a bet on technology",
+  "audit": "Warn, 1 Jan 2027; the fail is certain. Look-ahead: rule pushed before the run, research spending is the first-filed figure public by each decision date, no model, locked years not loaded; CHECK strategy 3 reads 14.9%. Missing outcomes: 17 of 240 (7%), above 5%, a Warn on the data. Impossible outcomes: holdings above +100% include four already checked against real prices for 45: Cooper-Standard 2015 +165% recorded (+29% real), Acorda 2017 +222% (+46%), Seagen 2013 +112% (+22%) and Lattice 2019 +157% (+95%); Avid and Magnite-type gains in 2020 are real. Putting them right only lowers the result, so the fail stands. One year: without each year's best three holdings it makes 2.8%, and most of the picking gain is 2020. Industry: industries +2.8 points a year, picking +1.4, with picking negative in 5 of 8 years.",
+  "lesson": "Judged against its own industry, research spending for the value of the shares made 13.6% a year, against 22.3% for the same figure across the whole market (45), 15.2% for the S&P 500 and 12.2% for the average company. It fell more than half way from 45 to the average company, which its own test set as the sign that 45 was mainly an industry bet: 45 made its money by buying technology and health cheaply in years that suited them, not by picking the better spender inside an industry. With 50, this closes the reading that spending on the future earns more when priced low: it did not hold for selling costs at all, nor for research inside industries. Only share pay in loss-making companies (29 and 31) kept most of its result inside industries. 51 tries so far."
+}
