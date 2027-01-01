@@ -15,7 +15,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 
 from . import config, dataset
 from .features import fundamentals
-from .sources import sec
+from .sources import bankruptcy, sec
 
 N_GROWTH, N_DIVIDEND, COST = 24, 16, 0.003
 SAFE_ETF_FEE = 0.001
@@ -619,8 +619,9 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
             window = WINDOW if fix_dates else OLD_WINDOW
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax,
-                                over)
+            books = bankruptcy.new_books(facts)  # an outcome, never a feature: see bankruptcy.put_right
+            rows += [{**r, "new_books_known": bankruptcy.new_books_known(books, r["as_of"])} for r in
+                     cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax, over)]
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")
