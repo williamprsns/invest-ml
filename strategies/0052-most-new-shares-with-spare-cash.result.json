@@ -1,0 +1,337 @@
+{
+  "n": 52,
+  "name": "Most new shares, with spare cash",
+  "verdict": "fail",
+  "rate": 12.9,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 12.9,
+  "worst": -8.3,
+  "best": 81.1,
+  "years_ahead": 2,
+  "beat_random": 0.7008,
+  "luck_bar": 0.999,
+  "tries": 52,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.25246292277208127,
+      "companies": 0.25246292277208127,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1301,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.023114667733476823,
+      "companies": 0.023114667733476823,
+      "spy": 0.072,
+      "average_company": 0.03820131855760646,
+      "names": 30,
+      "traded": 1.8331697166526364,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.0831005551526692,
+      "companies": -0.0831005551526692,
+      "spy": 0.04,
+      "average_company": -0.052188332938085266,
+      "names": 30,
+      "traded": 1.8209294440526702,
+      "universe": 1791,
+      "trained_on": 4456,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.14618410751300695,
+      "companies": 0.14618410751300695,
+      "spy": 0.178,
+      "average_company": 0.20303642585616308,
+      "names": 30,
+      "traded": 1.8771607223850701,
+      "universe": 1808,
+      "trained_on": 6111,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.12285042446693992,
+      "companies": 0.12285042446693992,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.8732881593213269,
+      "universe": 1707,
+      "trained_on": 7917,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.009018603831317348,
+      "companies": 0.009018603831317348,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 1.8666666666666667,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.04471278837458884,
+      "companies": -0.04471278837458884,
+      "spy": 0.073,
+      "average_company": -0.06933075936758248,
+      "names": 30,
+      "traded": 1.9387269831206992,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.8114464874983189,
+      "companies": 0.8114464874983189,
+      "spy": 0.409,
+      "average_company": 0.5995537738704083,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1775,
+      "trained_on": 13210,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 3.9,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1273801,
+        "w": 0.0333,
+        "full": 2.6429,
+        "kind": "float",
+        "name": "NORTHSTAR REALTY FINANCE CORP."
+      },
+      {
+        "year": 2013,
+        "cik": 1528837,
+        "w": 0.0333,
+        "full": 1.9939,
+        "kind": "float",
+        "name": "Sanchez Energy Corp"
+      },
+      {
+        "year": 2013,
+        "cik": 891014,
+        "w": 0.0333,
+        "full": 0.9325,
+        "kind": "float",
+        "name": "MINERALS TECHNOLOGIES INC"
+      },
+      {
+        "year": 2014,
+        "cik": 901491,
+        "w": 0.0333,
+        "full": 0.819,
+        "kind": "float",
+        "name": "PAPA JOHNS INTERNATIONAL INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1476045,
+        "w": 0.0333,
+        "full": 0.791,
+        "kind": "float",
+        "name": "Chatham Lodging Trust"
+      },
+      {
+        "year": 2014,
+        "cik": 916365,
+        "w": 0.0333,
+        "full": 0.5325,
+        "kind": "float",
+        "name": "TRACTOR SUPPLY CO /DE/"
+      },
+      {
+        "year": 2015,
+        "cik": 824142,
+        "w": 0.0333,
+        "full": 0.2317,
+        "kind": "float",
+        "name": "AAON, INC."
+      },
+      {
+        "year": 2015,
+        "cik": 1571949,
+        "w": 0.0333,
+        "full": 0.1626,
+        "kind": "float",
+        "name": "Intercontinental Exchange, Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1042729,
+        "w": 0.0333,
+        "full": 0.1556,
+        "kind": "float",
+        "name": "MERCANTILE BANK CORP"
+      },
+      {
+        "year": 2016,
+        "cik": 1613859,
+        "w": 0.0333,
+        "full": 1.2446,
+        "kind": "float",
+        "name": "PRA Health Sciences, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 874716,
+        "w": 0.0333,
+        "full": 0.7497,
+        "kind": "float",
+        "name": "IDEXX LABORATORIES INC /DE"
+      },
+      {
+        "year": 2016,
+        "cik": 1590717,
+        "w": 0.0333,
+        "full": 0.4409,
+        "kind": "float",
+        "name": "CareTrust REIT, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 896264,
+        "w": 0.0333,
+        "full": 1.0384,
+        "kind": "float",
+        "name": "USANA HEALTH SCIENCES INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1004702,
+        "w": 0.0333,
+        "full": 0.6944,
+        "kind": "float",
+        "name": "OCEANFIRST FINANCIAL CORP"
+      },
+      {
+        "year": 2017,
+        "cik": 851520,
+        "w": 0.0333,
+        "full": 0.663,
+        "kind": "float",
+        "name": "EXPONENT INC"
+      },
+      {
+        "year": 2018,
+        "cik": 1478242,
+        "w": 0.0333,
+        "full": 0.8371,
+        "kind": "float",
+        "name": "IQVIA HOLDINGS INC."
+      },
+      {
+        "year": 2018,
+        "cik": 1437352,
+        "w": 0.0333,
+        "full": 0.5009,
+        "kind": "float",
+        "name": "EVERBRIDGE, INC."
+      },
+      {
+        "year": 2018,
+        "cik": 1253986,
+        "w": 0.0333,
+        "full": 0.4188,
+        "kind": "float",
+        "name": "ARBOR REALTY TRUST INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1725057,
+        "w": 0.0333,
+        "full": 1.7276,
+        "kind": "float",
+        "name": "Dayforce, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1069878,
+        "w": 0.0333,
+        "full": 0.8026,
+        "kind": "float",
+        "name": "TREX CO INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1303313,
+        "w": 0.0333,
+        "full": 0.4684,
+        "kind": "float",
+        "name": "LHC Group, Inc"
+      },
+      {
+        "year": 2020,
+        "cik": 895126,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "EXPAND ENERGY Corp"
+      },
+      {
+        "year": 2020,
+        "cik": 1104485,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "NORTHERN OIL & GAS, INC."
+      },
+      {
+        "year": 2020,
+        "cik": 1657853,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "HERTZ GLOBAL HOLDINGS, INC"
+      }
+    ]
+  },
+  "run": 53078506168,
+  "lesson_title": "Issuing shares neither hurt nor helped",
+  "audit": "Warn, 1 Jan 2027; the fail is certain. Look-ahead: rule pushed before the run, share counts from reports filed by each decision date, no model, locked years not loaded; CHECK strategy 3 reads 14.9%. Missing outcomes: 11 of 240 (4.6%). Impossible outcomes: three holdings at the +300% cap in 2020. Expand Energy (then Chesapeake) filed for bankruptcy on 28 June 2020 and its old shares were cancelled in February 2021, so it should count as -100%, not +300%: a lab error of the kind seen on 27 Dec. Northern Oil & Gas cut its share count tenfold in 2020, so its +300% is likely a split misread. Hertz was already in bankruptcy; its old shares did rise several times over by June 2021, so the cap may be near right. Putting these right lowers 2020 by roughly 10 to 13 points and the yearly rate by over a point, so the fail stands. One year: without each year's best three it makes 3.9%. Industry: 42% of holdings in finance (banks and property trusts issuing shares to buy others); industries +0.5 points a year, picking +1.6, nearly all in 2019 and 2020.",
+  "lesson": "Companies with spare cash that issued the most new shares made 12.9% a year, the same as the average company (12.2%) and below the S&P 500 (15.2%), ahead of it in only 2 of 8 years. So the published finding that heavy issuers go on to lag did not show in these years, and neither did any reward: with 12 and 40, how a company's share count moves picks nothing on its own. Most of the list was banks and property trusts buying others with shares, not the staff share pay of 29 and 31. So 29 and 31 did not do well because of dilution or in spite of it; what mattered there is what the share pay marks in a company that reports a loss yet takes in cash. The lab still counts some bankruptcies as big gains (Chesapeake 2020 here), which needs a written fix before more results near the bar are believed. 52 tries so far."
+}
