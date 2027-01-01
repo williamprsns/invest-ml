@@ -610,6 +610,26 @@ def main() -> None:
         print("PRICE_LIST " + json.dumps([[r["cik"], str(comp["name"].get(r["cik"], "")), r["holdings"], r["strategies"],
                                            r["first"], r["last"]] for r in rows]))
         return
+    if stem == "fails-check":  # branch strategy/fails-check: audit of a price source, no strategy is tested
+        from .sources import sec_fails
+
+        specs = [s for s in all_specs() if any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        panel = add_lab_fields(panel, specs)
+        held = {s["n"]: pd.DataFrame(replay(s, panel, tb, s["n"])["holdings"]) for s in specs}
+        px_ret = price_returns(june_prices(conn))
+        h = pd.concat([v.assign(n=k) for k, v in held.items()], ignore_index=True)
+        un = h[["year", "cik"]].drop_duplicates().merge(px_ret[["cik", "year"]], how="left", indicator=True)
+        un = un[un["_merge"] == "left_only"][["year", "cik"]]
+        want = set(h["cik"]) | set(px_ret["cik"])
+        names = dataset._read(conn, f"select cik, name, ticker, aliases from {config.SCHEMA}.companies")
+        fails_ret = sec_fails.returns(sec_fails.match(sec_fails.fetch(), names[names["cik"].isin(want)]))
+        print("FAILS_CHECK " + json.dumps(sec_fails.check(fails_ret, px_ret, un)), flush=True)
+        big = h[h["full"] > 1.0].merge(fails_ret, on=["cik", "year"], how="left").merge(px_ret, on=["cik", "year"], how="left")
+        print("FAILS_BIG " + json.dumps([[int(r.n), int(r.year), int(r.cik), str(comp["name"].get(r.cik, "")), float(r.full),
+                                          None if pd.isna(r.fails_ret) else round(float(r.fails_ret), 4),
+                                          None if pd.isna(r.px_ret) else round(float(r.px_ret), 4)] for r in big.itertuples()]))
+        return
     if stem == "cover-dates":  # branch strategy/cover-dates: audit of a data fix, no new strategy is tested
         specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
         old, tb, _, _, _ = policy.load(conn, LAST_DECISION, fix_dates=False)
