@@ -668,6 +668,24 @@ def main() -> None:
         for row in rejudge(specs, old, bankruptcy.put_right(old, events), tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
+    if stem == "fresh-start-tags":  # branch strategy/fresh-start-tags: tag names and dates only, no strategy, no returns
+        for cik in (
+                [6201, 20520, 38079, 77159, 77281, 320575, 351817, 837173, 874499, 892986, 895126, 904080,
+                913144, 931336, 943861, 945436, 945764, 949039, 1004980, 1012477, 1013606, 1013871, 1022646,
+                1031296, 1037016, 1037676, 1045309, 1060990, 1064728, 1166126, 1255474, 1281922, 1282266,
+                1282648, 1326428, 1330849, 1349436, 1357371, 1379895, 1384072, 1394954, 1434621, 1458891,
+                1486159, 1489137, 1496631, 1502034, 1517342, 1521847, 1525773, 1532750, 1549848, 1594686,
+                1603923, 1609253, 1615817, 1655020, 1657853, 1669812, 1722287, 1735707]):
+            facts, seen = sec.fetch_company_facts(cik), {}
+            for space, tags in (facts or {}).get("facts", {}).items():
+                for tag, node in tags.items():
+                    if re.search(r"(?i)fresh.?start|postconfirmation|preconfirmation|reorganizationvalue|successor", tag):
+                        ps = [p for v in node.get("units", {}).values() for p in v if p.get("filed", "") < "2022-07-01"]
+                        if ps:
+                            seen[f"{space}:{tag}"] = sorted({(p["end"], min(q["filed"] for q in ps if q["end"] == p["end"]))
+                                                             for p in ps})[:4]
+            print("FRESH_START " + json.dumps([cik, (facts or {}).get("entityName"), seen]), flush=True)
+        return
     if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested
         panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
