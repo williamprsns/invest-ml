@@ -355,3 +355,33 @@ def test_a_reverse_split_of_any_size_is_not_a_gain():
     b = {"float_usd": 105.0, "shares": 14.0, "value_per_share": 7.5}
     assert policy.per_share_return(a, {**b, "june": True}) == pytest.approx(-0.65)
     assert policy.per_share_return(a, b) == pytest.approx(3.2)  # as recorded up to strategy 43
+
+
+def overheads(rows):
+    """rows: (tag, year end, filed, value) -> what load() hands to cohort_rows"""
+    out: dict = {}
+    for tag, end, filed, val in rows:
+        start = str(pd.Timestamp(end) - pd.DateOffset(years=1) + pd.Timedelta(days=1))[:10]
+        out.setdefault(tag, {"units": {"USD": []}})["units"]["USD"].append(
+            {"start": start, "end": end, "filed": filed, "val": val, "form": "10-K", "accn": filed})
+    d = pd.DataFrame(policy.parse_overhead({"facts": {"us-gaap": out}}), columns=["period_end", "filed_on", "overhead"])
+    return d.assign(period_end=pd.to_datetime(d["period_end"]), filed_on=pd.to_datetime(d["filed_on"]))
+
+
+def test_overhead_uses_only_what_was_filed_by_the_decision_date():
+    whole, (sell, office) = policy.OVERHEAD_TAG, policy.OVERHEAD_PARTS
+    last, t = pd.Series({"period_end": "2014-12-31"}), pd.Timestamp("2015-06-30")
+
+    def figure(rows, last=last):
+        return policy.overhead_field(overheads(rows), last, t, 200.0)["overhead_to_value"]
+
+    own = [(whole, "2014-12-31", "2015-02-20", 50.0)]
+    split = [(sell, "2014-12-31", "2015-02-20", 30.0), (office, "2014-12-31", "2015-02-20", 10.0)]
+    later = [(whole, "2014-12-31", "2016-02-20", 99.0), (whole, "2015-12-31", "2016-02-20", 70.0)]
+    assert figure(own) == figure(own + split) == figure(own + later) == pytest.approx(0.25)  # restated later: no change
+    assert figure(split) == figure(split + later) == pytest.approx(0.2)  # nor does a total first given a year later
+    assert np.isnan(figure(split[1:])) and np.isnan(figure([]))  # head office alone, or nothing: never a guess
+    assert np.isnan(figure([(whole, "2014-12-31", "2015-08-01", 50.0)]))  # filed after the decision
+    assert np.isnan(figure(split[:1] + [(office, "2014-12-31", "2015-08-01", 10.0)]))  # half of it was
+    assert np.isnan(figure(own, pd.Series({"period_end": "2013-12-31"})))
+    assert "overhead_to_value" not in policy.FEATS

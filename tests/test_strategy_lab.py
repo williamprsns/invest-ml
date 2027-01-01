@@ -233,3 +233,14 @@ def test_shares_check_counts_what_moved_and_whether_it_got_nearer():
     d = lab.shares_check(f([0.1, 3.0, 3.0]), f([0.1, -0.5, 1.0]), px)
     assert (d["at_cap_old"], d["at_cap_new"], d["moved_old"]["n"], d["moved_nearer"]) == (2, 0, 1, 1.0)
     assert d["priced_new"]["off_by_over_25pts"] == 0
+
+
+def test_overhead_check_counts_companies_with_spare_cash_and_never_reads_a_return():
+    rows = [{"cik": c, "as_of": pd.Timestamp(y, 6, 30), "industry": "Tech", "sic3": "737", "fcf": 1.0 if c < 40 else -1.0,
+             "overhead_to_value": np.nan if c == 0 and y == 2014 else c / 20, "fcf_yield": float(c), "roic": -float(c),
+             "earnings_yield": 1.0 if c % 2 else -1.0, "log_float": 9.0 + c, "gross_to_capital": float(c),
+             "sbc_to_rev": float(c), "research_to_value": float(c)} for y in (2013, 2014) for c in range(50)]
+    a, b = lab.overhead_check(pd.DataFrame(rows), {1, 25})  # no ret column at all
+    assert a["companies"] == a["with_figure"] == 40 and a["kept"] is None and b["kept"] == 0.975
+    assert a["over_whole_value"] == 19 and a["like"]["fcf_yield"] == 1 and a["like"]["roic"] == -1
+    assert a["top30_industries"] == {"Tech": 30} and a["top30_loss_making"] == 15
