@@ -1,0 +1,337 @@
+{
+  "n": 53,
+  "name": "Sales growth speeding up most, within industry",
+  "verdict": "fail",
+  "rate": 10.8,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 10.8,
+  "worst": -12.1,
+  "best": 81.4,
+  "years_ahead": 2,
+  "beat_random": 0.4305,
+  "luck_bar": 0.9991,
+  "tries": 53,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": false,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.30743938162321544,
+      "companies": 0.30743938162321544,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1301,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.034845250719936924,
+      "companies": -0.034845250719936924,
+      "spy": 0.072,
+      "average_company": 0.03820131855760646,
+      "names": 30,
+      "traded": 1.8820466954079602,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.12123421269293315,
+      "companies": -0.12123421269293315,
+      "spy": 0.04,
+      "average_company": -0.052188332938085266,
+      "names": 30,
+      "traded": 1.9807069385183438,
+      "universe": 1791,
+      "trained_on": 4456,
+      "missing": 2,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.14332569319259253,
+      "companies": 0.14332569319259253,
+      "spy": 0.178,
+      "average_company": 0.20303642585616308,
+      "names": 30,
+      "traded": 1.9333333333333333,
+      "universe": 1808,
+      "trained_on": 6111,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.06873167953747102,
+      "companies": 0.06873167953747102,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.9333333333333333,
+      "universe": 1707,
+      "trained_on": 7917,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.046018892815524806,
+      "companies": 0.046018892815524806,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.11697720312978137,
+      "companies": -0.11697720312978137,
+      "spy": 0.073,
+      "average_company": -0.06933075936758248,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.813627359296462,
+      "companies": 0.813627359296462,
+      "spy": 0.409,
+      "average_company": 0.5995537738704083,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1775,
+      "trained_on": 13210,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 2.3,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1067701,
+        "w": 0.0333,
+        "full": 1.3574,
+        "kind": "float",
+        "name": "UNITED RENTALS, INC."
+      },
+      {
+        "year": 2013,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 1.0086,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1276187,
+        "w": 0.0333,
+        "full": 0.8197,
+        "kind": "float",
+        "name": "Energy Transfer LP"
+      },
+      {
+        "year": 2014,
+        "cik": 880631,
+        "w": 0.0333,
+        "full": 0.8143,
+        "kind": "float",
+        "name": "WisdomTree, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1005284,
+        "w": 0.0333,
+        "full": 0.5957,
+        "kind": "float",
+        "name": "UNIVERSAL DISPLAY CORP \\PA\\"
+      },
+      {
+        "year": 2014,
+        "cik": 1084048,
+        "w": 0.0333,
+        "full": 0.4323,
+        "kind": "float",
+        "name": "ZIFF DAVIS, INC."
+      },
+      {
+        "year": 2015,
+        "cik": 60977,
+        "w": 0.0333,
+        "full": 0.3034,
+        "kind": "float",
+        "name": "LYDALL INC /DE/"
+      },
+      {
+        "year": 2015,
+        "cik": 916076,
+        "w": 0.0333,
+        "full": 0.2805,
+        "kind": "float",
+        "name": "MARTIN MARIETTA MATERIALS INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1025378,
+        "w": 0.0333,
+        "full": 0.2285,
+        "kind": "float",
+        "name": "W. P. Carey Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1318568,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Everi Holdings Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1434621,
+        "w": 0.0333,
+        "full": 0.9219,
+        "kind": "float",
+        "name": "LendingTree, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1082923,
+        "w": 0.0333,
+        "full": 0.8006,
+        "kind": "float",
+        "name": "STAMPS.COM INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1071739,
+        "w": 0.0333,
+        "full": 0.5405,
+        "kind": "float",
+        "name": "CENTENE CORP"
+      },
+      {
+        "year": 2017,
+        "cik": 840489,
+        "w": 0.0333,
+        "full": 0.5146,
+        "kind": "float",
+        "name": "FirstCash Holdings, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1049502,
+        "w": 0.0333,
+        "full": 0.437,
+        "kind": "float",
+        "name": "MKS INC"
+      },
+      {
+        "year": 2018,
+        "cik": 1005284,
+        "w": 0.0333,
+        "full": 1.1909,
+        "kind": "float",
+        "name": "UNIVERSAL DISPLAY CORP \\PA\\"
+      },
+      {
+        "year": 2018,
+        "cik": 789460,
+        "w": 0.0333,
+        "full": 0.797,
+        "kind": "float",
+        "name": "WORLD KINECT CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1690666,
+        "w": 0.0333,
+        "full": 0.6,
+        "kind": "float",
+        "name": "Xperi Corp"
+      },
+      {
+        "year": 2019,
+        "cik": 1419612,
+        "w": 0.0333,
+        "full": 1.2829,
+        "kind": "float",
+        "name": "SOLAREDGE TECHNOLOGIES, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1668397,
+        "w": 0.0333,
+        "full": 0.408,
+        "kind": "float",
+        "name": "Medpace Holdings, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 37785,
+        "w": 0.0333,
+        "full": 0.2192,
+        "kind": "float",
+        "name": "FMC CORP"
+      },
+      {
+        "year": 2020,
+        "cik": 78814,
+        "w": 0.0333,
+        "full": 3.0468,
+        "kind": "float",
+        "name": "PITNEY BOWES INC /DE/"
+      },
+      {
+        "year": 2020,
+        "cik": 1318568,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Everi Holdings Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1458891,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Noble Corp"
+      }
+    ]
+  },
+  "run": 53079987937,
+  "lesson_title": "Sales speeding up picked nothing",
+  "audit": "Warn, 1 Jan 2027; the fail is certain. Look-ahead: rule pushed before the run, both years of sales growth come from reports filed by each decision date, no model, locked years not loaded; CHECK strategy 3 reads 14.9%. Missing outcomes: 13 of 240 (5.4%), just above 5%, a Warn on the data. Impossible outcomes: Noble Corp 2020 at the +300% cap went bankrupt on 31 July 2020 and its old shares were cancelled, so it should count as -100%, the second bankruptcy counted as a gain tonight (Chesapeake in 52); Pitney Bowes 2020 is recorded at +305% where its June closes give about +240%; Everi 2016 and 2020 at the cap rose more than that. Putting these right lowers the result, so the fail stands. One year: without each year's best three it makes 2.3%. Industry: industries +0.9 points a year, picking -0.3; the picks did worse than their own industry in 6 of 8 years.",
+  "lesson": "Among companies with spare cash and growing sales, those whose sales growth sped up most against their own industry made 10.8% a year, below the average company (12.2%) and the S&P 500 (15.2%), ahead of it in only 2 of 8 years, and did worse than their own industry in 6 of 8. So a speed-up in yearly sales is in the price by July, as were sales growth itself (24) and improving margins (13). After 44, the only figures that carried anything inside industries were ones few investors watch (filing dates, share pay in loss-making companies), not the headline numbers of a report. 53 tries so far."
+}
