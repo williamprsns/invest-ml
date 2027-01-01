@@ -17,7 +17,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import form4, report_wording, sec, sec_industry
+from .sources import form4, report_wording, sec, sec_industry, spin_offs
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
@@ -28,7 +28,7 @@ WORDING = ("wording_same",)
 WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", "overhead_to_value", *form4.FIELDS, *WORDING}
+          "tax_paid_to_profit", "overhead_to_value", *form4.FIELDS, *spin_offs.FIELDS, *WORDING}
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -89,6 +89,8 @@ def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = Fa
         panel = without_funds(panel)
     if any(uses(s, WORDING) for s in specs):
         panel = report_wording.add_fields(panel, pd.read_csv(WORDING_FILE))
+    if any(uses(s, spin_offs.FIELDS) for s in specs):
+        panel = spin_offs.add_fields(panel, spin_offs.fetch())
     return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
 
 
@@ -674,6 +676,14 @@ def main() -> None:
         code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
         for row in overhead_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
             print("OVERHEAD_CHECK " + json.dumps(row))
+        return
+    if stem == "spin-off-check":  # branch strategy/spin-off-check: names and counts only, no strategy is tested
+        panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one. Only whether one exists stays.
+        panel = panel[panel["as_of"] >= FIRST_DECISION].assign(none=lambda d: d["kind"] == "missing")
+        panel = spin_offs.add_fields(add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), []), spin_offs.fetch())
+        print("SPIN_OFF_CHECK " + json.dumps(spin_offs.check(panel, gone, comp["name"].to_dict(), panel["none"])))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
