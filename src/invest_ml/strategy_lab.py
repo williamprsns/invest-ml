@@ -28,7 +28,8 @@ WORDING = ("wording_same",)
 WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", "overhead_to_value", *form4.FIELDS, *WORDING}
+          "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", *form4.FIELDS, *WORDING}
+RIVALS = 5  # fewest rivals with a figure for their middle one to mean anything
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -78,6 +79,24 @@ def without_funds(panel: pd.DataFrame) -> pd.DataFrame:
     return panel[panel["sic"] != sec_industry.FUNDS].reset_index(drop=True)
 
 
+def add_rivals(panel: pd.DataFrame) -> pd.DataFrame:
+    """Adds rivals_capital_growth: how fast the money tied up in a company's rivals grew in their last reported year.
+
+    Rivals share its three-digit SEC industry code and are in the same June's list, itself left out, companies that later
+    left the market included. The middle rival counts, so one merger can't move it. Each rival's figure was public that
+    June, because capital_growth is. Blank with fewer than RIVALS of them, or no code. No model sees it."""
+    code = panel["sic"].fillna("").astype(str).str.zfill(4).str[:3].where(panel["sic"].fillna("").astype(str).str.len() >= 3)
+    out = pd.Series(np.nan, index=panel.index)
+    for _, g in panel.groupby([panel["as_of"], code])["capital_growth"]:
+        v = g.to_numpy(dtype=float)
+        for i, k in enumerate(g.index):
+            others = np.delete(v, i)
+            others = others[~np.isnan(others)]
+            if len(others) >= RIVALS:
+                out[k] = float(np.median(others))
+    return panel.assign(rivals_capital_growth=out)
+
+
 def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = False) -> pd.DataFrame:
     """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them.
 
@@ -87,6 +106,8 @@ def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = Fa
     panel["industry"] = panel["sic"].map(sec_industry.group)
     if not keep_funds:
         panel = without_funds(panel)
+    if any(uses(s, ("rivals_capital_growth",)) for s in specs):
+        panel = add_rivals(panel)
     if any(uses(s, WORDING) for s in specs):
         panel = report_wording.add_fields(panel, pd.read_csv(WORDING_FILE))
     return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
@@ -469,6 +490,29 @@ def overhead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def rivals_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is the growth of rivals' capital fit for a strategy? Counts only, no returns.
+
+    panel: good companies with spare cash, with their three-digit industry code in sic3. top30: what the idea would hold."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["rivals_capital_growth"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        top = some.sort_values(["rivals_capital_growth", "cik"]).head(30)
+        share = {side: round(float(g.loc[g["left"] == v, "has"].mean()), 3) for side, v in (("left", True), ("listed", False))}
+        rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "stated": share,
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "p10_p50_p90": [round(float(v), 3) for v in some["rivals_capital_growth"].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["rivals_capital_growth"].corr(some[k], method="spearman")), 2) for k in
+                              ("capital_growth", "rev_growth", "roic", "log_float", "earnings_yield", "sbc_to_rev",
+                               "gross_to_capital")},
+                     "top30_codes": top["sic3"].value_counts().to_dict(),
+                     "top30_industries": top["industry"].value_counts().to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     """For the audit only: is the change in a report's wording fit for a strategy? Counts only, no returns.
 
@@ -674,6 +718,15 @@ def main() -> None:
         code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
         for row in overhead_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
             print("OVERHEAD_CHECK " + json.dumps(row))
+        return
+    if stem == "rivals-check":  # branch strategy/rivals-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        panel = add_rivals(add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), []))
+        good = panel[(panel["fcf"] > 0) & (panel["roic"] > panel.groupby("as_of")["roic"].transform("median"))]
+        for row in rivals_check(good.assign(sic3=good["sic"].astype(str).str.zfill(4).str[:3]), gone):
+            print("RIVALS_CHECK " + json.dumps(row))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
