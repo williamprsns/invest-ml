@@ -12,6 +12,7 @@ on:
           - fundamentals
           - prices --source wiki
           - prices --source tiingo
+          - prices --source held
           - labels
           - filings
           - train

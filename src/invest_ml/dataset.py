@@ -13,7 +13,7 @@ S = config.SCHEMA
 
 def _read(conn, sql: str, params=None) -> pd.DataFrame:
     with conn.cursor() as cur:
-        cur.execute(sql, params or [])
+        cur.execute(sql, params or None)  # None: a % in the query (like 'held:%') is only text, not a placeholder
         cols = [d.name for d in cur.description]
         return pd.DataFrame(cur.fetchall(), columns=cols)
 

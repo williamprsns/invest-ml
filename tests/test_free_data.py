@@ -336,3 +336,29 @@ def test_held_prices_stop_at_june_2021_share_the_allowance_and_never_reach_the_l
     assert asked == ["a", "b"]  # most used first, and no more than the allowance
     assert {t for t, _ in stored} == {"lab_prices", "source_fetches"}  # never prices_monthly, which labels read
     assert [r["month_end"] for t, rows in stored if t == "lab_prices" for r in rows] == [date(2021, 6, 30)] * 2
+
+
+def test_a_query_with_a_percent_sign_is_read_as_written():
+    """1 Jan 2027: key like 'held:%' stopped the past-holdings price step, because psycopg takes % for a placeholder
+    whenever it is given parameters, even an empty list. Runs psycopg's own reading of the query, without a database."""
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from psycopg._queries import PostgresQuery
+    from psycopg.adapt import Transformer
+
+    from invest_ml import dataset
+
+    sent = []
+
+    def execute(sql, params=None):
+        q = PostgresQuery(Transformer())
+        q.convert(sql, params)
+        sent.append(q.query.decode())
+
+    cur = SimpleNamespace(execute=execute, description=[SimpleNamespace(name="key")], fetchall=lambda: [("held:7:a",)])
+    conn = SimpleNamespace(cursor=lambda: nullcontext(cur))
+    assert dataset._read(conn, "select key from t where key like 'held:%'")["key"].tolist() == ["held:7:a"]
+    assert sent == ["select key from t where key like 'held:%'"]
+    dataset._read(conn, "select key from t where key = %s", ["a"])
+    assert sent[-1] == "select key from t where key = $1"
