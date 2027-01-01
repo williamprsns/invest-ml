@@ -257,11 +257,81 @@ def _delisted_frame(conn) -> pd.DataFrame:
     return df
 
 
+HELD_LIST = "docs/price-list.csv"  # past holdings no real price has checked, most used first, chosen without their returns
+LAB_PRICES_END = date(2021, 6, 30)  # nothing later is stored: strategies never see the years after it
+
+
+def _tiingo_budget(conn, limit: int | None) -> int:
+    """Symbols left this month. Every Tiingo job draws on the same free allowance."""
+    with conn.cursor() as cur:
+        cur.execute(f"select count(*) from {S}.source_fetches where source = 'tiingo' "
+                    f"and fetched_at >= date_trunc('month', now())")
+        return int(limit or 450) - cur.fetchone()[0]
+
+
+def held_symbols(c, supported: pd.DataFrame) -> list[str]:
+    """Tiingo symbols to ask for a past holding: its own if it is still listed and Tiingo has it from before June 2021,
+    otherwise up to two that ended when it left the market and fit its name. None means nothing is spent on it."""
+    if pd.isna(c.delisted_on):
+        t = str(c.ticker).lower() if isinstance(c.ticker, str) and c.ticker else ""
+        s = supported[supported["ticker"].astype(str).str.lower() == t]
+        return [t] if t and (s["startDate"].dropna() < LAB_PRICES_END).any() else []
+    d = pd.to_datetime(c.delisted_on).date()
+    return px.tiingo_candidates(supported, d, c.ticker, names=[c.name, *(c.aliases or [])])[:2]
+
+
+def cmd_held_prices(conn, args) -> None:
+    """Real prices for companies the strategies held, for checking their results only. They go to lab_prices, a table no
+    label and no model reads, so the risk model can't change because of which companies a strategy happened to pick."""
+    token = config.require(os.environ.get("TIINGO_API_KEY"), "TIINGO_API_KEY")
+    budget = _tiingo_budget(conn, args.limit)
+    if budget <= 0:
+        print("Tiingo budget for this month already used.")
+        return
+    supported = px.tiingo_supported()
+    held = pd.read_csv(HELD_LIST)[["cik"]]
+    comp = dataset._read(conn, f"select c.cik, c.name, c.aliases, c.ticker, d.delisted_on from {S}.companies c "
+                               f"left join {S}.delistings d using (cik)")
+    asked = set(dataset._read(conn, f"select key from {S}.source_fetches where source = 'tiingo' and key like 'held:%'")
+                .get("key", pd.Series(dtype=str)))
+    found = 0
+    with db.job_log(conn, "prices_held") as log:
+        for c in held.merge(comp, on="cik").itertuples(index=False):
+            for t in [t for t in held_symbols(c, supported) if f"held:{c.cik}:{t}" not in asked]:
+                if budget <= 0:
+                    return
+                budget -= 1
+                try:
+                    if pd.notna(c.delisted_on):  # a symbol found by date and letters must also carry the company's name
+                        meta = px.tiingo_meta(t, token)
+                        names = [n for n in [c.name, *(c.aliases or [])] if isinstance(n, str) and n]
+                        if not meta or max((px.name_score(meta.get("name"), n) for n in names), default=0) < px.MIN_NAME_SCORE:
+                            _record_fetch(conn, "tiingo", f"held:{c.cik}:{t}", "empty")
+                            conn.commit()
+                            continue
+                    m = px.tiingo_monthly(t, token)
+                except px.SourceRefused as exc:
+                    print(f"Stopping: {exc}. The rest resume next run. Found so far: {found}")
+                    return
+                m = m[pd.to_datetime(m["month_end"]).dt.date <= LAB_PRICES_END]
+                log["rows"] += db.upsert(conn, "lab_prices", [
+                    {"cik": int(c.cik), "month_end": d, "close_adj": float(v), "source": "tiingo", "ticker": t}
+                    for d, v in zip(m["month_end"], m["close_adj"], strict=True)], key=["cik", "month_end", "source"])
+                _record_fetch(conn, "tiingo", f"held:{c.cik}:{t}", "empty" if m.empty else "ok")
+                conn.commit()
+                found += not m.empty
+                if not m.empty:
+                    break
+        print(f"Past holdings given real prices this run: {found}")
+
+
 def cmd_prices(conn, args) -> None:
     import time
 
     import requests
 
+    if args.source == "held":
+        return cmd_held_prices(conn, args)
     if args.source == "stooq":
         tickers = dataset._read(conn, f"""
             select c.cik, c.ticker from {S}.companies c
@@ -324,11 +394,7 @@ def cmd_prices(conn, args) -> None:
 
     elif args.source == "tiingo":
         token = config.require(os.environ.get("TIINGO_API_KEY"), "TIINGO_API_KEY")
-        budget = int(args.limit or 450)
-        with conn.cursor() as cur:
-            cur.execute(f"select count(*) from {S}.source_fetches where source = 'tiingo' "
-                        f"and fetched_at >= date_trunc('month', now())")
-            budget -= cur.fetchone()[0]
+        budget = _tiingo_budget(conn, args.limit)
         if budget <= 0:
             print("Tiingo budget for this month already used.")
             return
@@ -719,7 +785,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("tune")
     sub.add_parser("delistings")
     pr = sub.add_parser("prices")
-    pr.add_argument("--source", choices=["wiki", "tiingo"], required=True)
+    pr.add_argument("--source", choices=["wiki", "tiingo", "held"], required=True)
     pr.add_argument("--limit", type=int)
     sub.add_parser("labels")
     sub.add_parser("public-float")

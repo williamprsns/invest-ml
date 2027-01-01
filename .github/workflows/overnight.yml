@@ -27,6 +27,9 @@ jobs:
       - run: invest-ml fundamentals --bulk
       - if: ${{ !cancelled() }}
         run: invest-ml attention --source wikipedia --since 2015-07-01
+      # past holdings first: these prices only check strategies. The two steps share one monthly allowance of 450.
+      - if: ${{ !cancelled() }}
+        run: invest-ml prices --source held --limit 450
       - if: ${{ !cancelled() }}
         run: invest-ml prices --source tiingo --limit 450
   model:
