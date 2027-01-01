@@ -72,9 +72,21 @@ def uses(spec: dict, fields) -> bool:
     return bool(named & set(fields))
 
 
-def add_lab_fields(panel: pd.DataFrame, specs: list[dict]) -> pd.DataFrame:
-    """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them."""
-    panel["industry"] = panel["cik"].map(sec_industry.load(panel["cik"].unique()))
+def without_funds(panel: pd.DataFrame) -> pd.DataFrame:
+    """The panel without commodity and currency funds. They file yearly reports like companies, but they are baskets of
+    futures, metal or cash with no business to judge, and their value also moves when units are issued or redeemed."""
+    return panel[panel["sic"] != sec_industry.FUNDS].reset_index(drop=True)
+
+
+def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = False) -> pd.DataFrame:
+    """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them.
+
+    Funds are left out here, from what is learned and from what can be bought. keep_funds=True keeps them, as every
+    result up to strategy 49 did."""
+    panel["sic"] = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
+    panel["industry"] = panel["sic"].map(sec_industry.group)
+    if not keep_funds:
+        panel = without_funds(panel)
     if any(uses(s, WORDING) for s in specs):
         panel = report_wording.add_fields(panel, pd.read_csv(WORDING_FILE))
     return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
@@ -581,6 +593,17 @@ def main() -> None:
         print("DATES_CHECK " + json.dumps(dates_check(old, new, price_returns(june_prices(conn)), gone)), flush=True)
         old, new = add_lab_fields(old, specs), add_lab_fields(new, specs)
         for row in rejudge(specs, old, new, tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
+    if stem == "no-funds":  # branch strategy/no-funds: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        old = add_lab_fields(panel, specs, keep_funds=True)
+        gone = old[old["sic"] == sec_industry.FUNDS]
+        names = [[int(c), str(comp["name"].get(c, "")), len(g)] for c, g in gone.groupby("cik")]
+        print("FUNDS " + json.dumps(names), flush=True)
+        print("FUNDS_BY_YEAR " + json.dumps(gone["as_of"].dt.year.value_counts().sort_index().to_dict()), flush=True)
+        for row in rejudge(specs, old, without_funds(old), tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
     if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested

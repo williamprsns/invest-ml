@@ -19,6 +19,7 @@ from .. import config
 from .sec_delistings import BULK_URL
 
 UNKNOWN = "Unknown"
+FUNDS = "6221"  # commodity contracts: in the lab's list these are commodity and currency funds, not businesses
 # The published Fama-French 12 industries, used as they are so that no grouping is chosen to suit a result.
 RANGES = {
     "Everyday goods": [(100, 999), (2000, 2399), (2700, 2749), (2770, 2799), (3100, 3199), (3940, 3989)],
