@@ -17,7 +17,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import form4, report_wording, sec, sec_industry
+from .sources import bankruptcy, form4, report_wording, sec, sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
@@ -78,12 +78,16 @@ def without_funds(panel: pd.DataFrame) -> pd.DataFrame:
     return panel[panel["sic"] != sec_industry.FUNDS].reset_index(drop=True)
 
 
-def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = False) -> pd.DataFrame:
+def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = False, fix_cancelled: bool = True) -> pd.DataFrame:
     """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them.
 
     Funds are left out here, from what is learned and from what can be bought. keep_funds=True keeps them, as every
-    result up to strategy 49 did."""
-    panel["sic"] = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
+    result up to strategy 49 did. Shares cancelled in a bankruptcy become a total loss here; fix_cancelled=False leaves
+    them as they were read, as every result up to strategy 54 did."""
+    with sec_industry.bulk() as path:
+        panel["sic"] = panel["cik"].map(sec_industry.read_bulk(path, panel["cik"].unique(), codes=True))
+        if fix_cancelled:
+            panel = bankruptcy.put_right(panel, bankruptcy.read_bulk(path, panel["cik"].unique()))
     panel["industry"] = panel["sic"].map(sec_industry.group)
     if not keep_funds:
         panel = without_funds(panel)
@@ -521,6 +525,25 @@ def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str
     return ("other_tag" if now else "nothing"), now
 
 
+def bankruptcy_check(panel: pd.DataFrame, events: pd.DataFrame, names: dict) -> dict:
+    """For the audit, dates and item numbers only: whose old shares the rule calls cancelled, and every other company-year
+    with a bankruptcy report near it, so both kinds of mistake can be read by name. Never looks at a return."""
+    by, out = dict(tuple(events.groupby("cik"))), {"cancelled": [], "not_cancelled": [], "left_market": 0}
+    for r in panel[(panel["as_of"] >= FIRST_DECISION) & panel["cik"].isin(by)].itertuples():
+        e, t = by[r.cik], r.as_of
+        near = e[(e["filed"] > t - bankruptcy.COURT) & (e["filed"] <= t + pd.DateOffset(months=13))]
+        if not near["items"].map(lambda i: "1.03" in i).any():
+            continue
+        if r.kind not in ("float", "missing"):
+            out["left_market"] += 1
+            continue
+        day = bankruptcy.cancelled_on(e, t)
+        row = [int(t.year), int(r.cik), str(names.get(r.cik, "")), None if day is None else str(day.date()),
+               [[str(d.date()), " ".join(sorted(i))] for d, i in zip(near["filed"], near["items"], strict=True)]]
+        out["not_cancelled" if day is None else "cancelled"].append(row)
+    return out
+
+
 def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
     """For the audit of the cover-date fix: what it fills, and whether the outcomes it fills agree with the real June
     prices we hold as well as the outcomes we already had do. No strategy's picks or returns are looked at."""
@@ -629,6 +652,20 @@ def main() -> None:
         print("FUNDS " + json.dumps(names), flush=True)
         print("FUNDS_BY_YEAR " + json.dumps(gone["as_of"].dt.year.value_counts().sort_index().to_dict()), flush=True)
         for row in rejudge(specs, old, without_funds(old), tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
+    if stem == "bankruptcy-check":  # branch strategy/bankruptcy-check: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        old = add_lab_fields(panel, specs, fix_cancelled=False)
+        with sec_industry.bulk() as path:
+            events = bankruptcy.read_bulk(path, old["cik"].unique())
+        found = bankruptcy_check(old.drop(columns=["ret", "div_ret"]), events, comp["name"].to_dict())
+        print("BANKRUPTCY_COUNTS " + json.dumps({k: v if isinstance(v, int) else len(v) for k, v in found.items()}))
+        for k in ("cancelled", "not_cancelled"):
+            for row in found[k]:
+                print(f"BANKRUPTCY {k} " + json.dumps(row), flush=True)
+        for row in rejudge(specs, old, bankruptcy.put_right(old, events), tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
     if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested

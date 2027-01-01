@@ -1,3 +1,4 @@
+import contextlib
 import json
 import zipfile
 
@@ -8,7 +9,7 @@ from test_strategy_lab import SPEC, TB, panel
 
 from invest_ml import policy
 from invest_ml import strategy_lab as lab
-from invest_ml.sources import sec_industry
+from invest_ml.sources import bankruptcy, sec_industry
 
 
 def with_industry():
@@ -77,7 +78,9 @@ def test_split_adds_up_and_finds_a_pure_industry_bet():
 def test_commodity_funds_are_neither_learned_from_nor_bought(monkeypatch):
     p = panel()
     funds = {0, 1, 2}
-    monkeypatch.setattr(sec_industry, "load", lambda ciks, codes=False: {c: "6221" if c in funds else "7372" for c in ciks})
+    monkeypatch.setattr(sec_industry, "bulk", lambda: contextlib.nullcontext("no file"))
+    monkeypatch.setattr(sec_industry, "read_bulk", lambda path, ciks, codes=False: {c: "6221" if c in funds else "7372" for c in ciks})
+    monkeypatch.setattr(bankruptcy, "read_bulk", lambda path, ciks: pd.DataFrame(columns=bankruptcy.COLUMNS))
     kept, out = lab.add_lab_fields(p.copy(), [], keep_funds=True), lab.add_lab_fields(p.copy(), [])
     assert funds <= set(kept["cik"]) and len(kept) == len(p) and not funds & set(out["cik"])
     same = kept[~kept["cik"].isin(funds)].reset_index(drop=True)
