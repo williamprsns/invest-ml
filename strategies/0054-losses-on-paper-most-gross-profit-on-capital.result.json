@@ -1,0 +1,337 @@
+{
+  "n": 54,
+  "name": "Losses on paper, cash in hand, most gross profit on capital",
+  "verdict": "fail",
+  "rate": 22.0,
+  "spy": 15.2,
+  "average_company": 12.2,
+  "companies_only": 22.0,
+  "worst": -11.6,
+  "best": 77.7,
+  "years_ahead": 7,
+  "beat_random": 0.9995,
+  "luck_bar": 0.9991,
+  "tries": 54,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": true,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": true
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.2715679948945715,
+      "companies": 0.2715679948945715,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1301,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.09331920405548252,
+      "companies": 0.09331920405548252,
+      "spy": 0.072,
+      "average_company": 0.03820131855760646,
+      "names": 30,
+      "traded": 1.2418754033489174,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.11575186654000713,
+      "companies": -0.11575186654000713,
+      "spy": 0.04,
+      "average_company": -0.052188332938085266,
+      "names": 30,
+      "traded": 1.1337011679987086,
+      "universe": 1791,
+      "trained_on": 4456,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.3074468639515389,
+      "companies": 0.3074468639515389,
+      "spy": 0.178,
+      "average_company": 0.20303642585616308,
+      "names": 30,
+      "traded": 1.0284897575207774,
+      "universe": 1808,
+      "trained_on": 6111,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.21837909024840896,
+      "companies": 0.21837909024840896,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.5599182593748222,
+      "universe": 1707,
+      "trained_on": 7917,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.17038938875405227,
+      "companies": 0.17038938875405227,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 1.451067620847757,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.20558168234265978,
+      "companies": 0.20558168234265978,
+      "spy": 0.073,
+      "average_company": -0.06933075936758248,
+      "names": 30,
+      "traded": 1.3307957225288687,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.7766214935781802,
+      "companies": 0.7766214935781802,
+      "spy": 0.409,
+      "average_company": 0.5995537738704083,
+      "names": 30,
+      "traded": 1.3762649007168613,
+      "universe": 1775,
+      "trained_on": 13210,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 9.3,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 800240,
+        "w": 0.0333,
+        "full": 1.7448,
+        "kind": "float",
+        "name": "ODP Corp"
+      },
+      {
+        "year": 2013,
+        "cik": 1392522,
+        "w": 0.0333,
+        "full": 1.676,
+        "kind": "float",
+        "name": "Freescale Semiconductor, Ltd."
+      },
+      {
+        "year": 2013,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 1.0086,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1364962,
+        "w": 0.0333,
+        "full": 1.6024,
+        "kind": "float",
+        "name": "IMPERVA INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1484504,
+        "w": 0.0333,
+        "full": 1.2071,
+        "kind": "float",
+        "name": "Gigamon Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 1212458,
+        "w": 0.0333,
+        "full": 0.7632,
+        "kind": "float",
+        "name": "PROOFPOINT INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1401680,
+        "w": 0.0333,
+        "full": 0.4257,
+        "kind": "float",
+        "name": "Cornerstone OnDemand Inc"
+      },
+      {
+        "year": 2015,
+        "cik": 885725,
+        "w": 0.0333,
+        "full": 0.3281,
+        "kind": "float",
+        "name": "BOSTON SCIENTIFIC CORP"
+      },
+      {
+        "year": 2015,
+        "cik": 884624,
+        "w": 0.0333,
+        "full": 0.2797,
+        "kind": "float",
+        "name": "Orthofix Medical Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1637913,
+        "w": 0.0333,
+        "full": 2.1084,
+        "kind": "float",
+        "name": "Milacron Holdings Corp."
+      },
+      {
+        "year": 2016,
+        "cik": 1020710,
+        "w": 0.0333,
+        "full": 1.3413,
+        "kind": "float",
+        "name": "DXP ENTERPRISES INC"
+      },
+      {
+        "year": 2016,
+        "cik": 769397,
+        "w": 0.0333,
+        "full": 0.9757,
+        "kind": "float",
+        "name": "Autodesk, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1370637,
+        "w": 0.0333,
+        "full": 1.8188,
+        "kind": "float",
+        "name": "ETSY INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1364954,
+        "w": 0.0333,
+        "full": 1.5216,
+        "kind": "float",
+        "name": "CHEGG, INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1334036,
+        "w": 0.0333,
+        "full": 1.0901,
+        "kind": "float",
+        "name": "Crocs, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1560327,
+        "w": 0.0333,
+        "full": 1.4005,
+        "kind": "float",
+        "name": "Rapid7, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1463172,
+        "w": 0.0333,
+        "full": 0.8836,
+        "kind": "float",
+        "name": "Zendesk, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1192448,
+        "w": 0.0333,
+        "full": 0.8581,
+        "kind": "float",
+        "name": "GLAUKOS Corp"
+      },
+      {
+        "year": 2019,
+        "cik": 1261333,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "DOCUSIGN, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1093557,
+        "w": 0.0333,
+        "full": 1.7048,
+        "kind": "float",
+        "name": "DEXCOM INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1463101,
+        "w": 0.0333,
+        "full": 1.42,
+        "kind": "float",
+        "name": "Enphase Energy, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1530804,
+        "w": 0.0333,
+        "full": 2.7075,
+        "kind": "float",
+        "name": "Tronox Holdings plc"
+      },
+      {
+        "year": 2020,
+        "cik": 1340476,
+        "w": 0.0333,
+        "full": 2.5324,
+        "kind": "float",
+        "name": "DIRTT ENVIRONMENTAL SOLUTIONS LTD"
+      },
+      {
+        "year": 2020,
+        "cik": 1645113,
+        "w": 0.0333,
+        "full": 2.3354,
+        "kind": "float",
+        "name": "NovoCure Ltd"
+      }
+    ]
+  },
+  "run": 53081286874,
+  "lesson_title": "Gross profit ranks the loss-making group almost as well as share pay",
+  "audit": "Warn, 1 Jan 2027, first reading; the fail is certain (worst year -11.6% in 2015, and putting errors right can only lower it). Not a new best: 22.0% against 24.1% for 29 (22.4% with real prices). Look-ahead: rule pushed before the run, gross profit and capital from reports filed by each decision date, no model, locked years not loaded; CHECK strategy 3 reads 14.9%. Missing outcomes: 15 of 240 (6.3%), above 5%, a Warn on the data. Impossible outcomes: 26 yearly holdings above +100%, only one (DXP 2016) with a real June price held; among them DocuSign 2019 at the +300% cap, Gigamon 2014 +121% (+72% real, checked for 45), Freescale 2013 +168% (no price held), ODP 2013 +174% and Milacron 2016 +211%, which look too high; a check of all of them against the June prices we hold is running (branch strategy/holdings-54). One year: without each year's best three it still makes 9.3%, the highest of tonight. Industry: 57% of holdings in technology; industries +3.3 points a year, picking +7.3, and picking was positive in 7 of 8 years.",
+  "lesson": "Among companies that reported a loss but took in spare cash (the group of 29), ranking by gross profit for the capital used made 22.0% a year against 24.1% for ranking by share pay (29), 15.2% for the S&P 500 and 12.2% for the average company. It was ahead of the S&P 500 in 7 of 8 years and beat random baskets by more than luck explains after 54 tries, but lost 11.6% in 2015, so it fails the bar on its worst year. Most of its lead was picking inside industries (7.3 points a year), not technology alone. So in this group high share pay was largely a marker of hidden earning power: a business that earns a lot before it pays for staff, research and selling, which its accounts show as a loss. The group itself, reported loss with spare cash, now carries two of the three best results. 54 tries so far."
+}
