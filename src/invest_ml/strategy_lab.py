@@ -537,7 +537,7 @@ def bankruptcy_check(panel: pd.DataFrame, events: pd.DataFrame, names: dict) -> 
         if r.kind not in ("float", "missing"):
             out["left_market"] += 1
             continue
-        day = bankruptcy.cancelled_on(e, t)
+        day = bankruptcy.cancelled_on(e, t, r.new_books_known)
         row = [int(t.year), int(r.cik), str(names.get(r.cik, "")), None if day is None else str(day.date()),
                [[str(d.date()), " ".join(sorted(i))] for d, i in zip(near["filed"], near["items"], strict=True)]]
         out["not_cancelled" if day is None else "cancelled"].append(row)
