@@ -1,0 +1,337 @@
+{
+  "n": 57,
+  "name": "Losses on paper, cash in hand, the model's safest",
+  "verdict": "fail",
+  "rate": 8.3,
+  "spy": 15.2,
+  "average_company": 11.9,
+  "companies_only": 8.3,
+  "worst": -18.7,
+  "best": 69.3,
+  "years_ahead": 1,
+  "beat_random": 0.1706,
+  "luck_bar": 0.9991,
+  "tries": 57,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": false,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.22115145425907298,
+      "companies": 0.22115145425907298,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1303,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.07620400912264587,
+      "companies": -0.07620400912264587,
+      "spy": 0.072,
+      "average_company": 0.037771607078171225,
+      "names": 30,
+      "traded": 1.7887612267914774,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.029320284678079758,
+      "companies": -0.029320284678079758,
+      "spy": 0.04,
+      "average_company": -0.052970019146907146,
+      "names": 30,
+      "traded": 1.8757222215004115,
+      "universe": 1791,
+      "trained_on": 4457,
+      "missing": 7,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.08737440997774495,
+      "companies": 0.08737440997774495,
+      "spy": 0.178,
+      "average_company": 0.19441841731788692,
+      "names": 30,
+      "traded": 1.9333333333333333,
+      "universe": 1808,
+      "trained_on": 6113,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.09134584973282912,
+      "companies": 0.09134584973282912,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.884459714481779,
+      "universe": 1707,
+      "trained_on": 7926,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.057720963382761184,
+      "companies": 0.057720963382761184,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 1.6173662970582017,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.18724151326502453,
+      "companies": -0.18724151326502453,
+      "spy": 0.073,
+      "average_company": -0.07118283309525031,
+      "names": 30,
+      "traded": 1.9356727346839557,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 2,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.6927726347265623,
+      "companies": 0.6927726347265623,
+      "spy": 0.409,
+      "average_company": 0.5829903935887182,
+      "names": 30,
+      "traded": 1.8666666666666667,
+      "universe": 1775,
+      "trained_on": 13213,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 0.9,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1292653,
+        "w": 0.0333,
+        "full": 1.5539,
+        "kind": "float",
+        "name": "Inteliquent, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 895126,
+        "w": 0.0333,
+        "full": 0.5259,
+        "kind": "float",
+        "name": "EXPAND ENERGY Corp"
+      },
+      {
+        "year": 2013,
+        "cik": 40533,
+        "w": 0.0333,
+        "full": 0.5239,
+        "kind": "float",
+        "name": "GENERAL DYNAMICS CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1145460,
+        "w": 0.0333,
+        "full": 0.4898,
+        "kind": "float",
+        "name": "ALERE INC."
+      },
+      {
+        "year": 2014,
+        "cik": 1332349,
+        "w": 0.0333,
+        "full": 0.451,
+        "kind": "float",
+        "name": "Brookdale Senior Living Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 885725,
+        "w": 0.0333,
+        "full": 0.3798,
+        "kind": "float",
+        "name": "BOSTON SCIENTIFIC CORP"
+      },
+      {
+        "year": 2015,
+        "cik": 1590717,
+        "w": 0.0333,
+        "full": 1.0541,
+        "kind": "float",
+        "name": "CareTrust REIT, Inc."
+      },
+      {
+        "year": 2015,
+        "cik": 1018724,
+        "w": 0.0333,
+        "full": 0.6611,
+        "kind": "float",
+        "name": "AMAZON COM INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1101239,
+        "w": 0.0333,
+        "full": 0.5741,
+        "kind": "float",
+        "name": "EQUINIX INC"
+      },
+      {
+        "year": 2016,
+        "cik": 1637913,
+        "w": 0.0333,
+        "full": 2.1084,
+        "kind": "float",
+        "name": "Milacron Holdings Corp."
+      },
+      {
+        "year": 2016,
+        "cik": 1547903,
+        "w": 0.0333,
+        "full": 1.0821,
+        "kind": "float",
+        "name": "NMI Holdings, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1517228,
+        "w": 0.0333,
+        "full": 0.4573,
+        "kind": "float",
+        "name": "Vistance Networks, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1418091,
+        "w": 0.0333,
+        "full": 1.5199,
+        "kind": "float",
+        "name": "TWITTER, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 1163165,
+        "w": 0.0333,
+        "full": 0.593,
+        "kind": "float",
+        "name": "CONOCOPHILLIPS"
+      },
+      {
+        "year": 2017,
+        "cik": 797468,
+        "w": 0.0333,
+        "full": 0.4379,
+        "kind": "float",
+        "name": "OCCIDENTAL PETROLEUM CORP /DE/"
+      },
+      {
+        "year": 2018,
+        "cik": 1192448,
+        "w": 0.0333,
+        "full": 0.8581,
+        "kind": "float",
+        "name": "GLAUKOS Corp"
+      },
+      {
+        "year": 2018,
+        "cik": 789460,
+        "w": 0.0333,
+        "full": 0.797,
+        "kind": "float",
+        "name": "WORLD KINECT CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1164727,
+        "w": 0.0333,
+        "full": 0.5856,
+        "kind": "float",
+        "name": "NEWMONT Corp /DE/"
+      },
+      {
+        "year": 2019,
+        "cik": 1687229,
+        "w": 0.0333,
+        "full": 0.3474,
+        "kind": "float",
+        "name": "Invitation Homes Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1366246,
+        "w": 0.0333,
+        "full": 0.3251,
+        "kind": "float",
+        "name": "GLU MOBILE INC"
+      },
+      {
+        "year": 2019,
+        "cik": 64803,
+        "w": 0.0333,
+        "full": 0.2321,
+        "kind": "float",
+        "name": "CVS HEALTH Corp"
+      },
+      {
+        "year": 2020,
+        "cik": 1318605,
+        "w": 0.0333,
+        "full": 2.371,
+        "kind": "float",
+        "name": "Tesla, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 831259,
+        "w": 0.0333,
+        "full": 2.2321,
+        "kind": "float",
+        "name": "FREEPORT-MCMORAN INC"
+      },
+      {
+        "year": 2020,
+        "cik": 1404655,
+        "w": 0.0333,
+        "full": 1.6162,
+        "kind": "float",
+        "name": "HUBSPOT INC"
+      }
+    ]
+  },
+  "run": 53238804414,
+  "audit": "Pass on the verdict, 2 Jan 2027; the fail is certain (8.3% a year, below the average company, and beat random only 17%). Look-ahead: rule pushed to main before the run; the lab's model is trained only on examples whose one-year outcome was public before each decision (the lab's own look-ahead check passed), no locked years loaded; CHECK strategy 3 reads 15.8%. Correction to the written idea: the lab's fall model is its own small model of a fall worse than 30% on the lab's features, not run 72 itself; the question it answers is the same. Missing outcomes: 22 of 240 (9.2%), above 5%, a Warn on the data, but missing holdings count at the average company and can't turn this into a pass. A few companies: without its best 3 each year it makes 0.9%. Industries: no industry bet to speak of (+0.8 points a year, a third in finance); picking cost 3.1 points a year.",
+  "lesson_title": "The fall model can't rank the loss-making group",
+  "lesson": "Among companies that reported a loss but took in spare cash, holding the 30 the fall model thought safest made 8.3% a year, below the S&P 500 (15.2%) and the average company (11.9%), ahead of the S&P 500 in 1 of 8 years, and it still lost 18.7% in 2019. So by the test set before the run the model cannot find the good ones in this group; it did no better in 2015 either (-2.9% against -14.0% for 29, but with far less in the good years). Its picks leant to finance and to the group's dullest members, the kind of company 30 showed is poor. What makes the group work is a sign of hidden earning power (share pay, gross profit), not safety. Together with 10, 26, 27 and 41, the lab's models have now failed five times as stock pickers: keep them for warning of falls, not for picking."
+}
