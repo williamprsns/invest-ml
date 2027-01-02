@@ -26,6 +26,18 @@ def test_share_written_off_either_way_the_cost_is_stated():
     assert figure([(WORN, "2014-12-31", "2015-02-20", 60.0), (LEFT, "2014-12-31", "2015-02-20", 20.0)]) == pytest.approx(0.75)
 
 
+def test_property_companies_state_the_same_thing_under_other_names():
+    worn, cost, left = policy.WORN_WAYS[1]
+    property_ = [(worn, "2014-12-31", "2015-02-20", 20.0), (cost, "2014-12-31", "2015-02-20", 80.0)]
+    assert figure(property_) == pytest.approx(0.25)
+    assert figure([property_[0], (left, "2014-12-31", "2015-02-20", 60.0)]) == pytest.approx(0.25)
+    worn, cost, _ = policy.WORN_WAYS[2]
+    assert figure([(worn, "2014-12-31", "2015-02-20", 20.0), (cost, "2014-12-31", "2015-02-20", 100.0)]) == pytest.approx(0.2)
+    own = [(WORN, "2014-12-31", "2015-02-20", 60.0), (COST, "2014-12-31", "2015-02-20", 80.0)]
+    assert figure(property_ + own) == pytest.approx(0.75)  # its own equipment comes first when a report has both
+    assert np.isnan(figure([property_[0], own[1]]))  # never one name's share of another's cost
+
+
 def test_point_in_time_nothing_filed_later_changes_the_figure():
     own = [(WORN, "2014-12-31", "2015-02-20", 60.0), (COST, "2014-12-31", "2015-02-20", 80.0)]
     later = [(WORN, "2014-12-31", "2016-02-20", 10.0), (COST, "2014-12-31", "2016-02-20", 80.0),

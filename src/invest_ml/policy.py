@@ -274,28 +274,33 @@ def parse_quarters(facts: dict) -> list[dict]:
 
 WORN_TAG = "AccumulatedDepreciationDepletionAndAmortizationPropertyPlantAndEquipment"
 COST_TAG, LEFT_TAG = "PropertyPlantAndEquipmentGross", "PropertyPlantAndEquipmentNet"
+WORN_WAYS = ((WORN_TAG, COST_TAG, LEFT_TAG),  # written off, cost, what is left; property companies use the other two
+             ("RealEstateInvestmentPropertyAccumulatedDepreciation", "RealEstateInvestmentPropertyAtCost",
+              "RealEstateInvestmentPropertyNet"),
+             ("RealEstateAccumulatedDepreciation", "RealEstateGrossAtCarryingValue", ""))
 
 
 def parse_worn(facts: dict) -> list[dict]:
     """How much of what its buildings and equipment cost a company has already written off, at each year end.
 
     For the lab only, never the risk model. One row a year end, from the first 10-K that shows it, all from that one
-    report. The cost is the total it states, otherwise what is left plus what is written off. A share below nought or
-    above one is a slip, so it is left out."""
+    report and in one way of naming it (WORN_WAYS, first come first). The cost is the total it states, otherwise what is
+    left plus what is written off. A share below nought or above one is a slip, so it is left out."""
     gaap = facts.get("facts", {}).get("us-gaap", {})
     reports: dict = {}
-    for tag in (WORN_TAG, COST_TAG, LEFT_TAG):
+    for tag in (t for way in WORN_WAYS for t in way):
         for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
             if str(p.get("form", "")).startswith("10-K") and "start" not in p:
                 by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
                 by[pd.Timestamp(p["end"])] = float(p["val"])
     best: dict = {}
     for (filed, _), tags in sorted(reports.items()):
-        for end, worn in tags.get(WORN_TAG, {}).items():
-            left = tags.get(LEFT_TAG, {}).get(end)
-            cost = tags.get(COST_TAG, {}).get(end, None if left is None else left + worn)
-            if cost is not None and cost > 0 and 0 <= worn <= cost:
-                best.setdefault(end, {"period_end": end, "filed_on": filed, "worn": worn / cost})
+        for worn_tag, cost_tag, left_tag in WORN_WAYS:
+            for end, worn in tags.get(worn_tag, {}).items():
+                left = tags.get(left_tag, {}).get(end)
+                cost = tags.get(cost_tag, {}).get(end, None if left is None else left + worn)
+                if cost is not None and cost > 0 and 0 <= worn <= cost:
+                    best.setdefault(end, {"period_end": end, "filed_on": filed, "worn": worn / cost})
     return [best[k] for k in sorted(best)]
 
 
