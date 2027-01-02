@@ -4,12 +4,12 @@
   "verdict": "fail",
   "rate": 16.8,
   "spy": 15.2,
-  "average_company": 12.2,
+  "average_company": 11.9,
   "companies_only": 16.8,
   "worst": -6.1,
   "best": 59.3,
   "years_ahead": 4,
-  "beat_random": 0.9591,
+  "beat_random": 0.9671,
   "luck_bar": 0.9986,
   "tries": 37,
   "bar": {
@@ -29,7 +29,7 @@
       "names": 30,
       "traded": 1.0,
       "universe": 1572,
-      "trained_on": 1301,
+      "trained_on": 1303,
       "missing": 1,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -39,7 +39,7 @@
       "total": -0.001986602344198829,
       "companies": -0.001986602344198829,
       "spy": 0.072,
-      "average_company": 0.03820131855760646,
+      "average_company": 0.037771607078171225,
       "names": 30,
       "traded": 1.9333333333333333,
       "universe": 1629,
@@ -53,11 +53,11 @@
       "total": -0.06053432561372572,
       "companies": -0.06053432561372572,
       "spy": 0.04,
-      "average_company": -0.052188332938085266,
+      "average_company": -0.052970019146907146,
       "names": 30,
       "traded": 1.612634526053698,
       "universe": 1791,
-      "trained_on": 4456,
+      "trained_on": 4457,
       "missing": 4,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -67,11 +67,11 @@
       "total": 0.34943172141498063,
       "companies": 0.34943172141498063,
       "spy": 0.178,
-      "average_company": 0.20303642585616308,
+      "average_company": 0.19441841731788692,
       "names": 30,
       "traded": 1.4270943242386471,
       "universe": 1808,
-      "trained_on": 6111,
+      "trained_on": 6113,
       "missing": 1,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -85,7 +85,7 @@
       "names": 30,
       "traded": 1.6236952813744847,
       "universe": 1707,
-      "trained_on": 7917,
+      "trained_on": 7926,
       "missing": 1,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -109,7 +109,7 @@
       "total": 0.008275254487803694,
       "companies": 0.008275254487803694,
       "spy": 0.073,
-      "average_company": -0.06933075936758248,
+      "average_company": -0.07118283309525031,
       "names": 30,
       "traded": 1.1369069585868574,
       "universe": 1826,
@@ -123,11 +123,11 @@
       "total": 0.5925460558101154,
       "companies": 0.5925460558101154,
       "spy": 0.409,
-      "average_company": 0.5995537738704083,
+      "average_company": 0.5829903935887182,
       "names": 30,
       "traded": 1.4101634900696847,
       "universe": 1775,
-      "trained_on": 13210,
+      "trained_on": 13213,
       "missing": 2,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -330,7 +330,7 @@
       }
     ]
   },
-  "run": "53076200651",
+  "run": 53235406406,
   "audit": "OK. Rule written and pushed before the run (7a1edc6); no model; CHECK strategy 3 reads 13.5%. Look-ahead: the shares' past values are used only once filed, proved by a test. Survivorship: companies that left the market stay in (10 takeovers held, none failed). Real June prices where held give 13.4%, so the outcomes are sound. Not one lucky year: it trails the S&P 500 in 5 of 8 years, and makes 8.3% against 12.0% without the 2020 rebound. Its big gains don't change the verdict (Caesars 2020 at +300% is the known merger error); with unconfirmed gains above +150% at the average it makes 11.6%, and without each year's best three 5.4%. Main doubt: 22 holdings had no outcome and count as -30%, six of them in 2013 listed retailers (Dollar Tree, Ross, Foot Locker and others), the same gap found in 34. For information only, 17.2% with those at the average. Locked years not loaded.",
   "lesson_title": "A calm past did not mean a calm future",
   "lesson": "Companies whose shares had never had a bad year made 13.6% a year: ahead of the average company (11.3%), but behind the S&P 500 (15.2%) and behind strategy 15 (14.4%). It lost 13.3% in 2015-16, worse than strategy 15's worst year, so by the rule set before the run past calm said nothing about future falls. The list was mostly recent winners rather than quiet shares, and most of it changed every year. Steady accounts (strategy 9) kept losses small; a steady share price did not.",
@@ -488,5 +488,13 @@
     "beat_random": 0.962,
     "verdict": "fail",
     "run": 52885979739
+  },
+  "before_bankruptcy_fix": {
+    "rate": 16.8,
+    "worst": -6.1,
+    "years_ahead": 4,
+    "beat_random": 0.9591,
+    "verdict": "fail",
+    "run": "53076200651"
   }
 }

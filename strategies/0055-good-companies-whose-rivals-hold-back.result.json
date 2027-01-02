@@ -1,0 +1,337 @@
+{
+  "n": 55,
+  "name": "Good companies whose rivals hold back",
+  "verdict": "fail",
+  "rate": 12.9,
+  "spy": 15.2,
+  "average_company": 11.9,
+  "companies_only": 12.9,
+  "worst": -20.3,
+  "best": 69.5,
+  "years_ahead": 3,
+  "beat_random": 0.7251,
+  "luck_bar": 0.9991,
+  "tries": 55,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.3354677071661709,
+      "companies": 0.3354677071661709,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1303,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.042546605169091714,
+      "companies": 0.042546605169091714,
+      "spy": 0.072,
+      "average_company": 0.037771607078171225,
+      "names": 30,
+      "traded": 1.8246457651195873,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.08292621002058571,
+      "companies": -0.08292621002058571,
+      "spy": 0.04,
+      "average_company": -0.052970019146907146,
+      "names": 30,
+      "traded": 1.9333333333333331,
+      "universe": 1791,
+      "trained_on": 4457,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.14521444031153863,
+      "companies": 0.14521444031153863,
+      "spy": 0.178,
+      "average_company": 0.19441841731788692,
+      "names": 30,
+      "traded": 1.607498419154534,
+      "universe": 1808,
+      "trained_on": 6113,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.3730902816652293,
+      "companies": 0.3730902816652293,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.8177933167859637,
+      "universe": 1707,
+      "trained_on": 7926,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": -0.030284662571680318,
+      "companies": -0.030284662571680318,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 1.6803451791377517,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.20284562621484567,
+      "companies": -0.20284562621484567,
+      "spy": 0.073,
+      "average_company": -0.07118283309525031,
+      "names": 30,
+      "traded": 1.831523243862818,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.6951691261203429,
+      "companies": 0.6951691261203429,
+      "spy": 0.409,
+      "average_company": 0.5829903935887182,
+      "names": 30,
+      "traded": 1.6370982298354677,
+      "universe": 1775,
+      "trained_on": 13213,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 5.5,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1320414,
+        "w": 0.0333,
+        "full": 1.7959,
+        "kind": "float",
+        "name": "SELECT MEDICAL HOLDINGS CORP"
+      },
+      {
+        "year": 2013,
+        "cik": 1498710,
+        "w": 0.0333,
+        "full": 1.1867,
+        "kind": "float",
+        "name": "Spirit Aviation Holdings, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 27904,
+        "w": 0.0333,
+        "full": 1.0717,
+        "kind": "float",
+        "name": "DELTA AIR LINES, INC."
+      },
+      {
+        "year": 2014,
+        "cik": 1365555,
+        "w": 0.0333,
+        "full": 0.8917,
+        "kind": "float",
+        "name": "Amtrust Financial Services, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 865752,
+        "w": 0.0333,
+        "full": 0.8905,
+        "kind": "float",
+        "name": "Monster Beverage Corp"
+      },
+      {
+        "year": 2014,
+        "cik": 350894,
+        "w": 0.0333,
+        "full": 0.5248,
+        "kind": "float",
+        "name": "SEI INVESTMENTS CO"
+      },
+      {
+        "year": 2015,
+        "cik": 915913,
+        "w": 0.0333,
+        "full": 0.4542,
+        "kind": "float",
+        "name": "ALBEMARLE CORP"
+      },
+      {
+        "year": 2015,
+        "cik": 1142750,
+        "w": 0.0333,
+        "full": 0.2681,
+        "kind": "float",
+        "name": "AMN HEALTHCARE SERVICES INC"
+      },
+      {
+        "year": 2015,
+        "cik": 313927,
+        "w": 0.0333,
+        "full": 0.2657,
+        "kind": "float",
+        "name": "CHURCH & DWIGHT CO INC /DE/"
+      },
+      {
+        "year": 2016,
+        "cik": 97216,
+        "w": 0.0333,
+        "full": 0.8796,
+        "kind": "float",
+        "name": "TEREX CORP"
+      },
+      {
+        "year": 2016,
+        "cik": 84748,
+        "w": 0.0333,
+        "full": 0.7859,
+        "kind": "float",
+        "name": "ROGERS CORP"
+      },
+      {
+        "year": 2016,
+        "cik": 1101302,
+        "w": 0.0333,
+        "full": 0.6917,
+        "kind": "float",
+        "name": "ENTEGRIS INC"
+      },
+      {
+        "year": 2017,
+        "cik": 858339,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "CAESARS HOLDINGS, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 1177609,
+        "w": 0.0333,
+        "full": 1.1406,
+        "kind": "float",
+        "name": "FIVE BELOW, INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1585689,
+        "w": 0.0333,
+        "full": 1.0103,
+        "kind": "float",
+        "name": "Hilton Worldwide Holdings Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1125376,
+        "w": 0.0333,
+        "full": 0.576,
+        "kind": "float",
+        "name": "ENSIGN GROUP, INC"
+      },
+      {
+        "year": 2018,
+        "cik": 68505,
+        "w": 0.0333,
+        "full": 0.4345,
+        "kind": "float",
+        "name": "Motorola Solutions, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1283699,
+        "w": 0.0333,
+        "full": 0.257,
+        "kind": "float",
+        "name": "T-Mobile US, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1101302,
+        "w": 0.0333,
+        "full": 0.3424,
+        "kind": "float",
+        "name": "ENTEGRIS INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1100682,
+        "w": 0.0333,
+        "full": 0.2046,
+        "kind": "float",
+        "name": "CHARLES RIVER LABORATORIES INTERNATIONAL, INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1688476,
+        "w": 0.0333,
+        "full": 0.132,
+        "kind": "float",
+        "name": "NEXTIER OILFIELD SOLUTIONS INC."
+      },
+      {
+        "year": 2020,
+        "cik": 1576427,
+        "w": 0.0333,
+        "full": 2.5443,
+        "kind": "float",
+        "name": "Criteo S.A."
+      },
+      {
+        "year": 2020,
+        "cik": 97216,
+        "w": 0.0333,
+        "full": 1.5611,
+        "kind": "float",
+        "name": "TEREX CORP"
+      },
+      {
+        "year": 2020,
+        "cik": 1770561,
+        "w": 0.0333,
+        "full": 1.5357,
+        "kind": "float",
+        "name": "Coronado Global Resources Inc."
+      }
+    ]
+  },
+  "run": 53235510013,
+  "audit": "Pass on the verdict, 2 Jan 2027; the fail is certain. Look-ahead: rule pushed to main before the run, rivals' capital growth uses only reports filed by each decision date (its check, run 53141308323), no model, locked years not loaded; CHECK strategy 3 reads 15.8% as expected after the bankruptcy rule. Missing outcomes: 6 of 240 (2.5%), under 5%. Impossible outcomes: Caesars Holdings 2017 at the +300% cap (the 2017 merger with its bankrupt operating arm, likely a share-count mix-up) and Criteo 2020 (+254%) look too high and were not checked against real prices; putting them right can only lower the result, so the fail stands. With real prices where held it makes 12.4%. One year: no single year carries it; 2019 (-20.3%) and 2015 (-8.3%) are where it lost. A few companies: without its best 3 each year it makes 5.5%, below the average company. Industries: no industry bet on average (-0.3 points a year), picking +3.2 points a year, too little to be more than luck (beat random 72.5% against a bar of 99.91%).",
+  "lesson_title": "What rivals do adds nothing to picking good companies",
+  "lesson": "Good companies with spare cash whose rivals held back on new capital made 12.9% a year, below the S&P 500 (15.2%) and below picking on return on capital alone (15, 15.4%), so by the test set before the run it is wrong: looking at competitors added nothing. It was ahead of the S&P 500 in only 3 of 8 years and lost 20.3% in 2019. It leant heavily to manufacturing and chemicals (40% of holdings against 11% of companies), the slow industries where rivals hold back because demand is flat, which is the weakness named before the run (46 and 50). Don't try the mirror image or other numbers of names: the figure shows no edge either way inside industries."
+}

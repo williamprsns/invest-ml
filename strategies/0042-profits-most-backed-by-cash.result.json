@@ -4,12 +4,12 @@
   "verdict": "fail",
   "rate": 5.5,
   "spy": 15.2,
-  "average_company": 12.2,
+  "average_company": 11.9,
   "companies_only": 5.5,
   "worst": -21.3,
   "best": 71.3,
   "years_ahead": 2,
-  "beat_random": 0.0181,
+  "beat_random": 0.0231,
   "luck_bar": 0.9988,
   "tries": 42,
   "bar": {
@@ -29,7 +29,7 @@
       "names": 30,
       "traded": 1.0,
       "universe": 1572,
-      "trained_on": 1301,
+      "trained_on": 1303,
       "missing": 3,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -39,7 +39,7 @@
       "total": -0.07387578664837353,
       "companies": -0.07387578664837353,
       "spy": 0.072,
-      "average_company": 0.03820131855760646,
+      "average_company": 0.037771607078171225,
       "names": 30,
       "traded": 1.5316501809204601,
       "universe": 1629,
@@ -53,11 +53,11 @@
       "total": -0.13916377940982855,
       "companies": -0.13916377940982855,
       "spy": 0.04,
-      "average_company": -0.052188332938085266,
+      "average_company": -0.052970019146907146,
       "names": 30,
       "traded": 1.685479720095262,
       "universe": 1791,
-      "trained_on": 4456,
+      "trained_on": 4457,
       "missing": 1,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -67,11 +67,11 @@
       "total": 0.12168410058155472,
       "companies": 0.12168410058155472,
       "spy": 0.178,
-      "average_company": 0.20303642585616308,
+      "average_company": 0.19441841731788692,
       "names": 30,
       "traded": 1.769124371486624,
       "universe": 1808,
-      "trained_on": 6111,
+      "trained_on": 6113,
       "missing": 6,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -85,7 +85,7 @@
       "names": 30,
       "traded": 1.8469561928436447,
       "universe": 1707,
-      "trained_on": 7917,
+      "trained_on": 7926,
       "missing": 2,
       "failed": 1,
       "top_weight": 0.03333333333333333
@@ -109,7 +109,7 @@
       "total": -0.2130022442165802,
       "companies": -0.2130022442165802,
       "spy": 0.073,
-      "average_company": -0.06933075936758248,
+      "average_company": -0.07118283309525031,
       "names": 30,
       "traded": 1.8218298413480243,
       "universe": 1826,
@@ -123,11 +123,11 @@
       "total": 0.7131109875505732,
       "companies": 0.7131109875505732,
       "spy": 0.409,
-      "average_company": 0.5995537738704083,
+      "average_company": 0.5829903935887182,
       "names": 30,
       "traded": 1.7256094548986898,
       "universe": 1775,
-      "trained_on": 13210,
+      "trained_on": 13213,
       "missing": 3,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -330,7 +330,7 @@
       }
     ]
   },
-  "run": "53076200651",
+  "run": 53235406406,
   "audit": "Warn on the data, but the fail is plain. Rule written and pushed before the run (2ba3281); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%. Locked years not loaded. Real June prices where held give 4.7% a year, lower still. 29 of 240 holdings (12%) had no outcome and count as -30%, above the 5% the audit allows; with a typical year's gap that is worth a few points, not the ten it would need. Data fault found: ClubCorp (2017) counts as a bankruptcy (-100%) because its 8-K on the day it was bought by Apollo lists item 1.03, and Home Loan Servicing (2014, -92%) counts as distress from an exchange-removal notice when it was sold to New Residential. Both were takeovers. The same rule also marks Terra Nitrogen (held by 39 in 2017) as distress when CF Industries bought out its units. Putting them right adds roughly 4 points to 2017 and 2 to 2014 here, still a plain fail. Matador 2020 shows +300%, the known cap, where the real rise was about +250%. Beat random baskets only 3.8% of the time: the companies picked did worse than chance, not just no better. Without each year's best three at the average it makes -2.0% a year.",
   "lesson_title": "Cash-backed profits picked worse than chance",
   "lesson": "Profitable companies whose spare cash was largest for their reported profit made 5.4% a year, below the average company (11.3%) and below 96% of random baskets, losing in four of eight years. A high ratio of cash to profit here mostly marks companies whose profit was pulled down by write-downs and heavy wear on equipment, mostly property trusts, hotels, oil and gas, not companies whose profit is understated by spending on their future. So 29's edge is not cash backing in general: it is specific to companies that spend on people and research. The audit also found that some takeovers are counted as bankruptcies.",
@@ -488,5 +488,13 @@
     "beat_random": 0.0188,
     "verdict": "fail",
     "run": 52885979739
+  },
+  "before_bankruptcy_fix": {
+    "rate": 5.5,
+    "worst": -21.3,
+    "years_ahead": 2,
+    "beat_random": 0.0181,
+    "verdict": "fail",
+    "run": "53076200651"
   }
 }

@@ -4,12 +4,12 @@
   "verdict": "fail",
   "rate": 11.3,
   "spy": 15.2,
-  "average_company": 12.2,
+  "average_company": 11.9,
   "companies_only": 11.3,
   "worst": -14.4,
   "best": 77.2,
   "years_ahead": 2,
-  "beat_random": 0.4923,
+  "beat_random": 0.5315,
   "luck_bar": 0.9988,
   "tries": 40,
   "bar": {
@@ -29,7 +29,7 @@
       "names": 30,
       "traded": 1.0,
       "universe": 1572,
-      "trained_on": 1301,
+      "trained_on": 1303,
       "missing": 2,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -39,7 +39,7 @@
       "total": 0.026104874645914957,
       "companies": 0.026104874645914957,
       "spy": 0.072,
-      "average_company": 0.03820131855760646,
+      "average_company": 0.037771607078171225,
       "names": 30,
       "traded": 1.6805670710260132,
       "universe": 1629,
@@ -53,11 +53,11 @@
       "total": 0.03008674383161182,
       "companies": 0.03008674383161182,
       "spy": 0.04,
-      "average_company": -0.052188332938085266,
+      "average_company": -0.052970019146907146,
       "names": 30,
       "traded": 1.774571345304489,
       "universe": 1791,
-      "trained_on": 4456,
+      "trained_on": 4457,
       "missing": 6,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -67,11 +67,11 @@
       "total": 0.19186431613811455,
       "companies": 0.19186431613811455,
       "spy": 0.178,
-      "average_company": 0.20303642585616308,
+      "average_company": 0.19441841731788692,
       "names": 30,
       "traded": 1.6601183005886442,
       "universe": 1808,
-      "trained_on": 6111,
+      "trained_on": 6113,
       "missing": 1,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -85,7 +85,7 @@
       "names": 30,
       "traded": 1.5674432043724675,
       "universe": 1707,
-      "trained_on": 7917,
+      "trained_on": 7926,
       "missing": 2,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -109,7 +109,7 @@
       "total": -0.14370740503430876,
       "companies": -0.14370740503430876,
       "spy": 0.073,
-      "average_company": -0.06933075936758248,
+      "average_company": -0.07118283309525031,
       "names": 30,
       "traded": 1.4603046734496794,
       "universe": 1826,
@@ -123,11 +123,11 @@
       "total": 0.771784912391647,
       "companies": 0.771784912391647,
       "spy": 0.409,
-      "average_company": 0.5995537738704083,
+      "average_company": 0.5829903935887182,
       "names": 30,
       "traded": 1.7446632327779954,
       "universe": 1775,
-      "trained_on": 13210,
+      "trained_on": 13213,
       "missing": 3,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -330,7 +330,7 @@
       }
     ]
   },
-  "run": "53076200651",
+  "run": 53235406406,
   "audit": "Warn on the data, but the fail is plain. Rule written and pushed before the run (50ab468); no model, nothing fitted; decisions use filings public on the day; CHECK strategy 3 reads 13.5%. Locked years not loaded. Real June prices where held give 9.4% a year, ahead in only one year. 26 of 240 holdings (11%) had no outcome and count as -30%, above the 5% the audit allows, so the true figure is probably a few points higher; even so it stays below the S&P 500, ahead in too few years and with a year of -15.9%, so the verdict cannot change. Devon Energy 2020 shows +302%, the known merger fault (new shares issued for WPX). No holding went bankrupt. The industry split shows no lead from industries and none from picking. Without each year's best three holdings at the average it makes 3.4% a year.",
   "lesson_title": "Buying back shares did not pick better companies",
   "lesson": "The 30 companies with spare cash that cut their share count most made 10.0% a year, below the average company (11.3%) and the S&P 500 (15.2%), ahead of it in only 2 of 8 years, and with no lead from either industry or picking. So strategy 12's failure was not only its low pay in shares: buybacks on their own picked nothing either. With 39, what companies do with spare cash or what the market charges for it has not mattered here; what has (29, 31, 34) is how much a business earns before spending on its future.",
@@ -488,5 +488,13 @@
     "beat_random": 0.5,
     "verdict": "fail",
     "run": 52885979739
+  },
+  "before_bankruptcy_fix": {
+    "rate": 11.3,
+    "worst": -14.4,
+    "years_ahead": 2,
+    "beat_random": 0.4923,
+    "verdict": "fail",
+    "run": "53076200651"
   }
 }

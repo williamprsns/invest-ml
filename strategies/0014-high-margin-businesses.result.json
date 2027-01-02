@@ -4,12 +4,12 @@
   "verdict": "fail",
   "rate": 5.6,
   "spy": 15.2,
-  "average_company": 12.2,
+  "average_company": 11.9,
   "companies_only": 5.6,
   "worst": -14.0,
   "best": 27.8,
   "years_ahead": 1,
-  "beat_random": 0.0158,
+  "beat_random": 0.0204,
   "luck_bar": 0.9964,
   "tries": 14,
   "bar": {
@@ -29,7 +29,7 @@
       "names": 30,
       "traded": 1.0,
       "universe": 1572,
-      "trained_on": 1301,
+      "trained_on": 1303,
       "missing": 3,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -39,7 +39,7 @@
       "total": -0.018222546082733698,
       "companies": -0.018222546082733698,
       "spy": 0.072,
-      "average_company": 0.03820131855760646,
+      "average_company": 0.037771607078171225,
       "names": 30,
       "traded": 1.0718983651951601,
       "universe": 1629,
@@ -53,11 +53,11 @@
       "total": -0.037159073467861015,
       "companies": -0.037159073467861015,
       "spy": 0.04,
-      "average_company": -0.052188332938085266,
+      "average_company": -0.052970019146907146,
       "names": 30,
       "traded": 0.9746998879603123,
       "universe": 1791,
-      "trained_on": 4456,
+      "trained_on": 4457,
       "missing": 1,
       "failed": 0,
       "top_weight": 0.03333333333333333
@@ -67,11 +67,11 @@
       "total": 0.08959027295675406,
       "companies": 0.08959027295675406,
       "spy": 0.178,
-      "average_company": 0.20303642585616308,
+      "average_company": 0.19441841731788692,
       "names": 30,
       "traded": 0.7971251617315893,
       "universe": 1808,
-      "trained_on": 6111,
+      "trained_on": 6113,
       "missing": 1,
       "failed": 1,
       "top_weight": 0.03333333333333333
@@ -85,7 +85,7 @@
       "names": 30,
       "traded": 0.7167887141116984,
       "universe": 1707,
-      "trained_on": 7917,
+      "trained_on": 7926,
       "missing": 2,
       "failed": 1,
       "top_weight": 0.03333333333333333
@@ -109,7 +109,7 @@
       "total": -0.1399745553752191,
       "companies": -0.1399745553752191,
       "spy": 0.073,
-      "average_company": -0.06933075936758248,
+      "average_company": -0.07118283309525031,
       "names": 30,
       "traded": 1.4085104518123441,
       "universe": 1826,
@@ -123,17 +123,17 @@
       "total": 0.2778281914289864,
       "companies": 0.2778281914289864,
       "spy": 0.409,
-      "average_company": 0.5995537738704083,
+      "average_company": 0.5829903935887182,
       "names": 30,
       "traded": 1.035139405378664,
       "universe": 1775,
-      "trained_on": 13210,
+      "trained_on": 13213,
       "missing": 2,
       "failed": 0,
       "top_weight": 0.03333333333333333
     }
   ],
-  "run": "53076200651",
+  "run": 53235406406,
   "audit": "OK on method, result is a plain fail: rule written and pushed before the run (430577a); no model, nothing fitted; decisions use filings public on the day; check strategy 3 unchanged at 15.3%; 17 of 240 yearly outcomes missing and counted as -30%; no year carries it. Picks were not inspected by name (the lab prints none), so the reason given in the lesson is a likely explanation, not a checked one. Locked years not loaded.",
   "lesson": "The 30 fattest margins made 6.4% a year and did worse than 93% of random baskets. A high margin alone probably picks asset-heavy firms (property, pipelines, royalties) where margin is not pricing power; return on capital, which counts the assets needed, is the better quality measure (strategies 8, 9 and 11 all used it).",
   "before_data_fix": {
@@ -290,5 +290,13 @@
     "beat_random": 0.019,
     "verdict": "fail",
     "run": 52885979739
+  },
+  "before_bankruptcy_fix": {
+    "rate": 5.6,
+    "worst": -14.0,
+    "years_ahead": 1,
+    "beat_random": 0.0158,
+    "verdict": "fail",
+    "run": "53076200651"
   }
 }

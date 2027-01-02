@@ -4,12 +4,12 @@
   "verdict": "fail",
   "rate": 10.1,
   "spy": 15.2,
-  "average_company": 12.2,
+  "average_company": 11.9,
   "companies_only": 10.1,
   "worst": 0.2,
   "best": 31.5,
   "years_ahead": 1,
-  "beat_random": 0.2933,
+  "beat_random": 0.3286,
   "luck_bar": 0.9974,
   "tries": 19,
   "bar": {
@@ -29,7 +29,7 @@
       "names": 30,
       "traded": 1.0,
       "universe": 1572,
-      "trained_on": 1301,
+      "trained_on": 1303,
       "missing": 0,
       "failed": 0,
       "top_weight": 0.1
@@ -39,7 +39,7 @@
       "total": 0.002452276911284738,
       "companies": 0.002452276911284738,
       "spy": 0.072,
-      "average_company": 0.03820131855760646,
+      "average_company": 0.037771607078171225,
       "names": 30,
       "traded": 0.2989956454422374,
       "universe": 1629,
@@ -53,11 +53,11 @@
       "total": 0.07549617845369003,
       "companies": 0.07549617845369003,
       "spy": 0.04,
-      "average_company": -0.052188332938085266,
+      "average_company": -0.052970019146907146,
       "names": 30,
       "traded": 0.2272319733364243,
       "universe": 1791,
-      "trained_on": 4456,
+      "trained_on": 4457,
       "missing": 0,
       "failed": 0,
       "top_weight": 0.0874620279035279
@@ -67,11 +67,11 @@
       "total": 0.09743795013275458,
       "companies": 0.09743795013275458,
       "spy": 0.178,
-      "average_company": 0.20303642585616308,
+      "average_company": 0.19441841731788692,
       "names": 30,
       "traded": 0.38484585218033457,
       "universe": 1808,
-      "trained_on": 6111,
+      "trained_on": 6113,
       "missing": 0,
       "failed": 0,
       "top_weight": 0.07019629885478232
@@ -85,7 +85,7 @@
       "names": 30,
       "traded": 0.4376556174624606,
       "universe": 1707,
-      "trained_on": 7917,
+      "trained_on": 7926,
       "missing": 0,
       "failed": 0,
       "top_weight": 0.07854107924645042
@@ -109,7 +109,7 @@
       "total": 0.023679966168168143,
       "companies": 0.023679966168168143,
       "spy": 0.073,
-      "average_company": -0.06933075936758248,
+      "average_company": -0.07118283309525031,
       "names": 30,
       "traded": 0.3995444863324145,
       "universe": 1826,
@@ -123,17 +123,17 @@
       "total": 0.3154468386305514,
       "companies": 0.3154468386305514,
       "spy": 0.409,
-      "average_company": 0.5995537738704083,
+      "average_company": 0.5829903935887182,
       "names": 30,
       "traded": 0.55747401529385,
       "universe": 1775,
-      "trained_on": 13210,
+      "trained_on": 13213,
       "missing": 0,
       "failed": 0,
       "top_weight": 0.1
     }
   ],
-  "run": "53076200651",
+  "run": 53235406406,
   "audit": "Warn: rule written and pushed before the run (101b5b0); no model, nothing fitted; decisions use filings public on the day; check strategy 3 unchanged at 15.3%. The test covers only companies that measure their value at the end of June or July, mostly those with a December year end. That leaves out some of the biggest, such as Apple and Microsoft, so this is not a fair stand-in for the S&P 500's giants. 17 of 240 yearly outcomes missing and counted as -30%, which weighs more here because big holdings get bigger slices. Picks were not checked by name (the lab prints none). The random baskets use equal slices while this uses size slices, so the luck figure is only a guide. Locked years not loaded.",
   "lesson": "The 30 biggest companies in the test made 9.2% a year, behind the average company (11.3%) and the S&P 500 (15.2%), and were ahead of the index in one year of eight. Size alone is not a reason to buy. The test also can't hold some of the index's biggest winners, Apple and Microsoft among them, because their year ends fall outside its June window, so part of the gap to the S&P 500 in every strategy may be the list of companies and not the rule.",
   "before_data_fix": {
@@ -290,5 +290,13 @@
     "beat_random": 0.2958,
     "verdict": "fail",
     "run": 52885979739
+  },
+  "before_bankruptcy_fix": {
+    "rate": 10.1,
+    "worst": 0.2,
+    "years_ahead": 1,
+    "beat_random": 0.2933,
+    "verdict": "fail",
+    "run": "53076200651"
   }
 }
