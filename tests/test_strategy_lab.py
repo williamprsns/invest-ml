@@ -244,3 +244,22 @@ def test_overhead_check_counts_companies_with_spare_cash_and_never_reads_a_retur
     assert a["companies"] == a["with_figure"] == 40 and a["kept"] is None and b["kept"] == 0.975
     assert a["over_whole_value"] == 19 and a["like"]["fcf_yield"] == 1 and a["like"]["roic"] == -1
     assert a["top30_industries"] == {"Tech": 30} and a["top30_loss_making"] == 15
+
+
+def test_the_holdings_audit_sees_what_the_recorded_results_saw(monkeypatch, capsys):
+    """It skipped the lab's own fields, so a strategy judged within industries crashed it (2 Jan 2027)."""
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
+    from invest_ml import db, trades
+
+    p, asked = panel(), []
+    monkeypatch.setattr(lab.sys, "argv", ["lab", "strategies/holdings-31.json"])
+    monkeypatch.setattr(db, "connect", lambda: SimpleNamespace(read_only=False, close=nullcontext))
+    monkeypatch.setattr(lab.policy, "load", lambda conn, last: (p, None, pd.DataFrame({"name": []}), None, None))
+    monkeypatch.setattr(lab, "add_lab_fields", lambda d, specs: asked.append([s["n"] for s in specs]) or d.assign(sic="7372"))
+    monkeypatch.setattr(lab, "replay", lambda s, d, tb, tries: {"book": [s["n"]]} if "sic" in d else None)
+    monkeypatch.setattr(lab, "holdings_audit", lambda book, comp, prices: book)
+    monkeypatch.setattr(trades, "june_prices", lambda conn: {})
+    lab.main()
+    assert asked == [[31]] and "HOLDINGS 31 [31]" in capsys.readouterr().out
