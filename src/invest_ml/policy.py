@@ -472,12 +472,15 @@ def quarter_field(quarters: pd.DataFrame | None, last: pd.Series, t: pd.Timestam
     over the company's public value. It is news from after the yearly accounts that every other figure rests on.
 
     last: the newest yearly accounts public at t. Only a quarter that ended after them and at most 150 days before t
-    counts, and only if filed by t, so an old quarter is never read as news. Blank otherwise. No model sees it."""
+    counts, and only if filed by t, so an old quarter is never read as news. The quarter a year before must itself have
+    made a profit: otherwise a rise mostly says that a write-off did not come twice. Blank otherwise. No model sees it."""
     if quarters is None or quarters.empty:
         return {"quarter_profit_rise": np.nan}
     q = quarters[(quarters["filed_on"] <= t) & (quarters["period_end"] > pd.Timestamp(last["period_end"]))
                  & (quarters["period_end"] >= t - pd.Timedelta(days=150))].sort_values("period_end")
-    return {"quarter_profit_rise": np.nan if q.empty else float(q.iloc[-1]["profit"] - q.iloc[-1]["before"]) / value}
+    if q.empty or q.iloc[-1]["before"] <= 0:
+        return {"quarter_profit_rise": np.nan}
+    return {"quarter_profit_rise": float(q.iloc[-1]["profit"] - q.iloc[-1]["before"]) / value}
 
 
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:

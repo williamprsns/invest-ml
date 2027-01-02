@@ -47,6 +47,11 @@ def test_only_a_fresh_quarter_after_the_yearly_accounts_counts():
     assert np.isnan(figure([]))
 
 
+def test_a_quarter_that_follows_a_loss_is_a_recovery_not_a_rise():
+    assert np.isnan(figure(quarter("2015-05-08", 30.0, -500.0)))
+    assert np.isnan(figure(quarter("2015-05-08", 30.0, 0.0)))
+
+
 def test_half_years_yearly_reports_and_missing_or_unequal_quarters_are_blank():
     half = [point("2014-12-28", "2015-06-27", "2015-06-29", 60.0), point("2013-12-29", "2014-06-28", "2015-06-29", 10.0)]
     assert np.isnan(figure(half))
