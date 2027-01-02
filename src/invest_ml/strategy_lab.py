@@ -28,8 +28,8 @@ WORDING = ("wording_same",)
 WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", "tax_doubt_eased", "quarter_profit_rise",
-          "equipment_worn", *form4.FIELDS, *WORDING}
+          "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", "tax_doubt_eased", "equipment_worn",
+          *form4.FIELDS, *WORDING}
 RIVALS = 5  # fewest rivals with a figure for their middle one to mean anything
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
@@ -570,10 +570,9 @@ def figure_check(panel: pd.DataFrame, delisted: set[int], figure: str, like: tup
     return rows
 
 
-QUARTER_LIKE = ("earnings_yield", "fcf_yield", "op_margin_change", "rev_growth", "rev_growth_change", "capital_growth", "roic",
-                "past_return", "log_float", "sbc_to_rev", "gross_to_capital", "tax_doubt_eased")
-WORN_LIKE = (*QUARTER_LIKE, "quarter_profit_rise", "loss_years_5", "net_debt_to_op", "years_of_history", "overhead_to_value",
-             "research_to_value")
+WORN_LIKE = ("earnings_yield", "fcf_yield", "op_margin_change", "rev_growth", "rev_growth_change", "capital_growth", "roic",
+                "past_return", "log_float", "sbc_to_rev", "gross_to_capital", "tax_doubt_eased", "loss_years_5", "net_debt_to_op",
+             "years_of_history", "overhead_to_value", "research_to_value")
 
 
 def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
@@ -598,14 +597,14 @@ def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
-def stated_gap(g: pd.DataFrame, by: str) -> list[float]:
+def stated_gap(g: pd.DataFrame, by: str, digits: int = 3) -> list[float]:
     """For the audit, counts only: how much more often still-listed companies state a figure than those that left, inside
     each group of column by, weighted by the group's size, with its standard error in points of a share."""
     c = g.groupby([by, "left"])["has"].agg(["mean", "size"]).unstack().dropna()
     w = c["size"].sum(axis=1) / c["size"].to_numpy().sum()
     gap = ((c[("mean", False)] - c[("mean", True)]) * w).sum()
     var = sum(c[("mean", k)] * (1 - c[("mean", k)]) / c[("size", k)] for k in (False, True))
-    return [round(float(gap), 3), round(float((var * w**2).sum() ** 0.5), 3)]
+    return [round(float(gap), digits), round(float((var * w**2).sum() ** 0.5), digits)]
 
 
 def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str, list[str]]:
@@ -853,20 +852,6 @@ def main() -> None:
             print("TAX_DOUBT_TOP " + json.dumps([t.year, [[int(c), str(comp["name"].get(c, "")), round(float(v), 3)]
                                                          for c, v in zip(top["cik"], top["tax_doubt_eased"], strict=True)]]))
         return
-    if stem == "newest-quarter-check":  # branch strategy/newest-quarter-check: counts only, no strategy is tested
-        panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
-        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
-        # Results are dropped here, before anything is read, so this check cannot look at one.
-        panel = add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), [])
-        panel = panel.assign(sic3=panel["sic"].fillna("").astype(str).str.zfill(4).str[:3])
-        for row in figure_check(panel, gone, "quarter_profit_rise", QUARTER_LIKE):
-            print("QUARTER_CHECK " + json.dumps(row))
-        good = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0) & panel["quarter_profit_rise"].notna()]
-        for t, g in good.groupby("as_of"):  # names, so the figure can be checked against the reports themselves
-            top = g.sort_values(["quarter_profit_rise", "cik"], ascending=[False, True]).head(30)
-            print("QUARTER_TOP " + json.dumps([t.year, [[int(c), str(comp["name"].get(c, "")), round(float(v), 3)]
-                                                       for c, v in zip(top["cik"], top["quarter_profit_rise"], strict=True)]]))
-        return
     if stem == "worn-equipment-check":  # branch strategy/worn-equipment-check: counts only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
@@ -875,6 +860,9 @@ def main() -> None:
         panel = panel.assign(sic3=panel["sic"].fillna("").astype(str).str.zfill(4).str[:3])
         for row in figure_check(panel, gone, "equipment_worn", WORN_LIKE, within_industry=True):
             print("WORN_CHECK " + json.dumps(row))
+        d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0)]
+        d = d.assign(left=d["cik"].isin(gone), has=d["equipment_worn"].notna())
+        print("WORN_GAP " + json.dumps({int(t.year): stated_gap(g, "sic3", 5)[0] for t, g in d.groupby("as_of")}))
         return
     if stem == "worn-equipment-why":  # branch strategy/worn-equipment-why: counts and tag names only, no strategy is tested
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
