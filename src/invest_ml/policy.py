@@ -247,6 +247,31 @@ def parse_tax_doubt(facts: dict) -> list[dict]:
     return [best[k] for k in sorted(best)]
 
 
+QUARTER_TAG = "OperatingIncomeLoss"
+
+
+def parse_quarters(facts: dict) -> list[dict]:
+    """Operating profit of each quarter beside the same quarter a year before, both from one quarterly report.
+
+    For the lab only, never the risk model. One row a quarter, from the first 10-Q that shows both, so a later change to
+    either can't alter it, and a change of accounting rules, which one report applies to both, is not read as a rise. A
+    quarter runs 80 to 120 days (some shops have a first quarter of 16 weeks), and the two must be as long as each other
+    to within 10 days. Half years and nine months are left out."""
+    reports: dict = {}
+    for p in facts.get("facts", {}).get("us-gaap", {}).get(QUARTER_TAG, {}).get("units", {}).get("USD", []):
+        if str(p.get("form", "")).startswith("10-Q") and "start" in p:
+            end, days = pd.Timestamp(p["end"]), (pd.Timestamp(p["end"]) - pd.Timestamp(p["start"])).days
+            if 80 <= days <= 120:
+                reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {})[end] = (float(p["val"]), days)
+    best: dict = {}
+    for (filed, _), ends in sorted(reports.items()):
+        end = max(ends)
+        was = [v for e, (v, n) in ends.items() if 350 <= (end - e).days <= 380 and abs(n - ends[end][1]) <= 10]
+        if was:
+            best.setdefault(end, {"period_end": end, "filed_on": filed, "profit": ends[end][0], "before": was[0]})
+    return [best[k] for k in sorted(best)]
+
+
 def unit_factor(a, b) -> float | None:
     """1 normally. A yearly change of over 50 times means one cover was in thousands or millions:
     the power of 1,000 that undoes it, or None if no such power explains it."""
@@ -442,6 +467,19 @@ def tax_doubt_field(doubts: pd.DataFrame | None, last: pd.Series, t: pd.Timestam
     return {"tax_doubt_eased": np.nan if d.empty else float(d.iloc[0]["before"]) - float(d.iloc[0]["doubt"])}
 
 
+def quarter_field(quarters: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp, value: float) -> dict:
+    """A lab-only figure: how much more operating profit the newest quarter made than the same quarter a year before,
+    over the company's public value. It is news from after the yearly accounts that every other figure rests on.
+
+    last: the newest yearly accounts public at t. Only a quarter that ended after them and at most 150 days before t
+    counts, and only if filed by t, so an old quarter is never read as news. Blank otherwise. No model sees it."""
+    if quarters is None or quarters.empty:
+        return {"quarter_profit_rise": np.nan}
+    q = quarters[(quarters["filed_on"] <= t) & (quarters["period_end"] > pd.Timestamp(last["period_end"]))
+                 & (quarters["period_end"] >= t - pd.Timedelta(days=150))].sort_values("period_end")
+    return {"quarter_profit_rise": np.nan if q.empty else float(q.iloc[-1]["profit"] - q.iloc[-1]["before"]) / value}
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -457,7 +495,8 @@ def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tu
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
                 days: int = WINDOW, research: pd.DataFrame | None = None,
                 advance: pd.DataFrame | None = None, tax: pd.DataFrame | None = None,
-                overhead: pd.DataFrame | None = None, doubts: pd.DataFrame | None = None) -> list[dict]:
+                overhead: pd.DataFrame | None = None, doubts: pd.DataFrame | None = None,
+                quarters: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -483,6 +522,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                      **filing_speed(public, t), **research_fields(research, r, t, fl),
                      **paid_ahead_fields(advance, r, t), **tax_paid_field(tax, r, t),
                      **overhead_field(overhead, r, t, fl), **tax_doubt_field(doubts, r, t),
+                     **quarter_field(quarters, r, t, fl),
                      "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
@@ -665,6 +705,9 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             doubts = pd.DataFrame(parse_tax_doubt(facts), columns=["period_end", "filed_on", "doubt", "before"])
             for c in ("period_end", "filed_on"):
                 doubts[c] = pd.to_datetime(doubts[c])
+            quarters = pd.DataFrame(parse_quarters(facts), columns=["period_end", "filed_on", "profit", "before"])
+            for c in ("period_end", "filed_on"):
+                quarters[c] = pd.to_datetime(quarters[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
@@ -672,7 +715,7 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             books = bankruptcy.new_books(facts)  # an outcome, never a feature: see bankruptcy.put_right
             rows += [{**r, "new_books_known": bankruptcy.new_books_known(books, r["as_of"])} for r in
                      cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax, over,
-                                 doubts)]
+                                 doubts, quarters)]
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

@@ -28,7 +28,8 @@ WORDING = ("wording_same",)
 WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", "tax_doubt_eased", *form4.FIELDS, *WORDING}
+          "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", "tax_doubt_eased", "quarter_profit_rise",
+          *form4.FIELDS, *WORDING}
 RIVALS = 5  # fewest rivals with a figure for their middle one to mean anything
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
@@ -542,6 +543,35 @@ def tax_doubt_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def figure_check(panel: pd.DataFrame, delisted: set[int], figure: str, like: tuple[str, ...]) -> list[dict]:
+    """For the audit only: is one lab figure fit for a strategy that holds the 30 highest? Counts only, no returns.
+
+    panel: companies with spare cash are kept, with their three-digit industry code in sic3. like: the rank correlation
+    with each of these. top30: what the idea would hold."""
+    d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0)].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d[figure].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        top = some.sort_values([figure, "cik"], ascending=[False, True]).head(30)
+        rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "gap_sic3": stated_gap(g, "sic3"),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "above_0": round(float((some[figure] > 0).mean()), 3),
+                     "p10_p50_p90": [round(float(v), 4) for v in some[figure].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some[figure].corr(some[k], method="spearman")), 2) for k in like},
+                     "top30_least": round(float(top[figure].min()), 4),
+                     "top30_codes": top["sic3"].value_counts().to_dict(),
+                     "top30_industries": top["industry"].value_counts().to_dict(),
+                     "top30_middle_log_float": round(float(top["log_float"].median()), 2),
+                     "top30_loss_making": int((top["earnings_yield"] < 0).sum())})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
+QUARTER_LIKE = ("earnings_yield", "fcf_yield", "op_margin_change", "rev_growth", "rev_growth_change", "capital_growth", "roic",
+                "past_return", "log_float", "sbc_to_rev", "gross_to_capital", "tax_doubt_eased")
+
+
 def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     """For the audit only: is the change in a report's wording fit for a strategy? Counts only, no returns.
 
@@ -803,6 +833,20 @@ def main() -> None:
             top = g.sort_values(["tax_doubt_eased", "cik"], ascending=[False, True]).head(30)
             print("TAX_DOUBT_TOP " + json.dumps([t.year, [[int(c), str(comp["name"].get(c, "")), round(float(v), 3)]
                                                          for c, v in zip(top["cik"], top["tax_doubt_eased"], strict=True)]]))
+        return
+    if stem == "newest-quarter-check":  # branch strategy/newest-quarter-check: counts only, no strategy is tested
+        panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        panel = add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), [])
+        panel = panel.assign(sic3=panel["sic"].fillna("").astype(str).str.zfill(4).str[:3])
+        for row in figure_check(panel, gone, "quarter_profit_rise", QUARTER_LIKE):
+            print("QUARTER_CHECK " + json.dumps(row))
+        good = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0) & panel["quarter_profit_rise"].notna()]
+        for t, g in good.groupby("as_of"):  # names, so the figure can be checked against the reports themselves
+            top = g.sort_values(["quarter_profit_rise", "cik"], ascending=[False, True]).head(30)
+            print("QUARTER_TOP " + json.dumps([t.year, [[int(c), str(comp["name"].get(c, "")), round(float(v), 3)]
+                                                       for c, v in zip(top["cik"], top["quarter_profit_rise"], strict=True)]]))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
