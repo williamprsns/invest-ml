@@ -631,10 +631,10 @@ def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str
 def why_not_worn(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str, list[str]]:
     """For the audit, tags only: why a company has no equipment_worn for the year that ended on year_end, from what it had
     filed by then. one_side: it states the cost or what is left, not what is written off. other_tag: what is written off is
-    there under a name the lab does not read. never a value."""
+    there under a name the lab does not read. Never a value."""
     found = set()
     for tag, node in facts.get("facts", {}).get("us-gaap", {}).items():
-        if re.search(r"Accumulated(Depreciation|Depletion)|^PropertyPlantAndEquipment(Gross|Net)$|AndAccumulatedDepreciation", tag):
+        if re.search(r"Accumulated(Depreciation|Depletion)|^PropertyPlantAndEquipment(Gross|Net)$", tag):
             found |= {tag for p in node.get("units", {}).get("USD", []) if str(p.get("form", "")).startswith("10-K")
                       and "start" not in p and p["end"] == str(year_end.date()) and pd.Timestamp(p["filed"]) <= by}
     other = sorted(t for t in found if t not in (policy.WORN_TAG, policy.COST_TAG, policy.LEFT_TAG))
