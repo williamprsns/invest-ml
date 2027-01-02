@@ -1,0 +1,337 @@
+{
+  "n": 59,
+  "name": "Bigger companies that file fastest, within industry",
+  "verdict": "fail",
+  "rate": 12.1,
+  "spy": 15.2,
+  "average_company": 11.9,
+  "companies_only": 12.1,
+  "worst": 1.3,
+  "best": 36.2,
+  "years_ahead": 2,
+  "beat_random": 0.6055,
+  "luck_bar": 0.9992,
+  "tries": 59,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.29273561573615114,
+      "companies": 0.29273561573615114,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1303,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.01320605115609034,
+      "companies": 0.01320605115609034,
+      "spy": 0.072,
+      "average_company": 0.037771607078171225,
+      "names": 30,
+      "traded": 0.8362459994387991,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 1,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": 0.013674105838078304,
+      "companies": 0.013674105838078304,
+      "spy": 0.04,
+      "average_company": -0.052970019146907146,
+      "names": 30,
+      "traded": 0.8599420596419086,
+      "universe": 1791,
+      "trained_on": 4457,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.19056209728597262,
+      "companies": 0.19056209728597262,
+      "spy": 0.178,
+      "average_company": 0.19441841731788692,
+      "names": 30,
+      "traded": 0.8535396176032303,
+      "universe": 1808,
+      "trained_on": 6113,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.09634210499553164,
+      "companies": 0.09634210499553164,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 0.8770561395852445,
+      "universe": 1707,
+      "trained_on": 7926,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.0258918651261566,
+      "companies": 0.0258918651261566,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 0.9089503969465503,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.02977233572298333,
+      "companies": 0.02977233572298333,
+      "spy": 0.073,
+      "average_company": -0.07118283309525031,
+      "names": 30,
+      "traded": 0.7827653768326529,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.36227841851192005,
+      "companies": 0.36227841851192005,
+      "spy": 0.409,
+      "average_company": 0.5829903935887182,
+      "names": 30,
+      "traded": 0.46868453501861757,
+      "universe": 1775,
+      "trained_on": 13213,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 6.8,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1067701,
+        "w": 0.0333,
+        "full": 1.3574,
+        "kind": "float",
+        "name": "UNITED RENTALS, INC."
+      },
+      {
+        "year": 2013,
+        "cik": 1477294,
+        "w": 0.0333,
+        "full": 0.8681,
+        "kind": "float",
+        "name": "Sensata Technologies Holding plc"
+      },
+      {
+        "year": 2013,
+        "cik": 1133421,
+        "w": 0.0333,
+        "full": 0.7789,
+        "kind": "float",
+        "name": "NORTHROP GRUMMAN CORP /DE/"
+      },
+      {
+        "year": 2014,
+        "cik": 1133421,
+        "w": 0.0333,
+        "full": 0.3636,
+        "kind": "float",
+        "name": "NORTHROP GRUMMAN CORP /DE/"
+      },
+      {
+        "year": 2014,
+        "cik": 1018724,
+        "w": 0.0333,
+        "full": 0.3405,
+        "kind": "float",
+        "name": "AMAZON COM INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1065280,
+        "w": 0.0333,
+        "full": 0.3362,
+        "kind": "float",
+        "name": "NETFLIX INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1018724,
+        "w": 0.0333,
+        "full": 0.6611,
+        "kind": "float",
+        "name": "AMAZON COM INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1275283,
+        "w": 0.0333,
+        "full": 0.4994,
+        "kind": "float",
+        "name": "REYNOLDS AMERICAN INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1133421,
+        "w": 0.0333,
+        "full": 0.4152,
+        "kind": "float",
+        "name": "NORTHROP GRUMMAN CORP /DE/"
+      },
+      {
+        "year": 2016,
+        "cik": 1067701,
+        "w": 0.0333,
+        "full": 0.8672,
+        "kind": "float",
+        "name": "UNITED RENTALS, INC."
+      },
+      {
+        "year": 2016,
+        "cik": 1037646,
+        "w": 0.0333,
+        "full": 0.6065,
+        "kind": "float",
+        "name": "METTLER TOLEDO INTERNATIONAL INC/"
+      },
+      {
+        "year": 2016,
+        "cik": 92380,
+        "w": 0.0333,
+        "full": 0.5989,
+        "kind": "float",
+        "name": "SOUTHWEST AIRLINES CO"
+      },
+      {
+        "year": 2017,
+        "cik": 1113169,
+        "w": 0.0333,
+        "full": 0.5995,
+        "kind": "float",
+        "name": "PRICE T ROWE GROUP INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1035267,
+        "w": 0.0333,
+        "full": 0.5675,
+        "kind": "float",
+        "name": "INTUITIVE SURGICAL INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1045810,
+        "w": 0.0333,
+        "full": 0.5468,
+        "kind": "float",
+        "name": "NVIDIA CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 913144,
+        "w": 0.0333,
+        "full": 0.4868,
+        "kind": "float",
+        "name": "RENAISSANCERE HOLDINGS LTD"
+      },
+      {
+        "year": 2018,
+        "cik": 815556,
+        "w": 0.0333,
+        "full": 0.3886,
+        "kind": "float",
+        "name": "FASTENAL CO"
+      },
+      {
+        "year": 2018,
+        "cik": 885550,
+        "w": 0.0333,
+        "full": 0.3797,
+        "kind": "float",
+        "name": "CREDIT ACCEPTANCE CORP"
+      },
+      {
+        "year": 2019,
+        "cik": 1045810,
+        "w": 0.0333,
+        "full": 1.3334,
+        "kind": "float",
+        "name": "NVIDIA CORP"
+      },
+      {
+        "year": 2019,
+        "cik": 1018724,
+        "w": 0.0333,
+        "full": 0.475,
+        "kind": "float",
+        "name": "AMAZON COM INC"
+      },
+      {
+        "year": 2019,
+        "cik": 1065088,
+        "w": 0.0333,
+        "full": 0.3583,
+        "kind": "float",
+        "name": "EBAY INC"
+      },
+      {
+        "year": 2020,
+        "cik": 1067701,
+        "w": 0.0333,
+        "full": 1.1739,
+        "kind": "float",
+        "name": "UNITED RENTALS, INC."
+      },
+      {
+        "year": 2020,
+        "cik": 1521332,
+        "w": 0.0333,
+        "full": 1.0221,
+        "kind": "float",
+        "name": "Aptiv PLC"
+      },
+      {
+        "year": 2020,
+        "cik": 1045810,
+        "w": 0.0333,
+        "full": 0.941,
+        "kind": "float",
+        "name": "NVIDIA CORP"
+      }
+    ]
+  },
+  "run": 53241920835,
+  "audit": "Pass on the verdict, 2 Jan 2027; the fail is certain (12.1% a year against 15.2% for the S&P 500, ahead in 2 of 8 years, beat random 60.6%). Look-ahead: rule pushed to main before the run, filing dates are public on the day and can't be restated, public value from reports filed by each decision date, no model, locked years not loaded; CHECK strategy 3 reads 15.8%. Missing outcomes: 10 of 240 (4.2%), under 5%. Impossible outcomes: none above +150%; the biggest (United Rentals 2013 +136%, NVIDIA 2019 +133%) are plausible for their real prices. With real prices where held it makes 12.4%. A few companies: without its best 3 each year it makes 6.8%. Industries: no industry bet (+0.1 points a year), picking cost 0.6. By the wording of its test (no better than the average company) it scrapes past at 12.1% against 11.9%, but the picking itself added nothing, so the idea is treated as wrong.",
+  "lesson_title": "Filing fast against peers picks steady big companies, no edge",
+  "lesson": "Among the bigger half of companies with spare cash, those that filed their yearly accounts fastest against their own industry made 12.1% a year, a shade above the average company (11.9%) and below the S&P 500 (15.2%), ahead of it in 2 of 8 years. It never lost money in a year (worst +1.3%), but lagged badly in the strong years, and inside industries the picks did slightly worse than the rest. So filing early against peers marks well-run, steady big companies the market already prices fairly; with 44 (filing earlier than usual, 19.6% but uneven) filing speed is closed as a strategy."
+}
