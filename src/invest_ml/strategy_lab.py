@@ -688,10 +688,11 @@ def main() -> None:
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
     if stem.startswith("holdings-"):  # branch strategy/holdings-29-23: audit, no new strategy
-        fresh, tb, comp, _, _ = policy.load(conn, LAST_DECISION, reparse=True)
-        for n in stem.split("-")[1:]:
-            f = next(f for f in pathlib.Path("strategies").glob(f"{int(n):04d}-*.json") if not f.name.endswith(".result.json"))
-            book = replay(json.loads(f.read_text()), fresh, tb, int(n))["book"]
+        specs = [s for n in stem.split("-")[1:] for s in all_specs() if s["n"] == int(n)]
+        panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        panel = add_lab_fields(panel, specs)  # the same companies and outcomes as the recorded results
+        for s in specs:
+            n, book = s["n"], replay(s, panel, tb, s["n"])["book"]
             print(f"HOLDINGS {n} " + json.dumps(holdings_audit(book, comp, trades.june_prices(conn))))
         return
     if stem == "price-list":  # branch strategy/price-list: no strategy is tested
