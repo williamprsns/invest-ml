@@ -302,5 +302,6 @@
     "beat_random": 0.9999,
     "verdict": "fail",
     "run": "53076200651"
-  }
+  },
+  "audit_2_jan": "Warn, still unconfirmed. Real June prices, 2 Jan 2027 (run 53307671814, none after June 2021): 117 of 240 holdings and 13 of the 27 yearly gains above +100% have one, below the two thirds set beforehand. With them put in it makes 21.9% a year against 24.1% recorded, worst year -17.2%, ahead of the S&P 500 in 6 of 8 years. An audit, not a new try; no recorded figure changes."
 }
