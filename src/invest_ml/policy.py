@@ -15,7 +15,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 
 from . import config, dataset
 from .features import fundamentals
-from .sources import sec
+from .sources import bankruptcy, sec
 
 N_GROWTH, N_DIVIDEND, COST = 24, 16, 0.003
 SAFE_ETF_FEE = 0.001
@@ -212,6 +212,41 @@ def parse_paid_ahead(facts: dict) -> list[dict]:
     return [best[k] for k in sorted(best)]
 
 
+DOUBT_TAG, CREDITS_TAG = "DeferredTaxAssetsValuationAllowance", "DeferredTaxAssetsGross"
+CREDITS_NET_TAG = "DeferredTaxAssetsNet"  # the same credits after the doubtful part is taken off
+
+
+def parse_tax_doubt(facts: dict) -> list[dict]:
+    """The share of its future tax credits a company's managers doubted they would ever use, at each year end.
+
+    For the lab only, never the risk model. One row a year end, from the first 10-K that shows it. before is the share a
+    year earlier in the same report, so one report's own layout can't be read as a change. The credits are the total it
+    states, otherwise the total after doubts plus the doubts; one report uses one of the two for both year ends. A share
+    below nought or above one is a slip, so it is left out. before is NaN if the report has none."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    reports: dict = {}
+    for tag in (DOUBT_TAG, CREDITS_TAG, CREDITS_NET_TAG):
+        for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and "start" not in p:
+                by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
+                by[pd.Timestamp(p["end"])] = float(p["val"])
+    best: dict = {}
+    for (filed, _), tags in sorted(reports.items()):
+        doubt = tags.get(DOUBT_TAG, {})
+        whole = tags.get(CREDITS_TAG, {})
+        added = {e: v + doubt[e] for e, v in tags.get(CREDITS_NET_TAG, {}).items() if e in doubt}
+        ways = [{e: doubt[e] / v for e, v in w.items() if e in doubt and v > 0 and 0 <= doubt[e] <= v} for w in (whole, added)]
+        here: dict = {}
+        for share in ways:
+            for end, now in share.items():
+                was = [v for e, v in share.items() if 350 <= (end - e).days <= 380]
+                if end not in here or (was and np.isnan(here[end]["before"])):
+                    here[end] = {"period_end": end, "filed_on": filed, "doubt": now, "before": was[0] if was else np.nan}
+        for end, row in here.items():
+            best.setdefault(end, row)
+    return [best[k] for k in sorted(best)]
+
+
 def unit_factor(a, b) -> float | None:
     """1 normally. A yearly change of over 50 times means one cover was in thousands or millions:
     the power of 1,000 that undoes it, or None if no such power explains it."""
@@ -395,6 +430,18 @@ def overhead_field(overhead: pd.DataFrame | None, last: pd.Series, t: pd.Timesta
     return {"overhead_to_value": np.nan if d.empty else float(d.iloc[0]["overhead"]) / value}
 
 
+def tax_doubt_field(doubts: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp) -> dict:
+    """A lab-only figure: how far managers' doubt about ever using their tax credits eased in the year, as a share of
+    those credits. Above nought means they now expect profits they did not expect a year before.
+
+    last: the newest yearly accounts public at t. Only that same year end counts, and only if filed by t. Blank if no doubt
+    was stated, or if there was none a year earlier to ease. No model sees it."""
+    if doubts is None or doubts.empty:
+        return {"tax_doubt_eased": np.nan}
+    d = doubts[(doubts["filed_on"] <= t) & (doubts["period_end"] == pd.Timestamp(last["period_end"])) & (doubts["before"] > 0)]
+    return {"tax_doubt_eased": np.nan if d.empty else float(d.iloc[0]["before"]) - float(d.iloc[0]["doubt"])}
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -410,7 +457,7 @@ def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tu
 def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units: bool = True,
                 days: int = WINDOW, research: pd.DataFrame | None = None,
                 advance: pd.DataFrame | None = None, tax: pd.DataFrame | None = None,
-                overhead: pd.DataFrame | None = None) -> list[dict]:
+                overhead: pd.DataFrame | None = None, doubts: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -435,7 +482,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                      "div_yield": div / fl, "fcf": fcf, "div": div, **capital_fields(public), **past_returns(points, t),
                      **filing_speed(public, t), **research_fields(research, r, t, fl),
                      **paid_ahead_fields(advance, r, t), **tax_paid_field(tax, r, t),
-                     **overhead_field(overhead, r, t, fl),
+                     **overhead_field(overhead, r, t, fl), **tax_doubt_field(doubts, r, t),
                      "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
@@ -615,12 +662,17 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             over = pd.DataFrame(parse_overhead(facts), columns=["period_end", "filed_on", "overhead"])
             for c in ("period_end", "filed_on"):
                 over[c] = pd.to_datetime(over[c])
+            doubts = pd.DataFrame(parse_tax_doubt(facts), columns=["period_end", "filed_on", "doubt", "before"])
+            for c in ("period_end", "filed_on"):
+                doubts[c] = pd.to_datetime(doubts[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
             window = WINDOW if fix_dates else OLD_WINDOW
-            rows += cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax,
-                                over)
+            books = bankruptcy.new_books(facts)  # an outcome, never a feature: see bankruptcy.put_right
+            rows += [{**r, "new_books_known": bankruptcy.new_books_known(books, r["as_of"])} for r in
+                     cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax, over,
+                                 doubts)]
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

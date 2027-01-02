@@ -17,7 +17,7 @@ import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 
 from . import config, dataset, policy
-from .sources import form4, report_wording, sec, sec_industry
+from .sources import bankruptcy, form4, report_wording, sec, sec_industry
 
 # Decisions June 2013 to June 2020, outcomes to June 2021. Later years are the locked holdout, already looked at
 # three times for stock picking (docs/EXPERIMENTS.md), so they are never loaded here.
@@ -28,7 +28,8 @@ WORDING = ("wording_same",)
 WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-check branch, public filings only
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
-          "tax_paid_to_profit", "overhead_to_value", *form4.FIELDS, *WORDING}
+          "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", "tax_doubt_eased", *form4.FIELDS, *WORDING}
+RIVALS = 5  # fewest rivals with a figure for their middle one to mean anything
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
 WORST_YEAR, YEARS_AHEAD, LUCK, DRAWS = -0.10, 5, 0.05, 20_000
@@ -78,15 +79,39 @@ def without_funds(panel: pd.DataFrame) -> pd.DataFrame:
     return panel[panel["sic"] != sec_industry.FUNDS].reset_index(drop=True)
 
 
-def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = False) -> pd.DataFrame:
+def add_rivals(panel: pd.DataFrame) -> pd.DataFrame:
+    """Adds rivals_capital_growth: how fast the money tied up in a company's rivals grew in their last reported year.
+
+    Rivals share its three-digit SEC industry code and are in the same June's list, itself left out, companies that later
+    left the market included. The middle rival counts, so one merger can't move it. Each rival's figure was public that
+    June, because capital_growth is. Blank with fewer than RIVALS of them, or no code. No model sees it."""
+    code = panel["sic"].fillna("").astype(str).str.zfill(4).str[:3].where(panel["sic"].fillna("").astype(str).str.len() >= 3)
+    out = pd.Series(np.nan, index=panel.index)
+    for _, g in panel.groupby([panel["as_of"], code])["capital_growth"]:
+        v = g.to_numpy(dtype=float)
+        for i, k in enumerate(g.index):
+            others = np.delete(v, i)
+            others = others[~np.isnan(others)]
+            if len(others) >= RIVALS:
+                out[k] = float(np.median(others))
+    return panel.assign(rivals_capital_growth=out)
+
+
+def add_lab_fields(panel: pd.DataFrame, specs: list[dict], keep_funds: bool = False, fix_cancelled: bool = True) -> pd.DataFrame:
     """What the panel needs beyond the accounts: each company's industry, and directors' trades if a strategy uses them.
 
     Funds are left out here, from what is learned and from what can be bought. keep_funds=True keeps them, as every
-    result up to strategy 49 did."""
-    panel["sic"] = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
+    result up to strategy 49 did. Shares cancelled in a bankruptcy become a total loss here; fix_cancelled=False leaves
+    them as they were read, as every result up to strategy 54 did."""
+    with sec_industry.bulk() as path:
+        panel["sic"] = panel["cik"].map(sec_industry.read_bulk(path, panel["cik"].unique(), codes=True))
+        if fix_cancelled and "kind" in panel:  # a check that dropped the outcomes has none to put right
+            panel = bankruptcy.put_right(panel, bankruptcy.read_bulk(path, panel["cik"].unique()))
     panel["industry"] = panel["sic"].map(sec_industry.group)
     if not keep_funds:
         panel = without_funds(panel)
+    if any(uses(s, ("rivals_capital_growth",)) for s in specs):
+        panel = add_rivals(panel)
     if any(uses(s, WORDING) for s in specs):
         panel = report_wording.add_fields(panel, pd.read_csv(WORDING_FILE))
     return form4.add_fields(panel, *form4.fetch()) if any(uses(s, form4.FIELDS) for s in specs) else panel
@@ -469,6 +494,54 @@ def overhead_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
+def rivals_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is the growth of rivals' capital fit for a strategy? Counts only, no returns.
+
+    panel: good companies with spare cash, with their three-digit industry code in sic3. top30: what the idea would hold."""
+    d = panel[panel["as_of"] >= FIRST_DECISION].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["rivals_capital_growth"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        top = some.sort_values(["rivals_capital_growth", "cik"]).head(30)
+        share = {side: round(float(g.loc[g["left"] == v, "has"].mean()), 3) for side, v in (("left", True), ("listed", False))}
+        rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "stated": share,
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "p10_p50_p90": [round(float(v), 3) for v in some["rivals_capital_growth"].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["rivals_capital_growth"].corr(some[k], method="spearman")), 2) for k in
+                              ("capital_growth", "rev_growth", "roic", "log_float", "earnings_yield", "sbc_to_rev",
+                               "gross_to_capital")},
+                     "top30_codes": top["sic3"].value_counts().to_dict(),
+                     "top30_industries": top["industry"].value_counts().to_dict()})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
+def tax_doubt_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
+    """For the audit only: is the easing of managers' doubt about their tax credits fit for a strategy? Counts only, no
+    returns. panel: companies with spare cash, with their three-digit industry code in sic3. top30: what the idea would
+    hold. eased_5 is how many eased by at least 5 points of their credits."""
+    d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0)].assign(year=lambda x: x["as_of"].dt.year)
+    d = d.assign(left=d["cik"].isin(delisted), has=d["tax_doubt_eased"].notna())
+    rows, prev = [], set()
+    for y, g in d.groupby("year"):
+        some, still = g[g["has"]], g[g["cik"].isin(prev)]
+        top = some.sort_values(["tax_doubt_eased", "cik"], ascending=[False, True]).head(30)
+        rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "gap_sic3": stated_gap(g, "sic3"),
+                     "kept": round(float(still["has"].mean()), 3) if len(still) else None,
+                     "eased_5": int((some["tax_doubt_eased"] >= 0.05).sum()),
+                     "p10_p50_p90": [round(float(v), 3) for v in some["tax_doubt_eased"].quantile([0.1, 0.5, 0.9])],
+                     "like": {k: round(float(some["tax_doubt_eased"].corr(some[k], method="spearman")), 2) for k in
+                              ("loss_years_5", "earnings_yield", "roic", "op_margin_change", "rev_growth", "log_float",
+                               "sbc_to_rev", "gross_to_capital")},
+                     "top30_least": round(float(top["tax_doubt_eased"].min()), 3),
+                     "top30_codes": top["sic3"].value_counts().to_dict(),
+                     "top30_industries": top["industry"].value_counts().to_dict(),
+                     "top30_loss_making": int((top["earnings_yield"] < 0).sum())})
+        prev = set(g.loc[g["has"], "cik"])
+    return rows
+
+
 def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     """For the audit only: is the change in a report's wording fit for a strategy? Counts only, no returns.
 
@@ -519,6 +592,25 @@ def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str
     if any(t in policy.PAID_AHEAD_TAGS for t in now):
         return "no_year_before", now
     return ("other_tag" if now else "nothing"), now
+
+
+def bankruptcy_check(panel: pd.DataFrame, events: pd.DataFrame, names: dict) -> dict:
+    """For the audit, dates and item numbers only: whose old shares the rule calls cancelled, and every other company-year
+    with a bankruptcy report near it, so both kinds of mistake can be read by name. Never looks at a return."""
+    by, out = dict(tuple(events.groupby("cik"))), {"cancelled": [], "not_cancelled": [], "left_market": 0}
+    for r in panel[(panel["as_of"] >= FIRST_DECISION) & panel["cik"].isin(by)].itertuples():
+        e, t = by[r.cik], r.as_of
+        near = e[(e["filed"] > t - bankruptcy.COURT) & (e["filed"] <= t + pd.DateOffset(months=13))]
+        if not near["items"].map(lambda i: "1.03" in i).any():
+            continue
+        if r.kind not in ("float", "missing"):
+            out["left_market"] += 1
+            continue
+        day = bankruptcy.cancelled_on(e, t, r.new_books_known)
+        row = [int(t.year), int(r.cik), str(names.get(r.cik, "")), None if day is None else str(day.date()),
+               [[str(d.date()), " ".join(sorted(i))] for d, i in zip(near["filed"], near["items"], strict=True)]]
+        out["not_cancelled" if day is None else "cancelled"].append(row)
+    return out
 
 
 def dates_check(old: pd.DataFrame, new: pd.DataFrame, px_ret: pd.DataFrame, delisted: set[int]) -> dict:
@@ -631,6 +723,20 @@ def main() -> None:
         for row in rejudge(specs, old, without_funds(old), tb, max(s["n"] for s in specs)):
             print("REJUDGE " + json.dumps(row, default=float), flush=True)
         return
+    if stem == "bankruptcy-check":  # branch strategy/bankruptcy-check: audit of a data fix, no new strategy is tested
+        specs = [s for s in all_specs() if s["n"] == 3 or any(pathlib.Path("strategies").glob(f"{s['n']:04d}-*.result.json"))]
+        panel, tb, comp, _, _ = policy.load(conn, LAST_DECISION)
+        old = add_lab_fields(panel, specs, fix_cancelled=False)
+        with sec_industry.bulk() as path:
+            events = bankruptcy.read_bulk(path, old["cik"].unique())
+        found = bankruptcy_check(old.drop(columns=["ret", "div_ret"]), events, comp["name"].to_dict())
+        print("BANKRUPTCY_COUNTS " + json.dumps({k: v if isinstance(v, int) else len(v) for k, v in found.items()}))
+        for k in ("cancelled", "not_cancelled"):
+            for row in found[k]:
+                print(f"BANKRUPTCY {k} " + json.dumps(row), flush=True)
+        for row in rejudge(specs, old, bankruptcy.put_right(old, events), tb, max(s["n"] for s in specs)):
+            print("REJUDGE " + json.dumps(row, default=float), flush=True)
+        return
     if stem == "missing-check":  # branch strategy/missing-check: dates and counts only, no strategy is tested
         panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
         gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
@@ -674,6 +780,29 @@ def main() -> None:
         code = panel["cik"].map(sec_industry.load(panel["cik"].unique(), codes=True))
         for row in overhead_check(panel.assign(sic3=code.str.zfill(4).str[:3]), gone):
             print("OVERHEAD_CHECK " + json.dumps(row))
+        return
+    if stem == "rivals-check":  # branch strategy/rivals-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        panel = add_rivals(add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), []))
+        good = panel[(panel["fcf"] > 0) & (panel["roic"] > panel.groupby("as_of")["roic"].transform("median"))]
+        for row in rivals_check(good.assign(sic3=good["sic"].astype(str).str.zfill(4).str[:3]), gone):
+            print("RIVALS_CHECK " + json.dumps(row))
+        return
+    if stem == "tax-doubt-check":  # branch strategy/tax-doubt-check: counts only, no strategy is tested
+        panel, _, comp, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        panel = add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), [])
+        panel = panel.assign(sic3=panel["sic"].fillna("").astype(str).str.zfill(4).str[:3])
+        for row in tax_doubt_check(panel, gone):
+            print("TAX_DOUBT_CHECK " + json.dumps(row))
+        good = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0) & panel["tax_doubt_eased"].notna()]
+        for t, g in good.groupby("as_of"):  # names, so the figure can be checked against the reports themselves
+            top = g.sort_values(["tax_doubt_eased", "cik"], ascending=[False, True]).head(30)
+            print("TAX_DOUBT_TOP " + json.dumps([t.year, [[int(c), str(comp["name"].get(c, "")), round(float(v), 3)]
+                                                         for c, v in zip(top["cik"], top["tax_doubt_eased"], strict=True)]]))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
