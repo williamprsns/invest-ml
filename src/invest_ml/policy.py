@@ -272,6 +272,33 @@ def parse_quarters(facts: dict) -> list[dict]:
     return [best[k] for k in sorted(best)]
 
 
+WORN_TAG = "AccumulatedDepreciationDepletionAndAmortizationPropertyPlantAndEquipment"
+COST_TAG, LEFT_TAG = "PropertyPlantAndEquipmentGross", "PropertyPlantAndEquipmentNet"
+
+
+def parse_worn(facts: dict) -> list[dict]:
+    """How much of what its buildings and equipment cost a company has already written off, at each year end.
+
+    For the lab only, never the risk model. One row a year end, from the first 10-K that shows it, all from that one
+    report. The cost is the total it states, otherwise what is left plus what is written off. A share below nought or
+    above one is a slip, so it is left out."""
+    gaap = facts.get("facts", {}).get("us-gaap", {})
+    reports: dict = {}
+    for tag in (WORN_TAG, COST_TAG, LEFT_TAG):
+        for p in gaap.get(tag, {}).get("units", {}).get("USD", []):
+            if str(p.get("form", "")).startswith("10-K") and "start" not in p:
+                by = reports.setdefault((pd.Timestamp(p["filed"]), p["accn"]), {}).setdefault(tag, {})
+                by[pd.Timestamp(p["end"])] = float(p["val"])
+    best: dict = {}
+    for (filed, _), tags in sorted(reports.items()):
+        for end, worn in tags.get(WORN_TAG, {}).items():
+            left = tags.get(LEFT_TAG, {}).get(end)
+            cost = tags.get(COST_TAG, {}).get(end, None if left is None else left + worn)
+            if cost is not None and cost > 0 and 0 <= worn <= cost:
+                best.setdefault(end, {"period_end": end, "filed_on": filed, "worn": worn / cost})
+    return [best[k] for k in sorted(best)]
+
+
 def unit_factor(a, b) -> float | None:
     """1 normally. A yearly change of over 50 times means one cover was in thousands or millions:
     the power of 1,000 that undoes it, or None if no such power explains it."""
@@ -480,6 +507,18 @@ def quarter_field(quarters: pd.DataFrame | None, last: pd.Series, t: pd.Timestam
     return {"quarter_profit_rise": np.nan if q.empty else float(q.iloc[-1]["profit"] - q.iloc[-1]["before"]) / value}
 
 
+def worn_field(worn: pd.DataFrame | None, last: pd.Series, t: pd.Timestamp) -> dict:
+    """A lab-only figure: the share of its buildings' and equipment's cost a company has written off. Near one means old
+    equipment, near nought new.
+
+    last: the newest yearly accounts public at t. Only that same year end counts, and only if filed by t. Blank if not
+    stated. No model sees it."""
+    if worn is None or worn.empty:
+        return {"equipment_worn": np.nan}
+    d = worn[(worn["filed_on"] <= t) & (worn["period_end"] == pd.Timestamp(last["period_end"]))]
+    return {"equipment_worn": np.nan if d.empty else float(d.iloc[0]["worn"])}
+
+
 def why_missing(points: pd.DataFrame, t: pd.Timestamp, days: int = WINDOW) -> tuple[str, int]:
     """For the audit only: why outcome() found no result, and how many days off the nearest cover value is.
 
@@ -496,7 +535,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                 days: int = WINDOW, research: pd.DataFrame | None = None,
                 advance: pd.DataFrame | None = None, tax: pd.DataFrame | None = None,
                 overhead: pd.DataFrame | None = None, doubts: pd.DataFrame | None = None,
-                quarters: pd.DataFrame | None = None) -> list[dict]:
+                quarters: pd.DataFrame | None = None, worn: pd.DataFrame | None = None) -> list[dict]:
     feats = fundamentals.annual_features(fund)
     raw = fund.assign(filed_on=pd.to_datetime(fund["filed_on"])).sort_values("fiscal_year")
     rows = []
@@ -522,7 +561,7 @@ def cohort_rows(cik, points, divs, fund, dates, delisted_on, distress, fix_units
                      **filing_speed(public, t), **research_fields(research, r, t, fl),
                      **paid_ahead_fields(advance, r, t), **tax_paid_field(tax, r, t),
                      **overhead_field(overhead, r, t, fl), **tax_doubt_field(doubts, r, t),
-                     **quarter_field(quarters, r, t, fl),
+                     **quarter_field(quarters, r, t, fl), **worn_field(worn, r, t),
                      "why_missing": why_missing(points, t, days) if kind == "missing" else None,
                      "ret": ret, "known_on": known_on, "kind": kind, "div_ret": min(paid / fl, 0.08),
                      "start_value": start_value(points, t, days)})
@@ -708,6 +747,9 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             quarters = pd.DataFrame(parse_quarters(facts), columns=["period_end", "filed_on", "profit", "before"])
             for c in ("period_end", "filed_on"):
                 quarters[c] = pd.to_datetime(quarters[c])
+            worn = pd.DataFrame(parse_worn(facts), columns=["period_end", "filed_on", "worn"])
+            for c in ("period_end", "filed_on"):
+                worn[c] = pd.to_datetime(worn[c])
             d = dl.loc[cik] if cik in dl.index else None
             when = pd.Timestamp(d["delisted_on"]) if d is not None and pd.notna(d["delisted_on"]) else None
             flag = None if d is None or pd.isna(d["distress"]) else bool(d["distress"])
@@ -715,7 +757,7 @@ def load(conn, last_decision: pd.Timestamp | None = None, reparse: bool = False,
             books = bankruptcy.new_books(facts)  # an outcome, never a feature: see bankruptcy.put_right
             rows += [{**r, "new_books_known": bankruptcy.new_books_known(books, r["as_of"])} for r in
                      cohort_rows(cik, pts, divs, f, dates, when, flag, fix_units, window, spent, advance, tax, over,
-                                 doubts, quarters)]
+                                 doubts, quarters, worn)]
     panel = pd.DataFrame(rows)
     panel[FEATS] = panel[FEATS].astype(float).replace([np.inf, -np.inf], np.nan)
     tb = pd.read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3", na_values=".")

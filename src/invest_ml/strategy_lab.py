@@ -29,7 +29,7 @@ WORDING_FILE = "strategies/report-wording.csv.gz"  # made by the report-wording-
 FIELDS = {*policy.FEATS, "fcf", "div", "capital_growth", "gross_to_capital", "past_return", "past_worst", "days_to_file",
           "days_to_file_change", "research_to_value", "research_to_rev", "paid_ahead_to_rev", "paid_ahead_rise",
           "tax_paid_to_profit", "overhead_to_value", "rivals_capital_growth", "tax_doubt_eased", "quarter_profit_rise",
-          *form4.FIELDS, *WORDING}
+          "equipment_worn", *form4.FIELDS, *WORDING}
 RIVALS = 5  # fewest rivals with a figure for their middle one to mean anything
 TARGETS = {"rank", "double", "avoid_fall", "formula"}
 OPS = {">": np.greater, ">=": np.greater_equal, "<": np.less, "<=": np.less_equal}
@@ -543,17 +543,19 @@ def tax_doubt_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
     return rows
 
 
-def figure_check(panel: pd.DataFrame, delisted: set[int], figure: str, like: tuple[str, ...]) -> list[dict]:
+def figure_check(panel: pd.DataFrame, delisted: set[int], figure: str, like: tuple[str, ...],
+                 within_industry: bool = False) -> list[dict]:
     """For the audit only: is one lab figure fit for a strategy that holds the 30 highest? Counts only, no returns.
 
     panel: companies with spare cash are kept, with their three-digit industry code in sic3. like: the rank correlation
-    with each of these. top30: what the idea would hold."""
+    with each of these. top30: what the idea would hold, ranked against its own industry with within_industry."""
     d = panel[(panel["as_of"] >= FIRST_DECISION) & (panel["fcf"] > 0)].assign(year=lambda x: x["as_of"].dt.year)
     d = d.assign(left=d["cik"].isin(delisted), has=d[figure].notna())
     rows, prev = [], set()
     for y, g in d.groupby("year"):
         some, still = g[g["has"]], g[g["cik"].isin(prev)]
-        top = some.sort_values([figure, "cik"], ascending=[False, True]).head(30)
+        rank = (some.groupby("industry") if within_industry else some)[figure].rank(pct=True)
+        top = some.assign(r=rank).sort_values(["r", "cik"], ascending=[False, True]).head(30)
         rows.append({"year": int(y), "companies": len(g), "with_figure": len(some), "gap_sic3": stated_gap(g, "sic3"),
                      "kept": round(float(still["has"].mean()), 3) if len(still) else None,
                      "above_0": round(float((some[figure] > 0).mean()), 3),
@@ -570,6 +572,8 @@ def figure_check(panel: pd.DataFrame, delisted: set[int], figure: str, like: tup
 
 QUARTER_LIKE = ("earnings_yield", "fcf_yield", "op_margin_change", "rev_growth", "rev_growth_change", "capital_growth", "roic",
                 "past_return", "log_float", "sbc_to_rev", "gross_to_capital", "tax_doubt_eased")
+WORN_LIKE = (*QUARTER_LIKE, "quarter_profit_rise", "loss_years_5", "net_debt_to_op", "years_of_history", "overhead_to_value",
+             "research_to_value")
 
 
 def wording_check(panel: pd.DataFrame, delisted: set[int]) -> list[dict]:
@@ -847,6 +851,15 @@ def main() -> None:
             top = g.sort_values(["quarter_profit_rise", "cik"], ascending=[False, True]).head(30)
             print("QUARTER_TOP " + json.dumps([t.year, [[int(c), str(comp["name"].get(c, "")), round(float(v), 3)]
                                                        for c, v in zip(top["cik"], top["quarter_profit_rise"], strict=True)]]))
+        return
+    if stem == "worn-equipment-check":  # branch strategy/worn-equipment-check: counts only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        # Results are dropped here, before anything is read, so this check cannot look at one.
+        panel = add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), [])
+        panel = panel.assign(sic3=panel["sic"].fillna("").astype(str).str.zfill(4).str[:3])
+        for row in figure_check(panel, gone, "equipment_worn", WORN_LIKE, within_industry=True):
+            print("WORN_CHECK " + json.dumps(row))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
