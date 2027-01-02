@@ -15,6 +15,8 @@ on:
           - prices --source held
           - labels
           - filings
+          - public-float
+          - market-series
           - train
       args:
         description: "Extra arguments, e.g. --limit 500"
