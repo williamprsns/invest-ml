@@ -1,0 +1,337 @@
+{
+  "n": 58,
+  "name": "Customers pay ahead most, within industry",
+  "verdict": "fail",
+  "rate": 11.9,
+  "spy": 15.2,
+  "average_company": 11.9,
+  "companies_only": 11.9,
+  "worst": -6.5,
+  "best": 74.6,
+  "years_ahead": 2,
+  "beat_random": 0.5887,
+  "luck_bar": 0.9991,
+  "tries": 58,
+  "bar": {
+    "beats the S&P 500": false,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": true,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.13905765864116276,
+      "companies": 0.13905765864116276,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1303,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": -0.03505124895827085,
+      "companies": -0.03505124895827085,
+      "spy": 0.072,
+      "average_company": 0.037771607078171225,
+      "names": 30,
+      "traded": 0.8089387580129151,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.06525814275525495,
+      "companies": -0.06525814275525495,
+      "spy": 0.04,
+      "average_company": -0.052970019146907146,
+      "names": 30,
+      "traded": 0.6474475258330664,
+      "universe": 1791,
+      "trained_on": 4457,
+      "missing": 4,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.11459807007882103,
+      "companies": 0.11459807007882103,
+      "spy": 0.178,
+      "average_company": 0.19441841731788692,
+      "names": 30,
+      "traded": 0.8330815384783713,
+      "universe": 1808,
+      "trained_on": 6113,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.20225172356931714,
+      "companies": 0.20225172356931714,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 0.7293004256719701,
+      "universe": 1707,
+      "trained_on": 7926,
+      "missing": 5,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.09352060752058398,
+      "companies": 0.09352060752058398,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 0.9136800871699793,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": -0.06174276456499402,
+      "companies": -0.06174276456499402,
+      "spy": 0.073,
+      "average_company": -0.07118283309525031,
+      "names": 30,
+      "traded": 1.352888983879583,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.7460608453930397,
+      "companies": 0.7460608453930397,
+      "spy": 0.409,
+      "average_company": 0.5829903935887182,
+      "names": 30,
+      "traded": 1.097979049434148,
+      "universe": 1775,
+      "trained_on": 13213,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 3.3,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 1.0086,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 1420302,
+        "w": 0.0333,
+        "full": 0.7099,
+        "kind": "float",
+        "name": "LogMeIn, Inc."
+      },
+      {
+        "year": 2013,
+        "cik": 936468,
+        "w": 0.0333,
+        "full": 0.5552,
+        "kind": "float",
+        "name": "LOCKHEED MARTIN CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1212458,
+        "w": 0.0333,
+        "full": 0.7632,
+        "kind": "float",
+        "name": "PROOFPOINT INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1546417,
+        "w": 0.0333,
+        "full": 0.6002,
+        "kind": "float",
+        "name": "Bloomin' Brands, Inc."
+      },
+      {
+        "year": 2014,
+        "cik": 921582,
+        "w": 0.0333,
+        "full": 0.4366,
+        "kind": "float",
+        "name": "IMAX CORP"
+      },
+      {
+        "year": 2015,
+        "cik": 1401680,
+        "w": 0.0333,
+        "full": 0.4257,
+        "kind": "float",
+        "name": "Cornerstone OnDemand Inc"
+      },
+      {
+        "year": 2015,
+        "cik": 936468,
+        "w": 0.0333,
+        "full": 0.3077,
+        "kind": "float",
+        "name": "LOCKHEED MARTIN CORP"
+      },
+      {
+        "year": 2015,
+        "cik": 1408198,
+        "w": 0.0333,
+        "full": 0.2427,
+        "kind": "float",
+        "name": "MSCI Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 0.5976,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 1509432,
+        "w": 0.0333,
+        "full": 0.4686,
+        "kind": "float",
+        "name": "RPX Corp"
+      },
+      {
+        "year": 2016,
+        "cik": 1546417,
+        "w": 0.0333,
+        "full": 0.4357,
+        "kind": "float",
+        "name": "Bloomin' Brands, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1069183,
+        "w": 0.0333,
+        "full": 1.512,
+        "kind": "float",
+        "name": "AXON ENTERPRISE, INC."
+      },
+      {
+        "year": 2017,
+        "cik": 97517,
+        "w": 0.0333,
+        "full": 1.3932,
+        "kind": "float",
+        "name": "TEXAS PACIFIC LAND TRUST"
+      },
+      {
+        "year": 2017,
+        "cik": 1289419,
+        "w": 0.0333,
+        "full": 0.7185,
+        "kind": "float",
+        "name": "Morningstar, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1560327,
+        "w": 0.0333,
+        "full": 1.4005,
+        "kind": "float",
+        "name": "Rapid7, Inc."
+      },
+      {
+        "year": 2018,
+        "cik": 1385867,
+        "w": 0.0333,
+        "full": 1.2438,
+        "kind": "float",
+        "name": "Coupa Software Inc"
+      },
+      {
+        "year": 2018,
+        "cik": 1373715,
+        "w": 0.0333,
+        "full": 0.7033,
+        "kind": "float",
+        "name": "ServiceNow, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1385867,
+        "w": 0.0333,
+        "full": 1.2551,
+        "kind": "float",
+        "name": "Coupa Software Inc"
+      },
+      {
+        "year": 2019,
+        "cik": 1535379,
+        "w": 0.0333,
+        "full": 0.9378,
+        "kind": "float",
+        "name": "Cloudera, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 1399529,
+        "w": 0.0333,
+        "full": 0.7976,
+        "kind": "float",
+        "name": "Dicerna Pharmaceuticals Inc"
+      },
+      {
+        "year": 2020,
+        "cik": 1425292,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "CVR PARTNERS, LP"
+      },
+      {
+        "year": 2020,
+        "cik": 1580156,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Houghton Mifflin Harcourt Co"
+      },
+      {
+        "year": 2020,
+        "cik": 1579684,
+        "w": 0.0333,
+        "full": 2.8939,
+        "kind": "float",
+        "name": "USA TODAY Co., Inc."
+      }
+    ]
+  },
+  "run": 53240477952,
+  "audit": "Pass on the verdict, 2 Jan 2027; the fail is certain (11.9% a year, the same as the average company, beat random 58.9%). Look-ahead: rule pushed to main before the run, advance payments and sales come from the same latest yearly report filed by each decision date (the lab's check passed), no model, locked years not loaded; CHECK strategy 3 reads 15.8%. Missing outcomes: 17 of 240 (7.1%), above 5%, a Warn on the data. Impossible outcomes: CVR Partners and Houghton Mifflin 2020 at the +300% cap and USA Today Co. 2020 (+289%) look too high; putting them right can only lower the result. With real prices where held it makes 11.3%, the average company's figure on the same footing. A few companies: without its best 3 each year it makes 3.3%. Industries: compared only within industries as set, yet 1.4 points a year still came from the industries held (23% technology) and picking cost 0.5.",
+  "lesson_title": "Customers paying ahead says nothing inside an industry",
+  "lesson": "Companies with spare cash whose customers paid ahead the most for their sales, compared with their own industry, made 11.9% a year, the same as the average company and below the S&P 500 (15.2%), ahead of it in 2 of 8 years. So by the test set before the run customer prepayment carries no information once the industry is fixed; with 47 (the rise, all technology) both sides of the figure are now closed. The reading that levels beat changes (9 over 13) did not carry over to a figure outside profits. Among companies with spare cash, what has worked is earning power hidden behind costs (29, 34, 54), not the terms on which customers pay."
+}
