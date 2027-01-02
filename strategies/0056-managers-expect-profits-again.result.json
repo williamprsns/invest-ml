@@ -1,0 +1,337 @@
+{
+  "n": 56,
+  "name": "Managers now expect to use their tax credits",
+  "verdict": "fail",
+  "rate": 16.2,
+  "spy": 15.2,
+  "average_company": 11.9,
+  "companies_only": 16.2,
+  "worst": -16.0,
+  "best": 69.7,
+  "years_ahead": 4,
+  "beat_random": 0.9545,
+  "luck_bar": 0.9991,
+  "tries": 56,
+  "bar": {
+    "beats the S&P 500": true,
+    "beats the average company": true,
+    "ahead of the S&P 500 in 5 of 8 years": false,
+    "no year worse than -10%": false,
+    "too good to be luck, given every try so far": false
+  },
+  "years": [
+    {
+      "year": 2013,
+      "total": 0.1937684004715307,
+      "companies": 0.1937684004715307,
+      "spy": 0.244,
+      "average_company": 0.23122481140035603,
+      "names": 30,
+      "traded": 1.0,
+      "universe": 1572,
+      "trained_on": 1303,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2014,
+      "total": 0.17950456809918655,
+      "companies": 0.17950456809918655,
+      "spy": 0.072,
+      "average_company": 0.037771607078171225,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1629,
+      "trained_on": 2887,
+      "missing": 0,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2015,
+      "total": -0.16035712128877802,
+      "companies": -0.16035712128877802,
+      "spy": 0.04,
+      "average_company": -0.052970019146907146,
+      "names": 30,
+      "traded": 1.8956297380561886,
+      "universe": 1791,
+      "trained_on": 4457,
+      "missing": 3,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2016,
+      "total": 0.09637304897462845,
+      "companies": 0.09637304897462845,
+      "spy": 0.178,
+      "average_company": 0.19441841731788692,
+      "names": 30,
+      "traded": 2.0,
+      "universe": 1808,
+      "trained_on": 6113,
+      "missing": 2,
+      "failed": 1,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2017,
+      "total": 0.22450311993878244,
+      "companies": 0.22450311993878244,
+      "spy": 0.143,
+      "average_company": 0.15943926885482682,
+      "names": 30,
+      "traded": 1.9445201171010678,
+      "universe": 1707,
+      "trained_on": 7926,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2018,
+      "total": 0.048165078577178444,
+      "companies": 0.048165078577178444,
+      "spy": 0.101,
+      "average_company": -0.002517760967874733,
+      "names": 30,
+      "traded": 1.8311107592089444,
+      "universe": 1804,
+      "trained_on": 9691,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2019,
+      "total": 0.17680501329044815,
+      "companies": 0.17680501329044815,
+      "spy": 0.073,
+      "average_company": -0.07118283309525031,
+      "names": 30,
+      "traded": 1.8247493853032037,
+      "universe": 1826,
+      "trained_on": 11429,
+      "missing": 2,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    },
+    {
+      "year": 2020,
+      "total": 0.6970858363845204,
+      "companies": 0.6970858363845204,
+      "spy": 0.409,
+      "average_company": 0.5829903935887182,
+      "names": 30,
+      "traded": 1.9999999999999998,
+      "universe": 1775,
+      "trained_on": 13213,
+      "missing": 1,
+      "failed": 0,
+      "top_weight": 0.03333333333333333
+    }
+  ],
+  "concentration": {
+    "rate_without_best_3_each_year": 6.4,
+    "best_3_each_year": [
+      {
+        "year": 2013,
+        "cik": 1232524,
+        "w": 0.0333,
+        "full": 1.3051,
+        "kind": "float",
+        "name": "Jazz Pharmaceuticals plc"
+      },
+      {
+        "year": 2013,
+        "cik": 1276187,
+        "w": 0.0333,
+        "full": 0.8197,
+        "kind": "float",
+        "name": "Energy Transfer LP"
+      },
+      {
+        "year": 2013,
+        "cik": 1492658,
+        "w": 0.0333,
+        "full": 0.7226,
+        "kind": "float",
+        "name": "Wright Medical Group N.V."
+      },
+      {
+        "year": 2014,
+        "cik": 701347,
+        "w": 0.0333,
+        "full": 1.2436,
+        "kind": "float",
+        "name": "CENTRAL PACIFIC FINANCIAL CORP"
+      },
+      {
+        "year": 2014,
+        "cik": 1212458,
+        "w": 0.0333,
+        "full": 0.7632,
+        "kind": "float",
+        "name": "PROOFPOINT INC"
+      },
+      {
+        "year": 2014,
+        "cik": 1069878,
+        "w": 0.0333,
+        "full": 0.7564,
+        "kind": "float",
+        "name": "TREX CO INC"
+      },
+      {
+        "year": 2015,
+        "cik": 885306,
+        "w": 0.0333,
+        "full": 0.2545,
+        "kind": "float",
+        "name": "CYNOSURE INC"
+      },
+      {
+        "year": 2015,
+        "cik": 1082923,
+        "w": 0.0333,
+        "full": 0.206,
+        "kind": "float",
+        "name": "STAMPS.COM INC"
+      },
+      {
+        "year": 2015,
+        "cik": 62996,
+        "w": 0.0333,
+        "full": 0.1841,
+        "kind": "float",
+        "name": "MASCO CORP /DE/"
+      },
+      {
+        "year": 2016,
+        "cik": 1434621,
+        "w": 0.0333,
+        "full": 0.9219,
+        "kind": "float",
+        "name": "LendingTree, Inc."
+      },
+      {
+        "year": 2016,
+        "cik": 876437,
+        "w": 0.0333,
+        "full": 0.8845,
+        "kind": "float",
+        "name": "MGIC INVESTMENT CORP"
+      },
+      {
+        "year": 2016,
+        "cik": 100517,
+        "w": 0.0333,
+        "full": 0.829,
+        "kind": "float",
+        "name": "United Airlines Holdings, Inc."
+      },
+      {
+        "year": 2017,
+        "cik": 1043337,
+        "w": 0.0333,
+        "full": 1.2761,
+        "kind": "float",
+        "name": "STONERIDGE INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1097149,
+        "w": 0.0333,
+        "full": 1.2729,
+        "kind": "float",
+        "name": "ALIGN TECHNOLOGY INC"
+      },
+      {
+        "year": 2017,
+        "cik": 1665918,
+        "w": 0.0333,
+        "full": 1.1763,
+        "kind": "float",
+        "name": "US Foods Holding Corp."
+      },
+      {
+        "year": 2018,
+        "cik": 1385867,
+        "w": 0.0333,
+        "full": 1.2438,
+        "kind": "float",
+        "name": "Coupa Software Inc"
+      },
+      {
+        "year": 2018,
+        "cik": 730272,
+        "w": 0.0333,
+        "full": 0.9498,
+        "kind": "float",
+        "name": "REPLIGEN CORP"
+      },
+      {
+        "year": 2018,
+        "cik": 1521036,
+        "w": 0.0333,
+        "full": 0.9425,
+        "kind": "float",
+        "name": "Lantheus Holdings, Inc."
+      },
+      {
+        "year": 2019,
+        "cik": 353569,
+        "w": 0.0333,
+        "full": 2.7306,
+        "kind": "float",
+        "name": "QUIDEL CORP /DE/"
+      },
+      {
+        "year": 2019,
+        "cik": 704532,
+        "w": 0.0333,
+        "full": 0.9318,
+        "kind": "float",
+        "name": "ONTO INNOVATION INC."
+      },
+      {
+        "year": 2019,
+        "cik": 1039399,
+        "w": 0.0333,
+        "full": 0.8682,
+        "kind": "float",
+        "name": "FORMFACTOR INC"
+      },
+      {
+        "year": 2020,
+        "cik": 1463101,
+        "w": 0.0333,
+        "full": 3.0,
+        "kind": "float",
+        "name": "Enphase Energy, Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1579684,
+        "w": 0.0333,
+        "full": 2.8939,
+        "kind": "float",
+        "name": "USA TODAY Co., Inc."
+      },
+      {
+        "year": 2020,
+        "cik": 1724965,
+        "w": 0.0333,
+        "full": 1.7558,
+        "kind": "float",
+        "name": "TALOS ENERGY INC."
+      }
+    ]
+  },
+  "run": 53236917508,
+  "audit": "Warn, 2 Jan 2027; the fail is certain (worst year -16.0% in 2015, and 4 of 8 years ahead). Look-ahead: rule pushed to main before the run, both years of the doubtful share come from the same latest yearly report filed by each decision date (its check, run 53182411046), no model, locked years not loaded; CHECK strategy 3 reads 15.8%. Missing outcomes: 14 of 240 (5.8%), just above 5%, a Warn on the data. Impossible outcomes: Enphase 2020 at the +300% cap (its real June price rose by well under that), USA Today Co. 2020 (+289%, the 2019 merger of New Media and Gannett, likely a share-count mix-up) and Quidel 2019 (+273%) were not all checked; putting them right can only lower the result. With real prices where held it makes 15.6%. A few companies: without its best 3 each year it makes 6.4%, below the average company. Industries: 2.4 points a year from leaning to technology and health, 2.8 from picking; beat random 95.5% against a bar of 99.91%, so the picking can be luck.",
+  "lesson_title": "Managers' own forecast helps a little, not enough",
+  "lesson": "Companies with spare cash whose managers eased their doubt most about using their tax credits made 16.2% a year against 15.2% for the S&P 500, 11.9% for the average company and 14.3% for strategy 21 (past losers with better margins), so by the test set before the run the managers' forecast does add a little to the accounts. But it was ahead of the S&P 500 in only 4 of 8 years, lost 16.0% in 2015, and half its lead was leaning to technology and health; without its three best holdings each year it makes 6.4%. A forecast written into the accounts is mostly in the price by July. Don't rank the same figure inside the loss-making group of 29 or within industries: those are tweaks."
+}
