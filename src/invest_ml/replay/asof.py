@@ -138,7 +138,9 @@ def known_examples(d, labels: pd.DataFrame, delistings: pd.DataFrame | None = No
                    rules: ReplayRules = RULES) -> pd.DataFrame:
     """Training examples whose label was known by d (REPLAY.md 2.3): the 12-month window has
     closed (as_of + 12 months <= d, the embargo) and, for an SEC-outcome label, the delisting
-    had been revealed by d. Price labels need nothing more: their prices all predate as_of + 12m."""
+    had been revealed by d. A sec_float label compares two yearly reports, so it is known only once the second was filed
+    (outcome_known_on), often a year after its window closed. Price labels need nothing more: their prices all predate
+    as_of + 12m."""
     d = _ts(d)
     if labels.empty:
         return labels
@@ -146,7 +148,12 @@ def known_examples(d, labels: pd.DataFrame, delistings: pd.DataFrame | None = No
     lab["as_of"] = pd.to_datetime(lab["as_of"])
     lab = lab[lab["as_of"] + pd.DateOffset(months=rules.horizon_months) <= d]
     src = lab.get("label_source", pd.Series("price", index=lab.index)).fillna("price").astype(str)
-    is_sec = src.str.startswith("sec")
+    is_float = src == "sec_float"
+    if is_float.any():
+        when = pd.to_datetime(lab["outcome_known_on"]) if "outcome_known_on" in lab else pd.Series(pd.NaT, index=lab.index)
+        keep = ~is_float | (when.notna() & (when <= d))
+        lab, src = lab[keep], src[keep]
+    is_sec = src.str.startswith("sec") & (src != "sec_float")
     if is_sec.any():
         if delistings is None or delistings.empty:
             lab = lab[~is_sec]

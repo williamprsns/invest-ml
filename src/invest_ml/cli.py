@@ -666,7 +666,7 @@ def cmd_replay(conn, args) -> None:
     from .features import fundamentals as fmod
     from .replay import asof, loop
 
-    panel = dataset.build_panel(conn)
+    panel = dataset.add_float_labels(dataset.build_panel(conn), _float_labels_from_bulk(conn))  # same labels as main
     fund = dataset._read(conn, f"select * from {S}.fundamentals")
     probe = fmod.annual_features(fund[fund["cik"] == fund["cik"].iloc[0]]) if not fund.empty else pd.DataFrame()
     fund_cols = set(probe.columns)
@@ -675,7 +675,7 @@ def cmd_replay(conn, args) -> None:
         fund=fund,
         public_float=dataset._read(conn, f"select cik, float_date, value_usd, filed_on from {S}.public_float"),
         delistings=dataset._read(conn, f"select cik, delisted_on, distress from {S}.delistings"),
-        panel=panel[["cik", "as_of", *feats, "severe_fall", "label_source"]],
+        panel=panel[["cik", "as_of", *feats, "severe_fall", "label_source", "outcome_known_on"]],
         prices=dataset._read(conn, f"select cik, month_end, close_adj from {S}.prices_monthly"),
         market=dataset._read(conn, f"select series, value_date, value from {S}.market_series"),
         features=feats)

@@ -279,7 +279,10 @@ def run(inputs: ReplayInputs, start: str | None = None, end: str | None = None, 
         dl["cik"] = dl["cik"].astype(int)
     panel = inputs.panel.copy()
     panel["as_of"] = pd.to_datetime(panel["as_of"])
-    panel_label = {(int(c), a): s for c, a, s in zip(panel["cik"], panel["as_of"], panel["severe_fall"], strict=True)}
+    # A sec_float label is public long after its year ends, so the journal, which fills in outcomes on the day the year
+    # ends, never uses one. It trains the model once it is known (asof.known_examples).
+    own = panel[panel["label_source"] != "sec_float"]
+    panel_label = {(int(c), a): s for c, a, s in zip(own["cik"], own["as_of"], own["severe_fall"], strict=True)}
 
     active = list(inputs.features)
     dropped: dict = {}

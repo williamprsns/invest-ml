@@ -57,6 +57,13 @@ def test_embargo_and_sec_reveal_date():
     assert set(asof.known_examples(D, labels, None)["label_source"]) == {"price"}
 
 
+def test_a_label_from_two_yearly_reports_waits_for_the_second():
+    labels = pd.DataFrame({"cik": [1, 2, 3], "as_of": "2013-06-30", "severe_fall": [True, False, True],
+                           "label_source": "sec_float", "outcome_known_on": [D, D + pd.Timedelta(days=1), None]})
+    assert asof.known_examples(D, labels)["cik"].tolist() == [1]  # no delisting record is needed, nor looked for
+    assert asof.known_examples(D, labels.drop(columns="outcome_known_on")).empty
+
+
 def test_prices_never_after_d():
     """Section 8.4: decisions at D use no price after month-end D."""
     prices = pd.DataFrame({"cik": [1, 1, 1], "month_end": ["2015-05-31", "2015-06-30", "2015-07-31"],

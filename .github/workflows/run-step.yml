@@ -17,6 +17,7 @@ on:
           - filings
           - public-float
           - market-series
+          - replay
           - train
       args:
         description: "Extra arguments, e.g. --limit 500"

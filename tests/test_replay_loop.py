@@ -122,6 +122,17 @@ def test_2_training_pool_is_embargoed_and_sec_labels_revealed(inputs):
     assert 99 in set(loop.training_pool(pd.Timestamp("2012-06-30"), panel, j, dl, RULES)["cik"])
 
 
+def test_2_journal_never_uses_a_label_known_only_later(inputs, full):
+    """A sec_float label is filed long after its year ends, so the journal must not fill an outcome in from one."""
+    d0 = full.decisions.loc[full.decisions["action"] == "buy", "decided_on"].min()
+    late = [{**inputs.panel.iloc[0].to_dict(), "cik": c, "as_of": d0, "severe_fall": True, "label_source": "sec_float",
+             "outcome_known_on": pd.Timestamp("2030-01-01")} for c in inputs.panel["cik"].unique()]
+    others = inputs.panel[pd.to_datetime(inputs.panel["as_of"]) != d0]
+    never = _run(dataclasses.replace(inputs, panel=others))
+    planted = _run(dataclasses.replace(inputs, panel=pd.concat([others, pd.DataFrame(late)], ignore_index=True)))
+    pd.testing.assert_frame_equal(planted.decisions, never.decisions)
+
+
 def test_3_model_used_at_d_is_last_quarter_ends(full):
     """8.3: the model deciding at D was trained at the last quarter-end on or before D."""
     dec = full.decisions.dropna(subset=["predicted_risk"])

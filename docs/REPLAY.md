@@ -179,6 +179,16 @@ with a 10,000 start, a 2% floor and T-bill yields near zero in 2010-2015, the ri
 replay can hold only one company at a time for years; the floor yardstick (index at a 40% charge) can hold about 2.5
 times as much risk. Changing that is William's decision (section 10).
 
+Before stage (d), 2 Jan 2027 (written before any replay has run; no result exists to be influenced). Three things kept (d)
+from being the run this design describes. (1) `public_float` and `market_series` were empty, because the two commands were
+never added to a workflow; both are in `run-step` now and `public_float` is filled. (2) Rule 2.3 says to retrain on main's
+panel, but main gained the `sec_float` labels on 26 Dec and `invest-ml replay` did not. It now reads the same labels as
+main, and section 7 item 4 no longer holds as written. (3) The as-of layer would have treated a `sec_float` label as a
+delisting. It now counts as known only once the second of its two yearly reports was filed (`outcome_known_on`), and the
+journal, which fills an outcome in on the day its year ends, never uses one; a test fails if it does. No portfolio rule,
+model setting or threshold changes. Still open: real prices after March 2018 for the companies the replay would hold, so
+results after that date can't be read until they are fetched.
+
 ## 10. Changing these rules
 
 Any change after the first full run (d) is decided from development-period results (2010-2021) only, written up in
