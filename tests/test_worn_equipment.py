@@ -49,3 +49,14 @@ def test_the_check_ranks_each_company_against_its_own_industry_and_reads_no_retu
     plain, within = (lab.figure_check(pd.DataFrame(rows), {1}, "equipment_worn", lab.WORN_LIKE, w)[0] for w in (False, True))
     assert plain["top30_industries"] == {"Old": 30} and within["top30_industries"] == {"Old": 15, "New": 15}
     assert json.dumps(within)
+
+
+def test_why_a_figure_is_blank_reads_tags_filed_by_the_decision_only():
+    def facts(*tags, filed="2015-02-20"):
+        return {"facts": {"us-gaap": {t: {"units": {"USD": [{"end": "2014-12-31", "filed": filed, "val": 1.0, "form": "10-K"}]}}
+                                      for t in tags}}}
+    end, other = pd.Timestamp("2014-12-31"), "RealEstateInvestmentPropertyAccumulatedDepreciation"
+    assert lab.why_not_worn(facts(COST, LEFT), end, T) == ("one_side", [])
+    assert lab.why_not_worn(facts(COST, other), end, T) == ("other_tag", [other])
+    assert lab.why_not_worn(facts(WORN), end, T) == ("slip_or_no_cost", [])
+    assert lab.why_not_worn(facts(COST, other, filed="2015-08-01"), end, T) == ("nothing", [])

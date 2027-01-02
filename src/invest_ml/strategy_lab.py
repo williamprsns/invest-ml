@@ -628,6 +628,21 @@ def why_lost(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str
     return ("other_tag" if now else "nothing"), now
 
 
+def why_not_worn(facts: dict, year_end: pd.Timestamp, by: pd.Timestamp) -> tuple[str, list[str]]:
+    """For the audit, tags only: why a company has no equipment_worn for the year that ended on year_end, from what it had
+    filed by then. one_side: it states the cost or what is left, not what is written off. other_tag: what is written off is
+    there under a name the lab does not read. never a value."""
+    found = set()
+    for tag, node in facts.get("facts", {}).get("us-gaap", {}).items():
+        if re.search(r"Accumulated(Depreciation|Depletion)|^PropertyPlantAndEquipment(Gross|Net)$|AndAccumulatedDepreciation", tag):
+            found |= {tag for p in node.get("units", {}).get("USD", []) if str(p.get("form", "")).startswith("10-K")
+                      and "start" not in p and p["end"] == str(year_end.date()) and pd.Timestamp(p["filed"]) <= by}
+    other = sorted(t for t in found if t not in (policy.WORN_TAG, policy.COST_TAG, policy.LEFT_TAG))
+    if policy.WORN_TAG in found:
+        return "slip_or_no_cost", other
+    return ("other_tag" if other else "one_side" if found else "nothing"), other
+
+
 def bankruptcy_check(panel: pd.DataFrame, events: pd.DataFrame, names: dict) -> dict:
     """For the audit, dates and item numbers only: whose old shares the rule calls cancelled, and every other company-year
     with a bankruptcy report near it, so both kinds of mistake can be read by name. Never looks at a return."""
@@ -860,6 +875,28 @@ def main() -> None:
         panel = panel.assign(sic3=panel["sic"].fillna("").astype(str).str.zfill(4).str[:3])
         for row in figure_check(panel, gone, "equipment_worn", WORN_LIKE, within_industry=True):
             print("WORN_CHECK " + json.dumps(row))
+        return
+    if stem == "worn-equipment-why":  # branch strategy/worn-equipment-why: counts and tag names only, no strategy is tested
+        panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
+        gone = set(dataset._read(conn, f"select cik from {config.SCHEMA}.delistings")["cik"].astype(int))
+        panel = add_lab_fields(panel.drop(columns=["ret", "div_ret", "kind"]), [])
+        d = panel[panel["as_of"].isin(pd.to_datetime(["2015-06-30", "2016-06-30", "2020-06-30"])) & (panel["fcf"] > 0)
+                  & panel["equipment_worn"].isna()]
+        fund = dataset._read(conn, f"select cik, period_end, filed_on from {config.SCHEMA}.fundamentals")
+        fund = fund.assign(period_end=pd.to_datetime(fund["period_end"]), filed_on=pd.to_datetime(fund["filed_on"]))
+        out = []
+        for cik, g in d.groupby("cik"):
+            facts, own = sec.fetch_company_facts(int(cik)), fund[fund["cik"] == cik]
+            for r in g.itertuples():
+                end = own.loc[own["filed_on"] <= r.as_of, "period_end"].max()
+                out.append((r.as_of.year, "left" if cik in gone else "listed", r.industry, *why_not_worn(facts, end, r.as_of)))
+        w = pd.DataFrame(out, columns=["year", "side", "industry", "why", "tags"])
+        for (y, side), g in w.groupby(["year", "side"]):
+            size = int(((panel["as_of"].dt.year == y) & (panel["fcf"] > 0) & (panel["cik"].isin(gone) == (side == "left"))).sum())
+            print("WORN_WHY " + json.dumps({"year": int(y), "side": side, "of": size, "blank": len(g),
+                                            "why": g["why"].value_counts().to_dict(),
+                                            "industries": g["industry"].value_counts().to_dict(),
+                                            "tags": Counter(t for ts in g["tags"] for t in ts).most_common(8)}))
         return
     if stem.startswith("report-wording-check"):  # that branch, or -2019 to start in June 2019: counts only, no strategy
         panel, _, _, _, _ = policy.load(conn, LAST_DECISION)
